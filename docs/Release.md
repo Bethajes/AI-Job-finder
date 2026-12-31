@@ -1,0 +1,41 @@
+# Release check: V1
+
+Date: 31 December 2026. The criteria are those of the project brief.
+
+**Result: the code is complete, and V1 can go to staging. It is not yet proven ready for the
+public**, because the outside services, the hosting and physical phones need accounts and devices that were
+not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
+
+| Criterion | Result | Shown by |
+| --- | --- | --- |
+| Authentication works | Yes | API tests, end-to-end test |
+| Roles have the correct permissions | Yes | `test_access.py` calls every endpoint without a token, and the restricted ones with the wrong role |
+| Job seeker and company profiles work | Yes | API tests, end-to-end test |
+| Employers publish and manage jobs | Yes | API tests, end-to-end test |
+| Job seekers search, filter, save and apply | Yes | API tests, end-to-end test |
+| Employers manage applications, statuses work | Yes | API tests, end-to-end test |
+| Admin dashboard is functional | Yes | API tests, end-to-end test |
+| All apps use the real API | Yes | End-to-end test; no mock data in the sources |
+| Migrations work | Yes | CI runs them up, down and up; also tried with data from before V1 |
+| File upload and access are secure | Yes, on local storage | API tests. Not tried with a real Cloudinary account. |
+| Notifications work, or blockers are documented | In the apps: yes. Email and Android push: written, not tried with real accounts. iPhone push: not built. | API tests |
+| Security checks are completed | Yes | [Security.md](Security.md) |
+| Automated tests pass | Yes | CI |
+| Critical journeys pass end to end | Yes | The mobile part runs as its web build, not on a phone |
+| Production builds succeed | Web: yes. Mobile: the Android bundle builds; no store build was made, which needs an Expo account. | CI |
+| Docker works | Yes | CI starts the development and the production setup |
+| GitHub Actions work | Yes | |
+| Documentation is updated | Yes | |
+| No critical blocking bug is known | None known | |
+| Deployment instructions are verified | Own server: yes, including a restored backup. Render, Railway, Vercel, EAS: no. | CI |
+
+## Known limits
+
+- Two secret keys are in the history of this public repository. They must never be used.
+- iPhones get no push messages. The list in the app and email still work.
+- The apps are in English, and their texts are not yet in language files.
+- Search does not correct typing mistakes.
+- An email or push message that fails is logged and not sent again.
+- The dashboards keep tokens in `localStorage` (see [Security.md](Security.md#known-trade-off)).
+- One person manages a company. Colleagues cannot be invited.
+- Pillow has an advisory without a fixed release, which does not affect this use of it.

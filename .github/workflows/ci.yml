@@ -65,6 +65,22 @@ jobs:
           curl --fail --silent --show-error http://localhost:8000/api/v1/health
       - if: failure()
         run: docker compose -f backend/docker-compose.yml logs
+      - run: docker compose -f backend/docker-compose.yml down -v
+      - name: The production steps in DEPLOYMENT.md work, up to restoring a backup
+        env:
+          ADMIN_PASSWORD: ci-only-password
+        run: |
+          sed -E "s/^(DB_PASSWORD|SECRET_KEY|JWT_SECRET_KEY)=$/\1=$(openssl rand -hex 32)/" .env.production.example > .env.production
+          compose="docker compose -f docker-compose.prod.yml --env-file .env.production"
+          $compose up -d --build --wait --wait-timeout 120
+          curl --fail --silent --show-error http://127.0.0.1:8000/api/v1/health/ready
+          $compose exec -T -e ADMIN_PASSWORD api python scripts/create_admin.py admin@example.com First Last
+          $compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > backup.sql.gz
+          $compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" restored'
+          gunzip -c backup.sql.gz | $compose exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" restored' > /dev/null
+          $compose exec -T db sh -c 'psql -At -U "$POSTGRES_USER" restored -c "select email from users"' | grep -x admin@example.com
+      - if: failure()
+        run: "[ ! -f .env.production ] || docker compose -f docker-compose.prod.yml --env-file .env.production logs"
 
   web:
     runs-on: ubuntu-latest

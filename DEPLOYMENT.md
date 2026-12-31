@@ -114,7 +114,7 @@ The stores ask for a privacy policy and for a way to delete an account. The app 
 - The log has no `Not configured` line that you did not expect.
 - Before a launch, go through [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md).
 
-**Going back**: redeploy the previous version. Migrations are made so that the previous
+**Going back**: redeploy the previous version. New migrations must be written so that the previous
 version keeps working. Undo one with `alembic downgrade -1` only if you must, after a
 backup, because it drops what the migration added.
 
@@ -133,5 +133,12 @@ database.
   ```
 
   Also copy the `uploads` volume when Cloudinary is not used. Try a restore before you need one.
+
+  ```bash
+  docker compose -f docker-compose.prod.yml --env-file .env.production exec -T db \
+    sh -c 'createdb -U "$POSTGRES_USER" restored'
+  gunzip -c db-2026-12-31.sql.gz | docker compose -f docker-compose.prod.yml --env-file .env.production \
+    exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" restored'
+  ```
 - **Changing a secret**: a new `JWT_SECRET_KEY` signs everyone out, and nothing else happens.
 - **Growing**: start more workers or instances. Redis must be set, so that they count limits together.
