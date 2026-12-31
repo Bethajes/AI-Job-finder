@@ -1,7 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -16,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LoginForm } from '../../components/auth';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAuth } from '../../hooks/useAuth';
+import { extractErrorMessage } from '../../utils/errors';
 import { AuthStackParamList } from '../../navigation/types';
 import { LoginFormValues } from '../../utils/validators';
 
@@ -23,18 +23,15 @@ type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: LoginScreenProps) {
   const { login, isLoading } = useAuth();
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = useCallback(
     async (values: LoginFormValues) => {
+      setError(null);
       try {
-        await login({ email: values.email.trim(), password: values.password });
-      } catch (error) {
-        Alert.alert(
-          'Login Failed',
-          error instanceof Error && error.message
-            ? error.message
-            : 'Invalid email or password.',
-        );
+        await login({ email: values.email, password: values.password });
+      } catch (failure) {
+        setError(extractErrorMessage(failure, 'Could not sign in.'));
       }
     },
     [login],
@@ -60,10 +57,17 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             />
             <Text style={styles.title}>Welcome back</Text>
             <Text style={styles.subtitle}>
-              Sign in to continue your job search
+              Sign in to JobFinder
             </Text>
           </View>
-          <LoginForm onSubmit={handleSubmit} loading={isLoading} />
+          <LoginForm onSubmit={handleSubmit} loading={isLoading} error={error} />
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('ForgotPassword')}
+            style={styles.linkButton}
+          >
+            <Text style={styles.linkHighlight}>Forgot your password?</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => navigation.navigate('Register')}

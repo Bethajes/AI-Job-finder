@@ -1,70 +1,48 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import React from 'react';
-import { yupResolver } from '@hookform/resolvers/yup';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { Button, Input } from '../common';
 import { LoginFormValues, loginSchema } from '../../utils/validators';
+import { Button, FormError, FormField } from '../common';
 
 interface LoginFormProps {
   onSubmit: (values: LoginFormValues) => Promise<void>;
   loading?: boolean;
+  error?: string | null;
 }
 
-export function LoginForm({ onSubmit, loading = false }: LoginFormProps) {
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormValues>({
-    resolver: yupResolver(loginSchema),
+export function LoginForm({ onSubmit, loading = false, error }: LoginFormProps) {
+  const { control, handleSubmit } = useForm({
+    resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
     mode: 'onTouched',
   });
+  const submit = () => void handleSubmit(onSubmit)();
 
   return (
     <View>
-      <Controller
+      <FormField
         control={control}
         name="email"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <Input
-            label="Email"
-            placeholder="you@example.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
-            value={value}
-            onChangeText={onChange}
-            onBlur={onBlur}
-            error={errors.email?.message}
-          />
-        )}
+        label="Email"
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
+        textContentType="emailAddress"
       />
-      <Controller
+      <FormField
         control={control}
         name="password"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <Input
-            label="Password"
-            placeholder="Enter your password"
-            secureTextEntry
-            autoComplete="password"
-            textContentType="password"
-            value={value}
-            onChangeText={onChange}
-            onBlur={onBlur}
-            error={errors.password?.message}
-          />
-        )}
+        label="Password"
+        secureTextEntry
+        autoComplete="password"
+        textContentType="password"
+        onSubmitEditing={submit}
       />
-      <Button
-        title="Login"
-        onPress={() => handleSubmit(onSubmit)()}
-        loading={loading}
-        style={{ marginTop: 8 }}
-      />
+      <FormError message={error} />
+      <Button title="Sign in" onPress={submit} loading={loading} />
     </View>
   );
 }

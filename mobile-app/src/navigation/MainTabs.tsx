@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   ApplicationsScreen,
@@ -19,7 +20,11 @@ const tabIcons = {
   Profile: ['person', 'person-outline'],
 } as const;
 
+/** The default bar cuts off the labels of our font. */
+const BAR_HEIGHT = 60;
+
 export function MainTabs() {
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -28,11 +33,7 @@ export function MainTabs() {
         tabBarInactiveTintColor: colors.textMuted,
         tabBarHideOnKeyboard: true,
         tabBarLabelStyle: { fontSize: fontSize.sm - 1 },
-        tabBarStyle: {
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 6,
-        },
+        tabBarStyle: { height: BAR_HEIGHT + insets.bottom },
         tabBarIcon: ({ focused, color, size }) => (
           <Ionicons
             name={focused ? tabIcons[route.name][0] : tabIcons[route.name][1]}

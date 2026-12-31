@@ -1,41 +1,41 @@
 import React from 'react';
-import { yupResolver } from '@hookform/resolvers/yup';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Input } from '../common';
+import { Button, FormError, FormField } from '../common';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { RegisterFormValues, registerSchema } from '../../utils/validators';
 
 interface RegisterFormProps {
   onSubmit: (values: RegisterFormValues) => Promise<void>;
   loading?: boolean;
+  error?: string | null;
 }
 
-const roleOptions: Array<{
+const roleOptions: {
   value: RegisterFormValues['role'];
   label: string;
   description: string;
-}> = [
+}[] = [
   { value: 'job_seeker', label: 'Job Seeker', description: 'Find and apply for jobs' },
   { value: 'employer', label: 'Employer', description: 'Post jobs and hire talent' },
 ];
 
-export function RegisterForm({ onSubmit, loading = false }: RegisterFormProps) {
+export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormProps) {
   const {
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm<RegisterFormValues>({
-    resolver: yupResolver(registerSchema),
+  } = useForm({
+    resolver: zodResolver(registerSchema),
     defaultValues: {
       first_name: '',
       last_name: '',
       email: '',
       phone: '',
       password: '',
-      confirmPassword: '',
-      role: 'job_seeker',
+      role: 'job_seeker' as RegisterFormValues['role'],
     },
     mode: 'onTouched',
   });
@@ -43,75 +43,50 @@ export function RegisterForm({ onSubmit, loading = false }: RegisterFormProps) {
   return (
     <View>
       <View style={styles.nameRow}>
-        <Controller
+        <FormField
           control={control}
           name="first_name"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Input
-              label="First name"
-              placeholder="Abebe"
-              autoCapitalize="words"
-              autoComplete="given-name"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.first_name?.message}
-              containerStyle={styles.nameField}
-            />
-          )}
+          label="First name"
+          autoCapitalize="words"
+          autoComplete="given-name"
+          containerStyle={styles.nameField}
         />
-        <Controller
+        <FormField
           control={control}
           name="last_name"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Input
-              label="Last name"
-              placeholder="Kebede"
-              autoCapitalize="words"
-              autoComplete="family-name"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              error={errors.last_name?.message}
-              containerStyle={styles.nameField}
-            />
-          )}
+          label="Last name"
+          autoCapitalize="words"
+          autoComplete="family-name"
+          containerStyle={styles.nameField}
         />
       </View>
-      <Controller
+      <FormField
         control={control}
         name="email"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <Input
-            label="Email"
-            placeholder="you@example.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-            textContentType="emailAddress"
-            value={value}
-            onChangeText={onChange}
-            onBlur={onBlur}
-            error={errors.email?.message}
-          />
-        )}
+        label="Email"
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
+        textContentType="emailAddress"
       />
-      <Controller
+      <FormField
         control={control}
         name="phone"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <Input
-            label="Phone (optional)"
-            placeholder="+251912345678"
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            value={value ?? ''}
-            onChangeText={onChange}
-            onBlur={onBlur}
-            error={errors.phone?.message}
-          />
-        )}
+        label="Phone (optional)"
+        placeholder="0911 23 45 67"
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        textContentType="telephoneNumber"
+      />
+      <FormField
+        control={control}
+        name="password"
+        label="Password"
+        hint="At least 8 characters"
+        secureTextEntry
+        autoComplete="new-password"
+        textContentType="newPassword"
       />
       <Controller
         control={control}
@@ -126,7 +101,7 @@ export function RegisterForm({ onSubmit, loading = false }: RegisterFormProps) {
                   <Pressable
                     key={option.value}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: isSelected }}
+                    aria-checked={isSelected}
                     onPress={() => onChange(option.value)}
                     style={[styles.roleCard, isSelected && styles.roleCardSelected]}
                   >
@@ -144,41 +119,12 @@ export function RegisterForm({ onSubmit, loading = false }: RegisterFormProps) {
           </View>
         )}
       />
-      <Controller
-        control={control}
-        name="password"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <Input
-            label="Password"
-            placeholder="At least 8 characters"
-            secureTextEntry
-            autoComplete="new-password"
-            textContentType="newPassword"
-            value={value}
-            onChangeText={onChange}
-            onBlur={onBlur}
-            error={errors.password?.message}
-          />
-        )}
+      <FormError message={error} />
+      <Button
+        title="Create account"
+        onPress={() => void handleSubmit(onSubmit)()}
+        loading={loading}
       />
-      <Controller
-        control={control}
-        name="confirmPassword"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <Input
-            label="Confirm password"
-            placeholder="Re-enter your password"
-            secureTextEntry
-            autoComplete="new-password"
-            textContentType="newPassword"
-            value={value}
-            onChangeText={onChange}
-            onBlur={onBlur}
-            error={errors.confirmPassword?.message}
-          />
-        )}
-      />
-      <Button title="Create Account" onPress={() => handleSubmit(onSubmit)()} loading={loading} style={{ marginTop: spacing.sm }} />
     </View>
   );
 }

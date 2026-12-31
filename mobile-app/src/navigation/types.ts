@@ -3,6 +3,7 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
+  ForgotPassword: undefined;
 };
 
 export type MainTabParamList = {
@@ -13,6 +14,23 @@ export type MainTabParamList = {
 };
 
 export type RootStackParamList = {
-  MainTabs: NavigatorScreenParams<MainTabParamList>;
+  MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   JobDetail: { jobId: string };
+  ApplicationDetail: { applicationId: string };
+  Notifications: undefined;
+  SavedJobs: undefined;
+  Personal: undefined;
+  Skills: undefined;
+  /** Without an index, a new entry is added. */
+  Education: { index?: number } | undefined;
+  Experience: { index?: number } | undefined;
+  Resumes: undefined;
+  Settings: undefined;
 };
+
+declare global {
+  namespace ReactNavigation {
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+    interface RootParamList extends RootStackParamList {}
+  }
+}

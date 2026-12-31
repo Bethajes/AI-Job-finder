@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, fontFamily, fontSize, spacing } from '../constants/theme';
@@ -12,8 +12,8 @@ export function SplashScreen() {
         style={styles.logo}
         resizeMode="contain"
       />
-      <Text style={styles.title}>Ethiopian Jobs</Text>
-      <Text style={styles.subtitle}>Find your next opportunity</Text>
+      <Text style={styles.title}>JobFinder</Text>
+      <Text style={styles.subtitle}>Jobs across Ethiopia</Text>
       <ActivityIndicator
         style={styles.spinner}
         size="large"

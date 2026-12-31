@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,11 +12,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-  JobCard,
   JobCardSkeleton,
   JobFiltersModal,
   JobSearchBar,
+  SearchJobCard,
 } from '../../components/jobs';
+import { ErrorCard, StateCard } from '../../components/common';
+import { listStyles } from '../../constants/styles';
 import {
   colors,
   fontFamily,
@@ -26,23 +27,10 @@ import {
   spacing,
 } from '../../constants/theme';
 import { useInfiniteJobs } from '../../hooks/useJobs';
-import {
-  useSavedJobIds,
-  useToggleSavedJob,
-} from '../../hooks/useSavedJobs';
-import { RootStackParamList } from '../../navigation/types';
-import { JobFilters, JobSearchItem } from '../../types';
+import { JobFilters } from '../../types';
+import { extractErrorMessage } from '../../utils/errors';
 
-type JobsScreenNavigationProp = NativeStackNavigationProp<
-  RootStackParamList,
-  'JobDetail'
->;
-
-interface JobsScreenProps {
-  navigation: JobsScreenNavigationProp;
-}
-
-export function JobsScreen({ navigation }: JobsScreenProps) {
+export function JobsScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState<JobFilters>({});
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
@@ -53,9 +41,7 @@ export function JobsScreen({ navigation }: JobsScreenProps) {
   );
 
   const jobsQuery = useInfiniteJobs(effectiveFilters);
-  const savedJobIds = useSavedJobIds();
-  const toggleSavedJob = useToggleSavedJob();
-  const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch, isError, isLoading, isRefetching } =
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch, isError, error, isLoading, isRefetching } =
     jobsQuery;
 
   const jobs = useMemo(
@@ -63,48 +49,13 @@ export function JobsScreen({ navigation }: JobsScreenProps) {
     [jobsQuery.data],
   );
 
-  const activeFilterCount = useMemo(
-    () =>
-      Object.values(filters).filter((value) => value !== undefined && value !== false)
-        .length,
-    [filters],
-  );
-
-  const openJobDetail = useCallback(
-    (jobId: string) => {
-      navigation.navigate('JobDetail', { jobId });
-    },
-    [navigation],
-  );
-
-  const handleToggleSave = useCallback(
-    (job: JobSearchItem) => {
-      toggleSavedJob.mutate({
-        jobId: job.id,
-        save: !savedJobIds.has(job.id),
-        job,
-      });
-    },
-    [toggleSavedJob, savedJobIds],
-  );
+  const activeFilterCount = Object.keys(filters).length;
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {
       void fetchNextPage();
     }
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  const renderJob = useCallback(
-    ({ item }: { item: JobSearchItem }) => (
-      <JobCard
-        job={item}
-        onPress={() => openJobDetail(item.id)}
-        isSaved={savedJobIds.has(item.id)}
-        onToggleSave={() => handleToggleSave(item)}
-      />
-    ),
-    [openJobDetail, savedJobIds, handleToggleSave],
-  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -134,40 +85,28 @@ export function JobsScreen({ navigation }: JobsScreenProps) {
           >
             <Ionicons name="close-circle" size={14} color={colors.textMuted} />
             <Text style={styles.clearFiltersText}>
-              {activeFilterCount} filter{activeFilterCount > 1 ? 's' : ''} active — clear
+              Clear {activeFilterCount === 1 ? 'the filter' : `${activeFilterCount} filters`}
             </Text>
           </TouchableOpacity>
         ) : null}
       </View>
 
       {isLoading ? (
-        <View style={styles.skeletonList}>
+        <View style={listStyles.content}>
           {[1, 2, 3, 4].map((index) => (
             <JobCardSkeleton key={index} />
           ))}
         </View>
       ) : isError ? (
-        <View style={styles.stateCard}>
-          <Ionicons name="cloud-offline-outline" size={32} color={colors.textMuted} />
-          <Text style={styles.stateTitle}>Something went wrong</Text>
-          <Text style={styles.stateSubtitle}>
-            We could not reach the server. Check your connection.
-          </Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.retryButton}
-            onPress={() => void refetch()}
-          >
-            <Text style={styles.retryText}>Try Again</Text>
-          </TouchableOpacity>
+        <View style={listStyles.content}>
+          <ErrorCard message={extractErrorMessage(error)} onRetry={() => void refetch()} />
         </View>
       ) : (
         <FlatList
           data={jobs}
           keyExtractor={(item) => item.id}
-          renderItem={renderJob}
-          contentContainerStyle={styles.listContent}
-          ItemSeparatorComponent={Separator}
+          renderItem={({ item }) => <SearchJobCard job={item} />}
+          contentContainerStyle={listStyles.content}
           onEndReachedThreshold={0.5}
           onEndReached={loadMore}
           refreshControl={
@@ -178,15 +117,17 @@ export function JobsScreen({ navigation }: JobsScreenProps) {
             />
           }
           ListEmptyComponent={
-            <View style={styles.stateCard}>
-              <Ionicons name="briefcase-outline" size={32} color={colors.textMuted} />
-              <Text style={styles.stateTitle}>No jobs found</Text>
-              <Text style={styles.stateSubtitle}>
-                {searchQuery || activeFilterCount > 0
-                  ? 'Nothing matches your search or filters. Try adjusting them.'
-                  : 'No jobs have been posted yet. Check back soon.'}
-              </Text>
-            </View>
+            <StateCard
+              icon="briefcase-outline"
+              title="No jobs found"
+              message={
+                searchQuery || activeFilterCount
+                  ? 'Try other words, or fewer filters.'
+                  : 'New jobs will show here as soon as employers publish them.'
+              }
+              action={activeFilterCount ? 'Clear the filters' : undefined}
+              onAction={() => setFilters({})}
+            />
           }
           ListFooterComponent={
             isFetchingNextPage ? (
@@ -206,10 +147,6 @@ export function JobsScreen({ navigation }: JobsScreenProps) {
       />
     </SafeAreaView>
   );
-}
-
-function Separator() {
-  return <View style={styles.separator} />;
 }
 
 const styles = StyleSheet.create({
@@ -272,53 +209,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm - 1,
     color: colors.textMuted,
   },
-  listContent: {
-    padding: spacing.lg,
-    paddingBottom: spacing.xl,
-  },
-  skeletonList: {
-    padding: spacing.lg,
-    gap: spacing.md - 2,
-  },
-  separator: {
-    height: spacing.md - 2,
-  },
   footerLoading: {
     paddingTop: spacing.md,
-  },
-  stateCard: {
-    marginTop: spacing.lg,
-    marginHorizontal: spacing.lg,
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.lg,
-  },
-  stateTitle: {
-    fontSize: fontSize.md,
-    fontFamily: fontFamily.bold,
-    color: colors.text,
-  },
-  stateSubtitle: {
-    fontSize: fontSize.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-  retryButton: {
-    marginTop: spacing.xs,
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.lg,
-  },
-  retryText: {
-    fontSize: fontSize.sm,
-    fontFamily: fontFamily.bold,
-    color: colors.white,
   },
 });

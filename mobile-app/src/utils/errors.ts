@@ -18,7 +18,9 @@ export function extractErrorMessage(
       if (typeof detail === 'string') return detail;
       if (Array.isArray(detail)) {
         const first = detail.find(isRecord);
-        if (first && typeof first.msg === 'string') return first.msg;
+        if (first && typeof first.msg === 'string') {
+          return first.msg.replace(/^Value error, /, '');
+        }
       }
     }
     if (error.code === 'ECONNABORTED') {
@@ -27,6 +29,7 @@ export function extractErrorMessage(
     if (!error.response) {
       return 'Cannot reach the server. Please check your connection.';
     }
+    return fallback;
   }
   if (error instanceof Error && error.message) return error.message;
   return fallback;

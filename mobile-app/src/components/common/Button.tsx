@@ -70,7 +70,8 @@ export const Button = React.memo(function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      aria-disabled={isDisabled}
+      aria-busy={loading}
       accessibilityLabel={title}
       onPress={onPress}
       disabled={isDisabled}

@@ -5,9 +5,9 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import { Alert } from 'react-native';
 
 import { savedJobsApi } from '../api';
+import { showError } from '../components/common/Dialogs';
 import { extractErrorMessage } from '../utils/errors';
 import {
   Job,
@@ -70,7 +70,9 @@ function toBrief(
     salary_min: job.salary_min,
     salary_max: job.salary_max,
     currency: job.currency,
-    company_name: job.company?.name ?? 'Unknown company',
+    company_name: job.company?.name ?? '',
+    company_logo_url: job.company?.logo_url ?? null,
+    is_open: true,
   };
 }
 
@@ -87,7 +89,7 @@ interface ToggleContext {
 
 /**
  * Save/unsave a job with an optimistic update on the saved-jobs cache.
- * Reverts and alerts when the request fails.
+ * Reverts and shows a message when the request fails.
  */
 export function useToggleSavedJob() {
   const queryClient = useQueryClient();
@@ -153,7 +155,7 @@ export function useToggleSavedJob() {
       if (context?.previous) {
         queryClient.setQueryData(savedJobsKeys.list(), context.previous);
       }
-      Alert.alert('Error', extractErrorMessage(error, 'Failed to update saved job.'));
+      showError(extractErrorMessage(error, 'Could not update your saved jobs.'));
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: savedJobsKeys.list() });

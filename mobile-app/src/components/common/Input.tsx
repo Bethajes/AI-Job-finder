@@ -34,7 +34,8 @@ export const Input = React.memo(
         <View style={[styles.fieldRow, hasError && styles.fieldRowError]}>
           <TextInput
             ref={ref}
-            style={[styles.input, style]}
+            accessibilityLabel={label}
+            style={[styles.input, rest.multiline && styles.multiline, style]}
             placeholderTextColor={colors.textMuted}
             secureTextEntry={isPasswordField && !showPassword}
             {...rest}
@@ -55,7 +56,7 @@ export const Input = React.memo(
           ) : null}
         </View>
         {error ? (
-          <Text style={styles.error}>{error}</Text>
+          <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
         ) : hint ? (
           <Text style={styles.hint}>{hint}</Text>
         ) : null}
@@ -94,6 +95,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     paddingVertical: spacing.sm + 2,
   },
+  multiline: { minHeight: 110, textAlignVertical: 'top' },
   error: {
     marginTop: spacing.xs,
     fontSize: fontSize.sm,

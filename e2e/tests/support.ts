@@ -4,6 +4,7 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 export const API = 'http://localhost:8000/api/v1';
 export const EMPLOYER_APP = 'http://localhost:3000';
 export const ADMIN_APP = 'http://localhost:3001';
+export const SEEKER_APP = 'http://localhost:8081';
 export const PASSWORD = 'correct-horse-battery';
 
 /** Different for each run, so that the database does not need to be empty. */

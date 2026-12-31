@@ -1,46 +1,35 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { statusLabel } from '../../constants/labels';
+import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { ApplicationStatus } from '../../types';
 
-const statusColors: Record<ApplicationStatus | string, string> = {
-  applied: '#FFA500',
-  viewed: '#1E90FF',
-  shortlisted: '#9B59B6',
-  interviewed: '#3498DB',
-  offered: '#2ECC71',
-  hired: '#27AE60',
-  rejected: '#E74C3C',
-  withdrawn: '#667085',
+const NEUTRAL = { background: colors.border, text: colors.text };
+const TONES: Partial<Record<ApplicationStatus, { background: string; text: string }>> = {
+  viewed: { background: colors.primaryLight, text: colors.primaryDark },
+  shortlisted: { background: colors.primaryLight, text: colors.primaryDark },
+  interviewed: { background: colors.warningLight, text: colors.warning },
+  offered: { background: colors.successLight, text: colors.success },
+  hired: { background: colors.successLight, text: colors.success },
+  rejected: { background: colors.errorLight, text: colors.error },
 };
 
-interface ApplicationStatusBadgeProps {
-  status: string;
+export function ApplicationStatusBadge({ status }: { status: ApplicationStatus }) {
+  const tone = TONES[status] ?? NEUTRAL;
+  return (
+    <View style={[styles.badge, { backgroundColor: tone.background }]}>
+      <Text style={[styles.text, { color: tone.text }]}>{statusLabel(status)}</Text>
+    </View>
+  );
 }
-
-export const ApplicationStatusBadge = React.memo(
-  function ApplicationStatusBadge({ status }: ApplicationStatusBadgeProps) {
-    const background = statusColors[status] ?? '#667085';
-
-    return (
-      <View style={[styles.badge, { backgroundColor: background }]}>
-        <Text style={styles.text}>{status}</Text>
-      </View>
-    );
-  },
-);
 
 const styles = StyleSheet.create({
   badge: {
+    alignSelf: 'flex-start',
     borderRadius: radius.pill,
     paddingVertical: 3,
-    paddingHorizontal: spacing.sm + 4,
+    paddingHorizontal: spacing.sm + 2,
   },
-  text: {
-    fontSize: fontSize.sm - 2,
-    fontFamily: fontFamily.medium,
-    color: '#FFFFFF',
-    textTransform: 'capitalize',
-  },
+  text: { fontSize: fontSize.sm - 1, fontFamily: fontFamily.medium },
 });

@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { authApi, setOnUnauthorized } from '../api';
+import { unregisterPush } from '../services/push';
+import { queryClient } from '../services/queryClient';
 import { LoginPayload, RegisterPayload, User } from '../types';
 import {
   clearSession,
@@ -22,6 +24,8 @@ interface AuthState {
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
+  /** After the server already ended every session. */
+  endSession: () => Promise<void>;
   restoreSession: () => Promise<void>;
   refreshUserProfile: () => Promise<void>;
 }
@@ -75,8 +79,10 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async () => {
+        await unregisterPush();
         await authApi.logout().catch(() => undefined);
         await clearSession();
+        queryClient.clear();
         set({ ...unauthenticatedState, isLoading: false, error: null });
       },
 
@@ -111,6 +117,12 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
+      endSession: async () => {
+        await clearSession();
+        queryClient.clear();
+        set({ ...unauthenticatedState, isLoading: false, error: null });
+      },
+
       refreshUserProfile: async () => {
         const user = await authApi.me();
         await saveUser(user);
@@ -127,5 +139,7 @@ export const useAuthStore = create<AuthState>()(
 );
 
 setOnUnauthorized(() => {
+  // The next person on this phone must not see this person's data.
+  queryClient.clear();
   useAuthStore.setState(unauthenticatedState);
 });

@@ -1,5 +1,11 @@
 import apiClient from './client';
-import { Application, MyApplicationsResponse } from '../types';
+import { UPLOAD_TIMEOUT_MS } from '../config';
+import {
+  Application,
+  ApplicationDetail,
+  ApplicationsSummary,
+  MyApplicationsResponse,
+} from '../types';
 
 export interface MyApplicationsParams {
   page?: number;
@@ -14,6 +20,7 @@ export const applicationsApi = {
     const { data } = await apiClient.post<Application>(
       '/applications',
       formData,
+      { timeout: UPLOAD_TIMEOUT_MS },
     );
     return data;
   },
@@ -26,5 +33,19 @@ export const applicationsApi = {
       { params },
     );
     return data;
+  },
+
+  async summary(): Promise<ApplicationsSummary> {
+    const { data } = await apiClient.get<ApplicationsSummary>('/applications/me/summary');
+    return data;
+  },
+
+  async getById(id: string): Promise<ApplicationDetail> {
+    const { data } = await apiClient.get<ApplicationDetail>(`/applications/${id}`);
+    return data;
+  },
+
+  async withdraw(id: string): Promise<void> {
+    await apiClient.patch(`/applications/${id}/withdraw`, {});
   },
 };

@@ -6,6 +6,7 @@ import {
   PASSWORD,
   PDF,
   RUN,
+  SEEKER_APP,
   choose,
   emailFor,
   makeAdmin,
@@ -19,34 +20,82 @@ const JOB = `Junior Accountant ${RUN}`;
 test.describe.configure({ mode: 'serial' });
 
 let employer: Page;
-let seeker: { Authorization: string };
+let seeker: Page;
 let jobId: string;
 
 test.beforeAll(async ({ browser }) => {
   employer = await browser.newPage();
+  // The mobile app, at the size of a phone.
+  seeker = await browser.newPage({ viewport: { width: 390, height: 844 } });
 });
 test.afterAll(async () => {
   await employer.close();
+  await seeker.close();
 });
 
-test('a job seeker registers and completes a profile', async ({ request }) => {
-  seeker = await register(request, {
-    email: emailFor('sara'),
-    first_name: 'Sara',
-    last_name: 'Tesfaye',
-    role: 'job_seeker',
-  });
-  const profile = await request.put(`${API}/profiles/me/job-seeker`, {
-    headers: seeker,
-    data: {
-      title: 'Accountant',
-      skills: ['Accounting', 'Excel'],
-      city: 'Adama',
-      education: [{ institution: 'Adama University', degree: 'BA', field_of_study: 'Accounting' }],
-      languages: [{ name: 'Amharic', proficiency: 'native' }],
-    },
-  });
-  expect(profile.status(), await profile.text()).toBe(200);
+const tap = (name: string) => seeker.getByRole('button', { name, exact: true }).click();
+
+/** Screens below the current one stay in the page, hidden. */
+const field = (label: string) =>
+  seeker.locator(`[aria-label="${label}"]:is(input, textarea)`).filter({ visible: true });
+
+/** A fresh start of the app, as after a while in the background. */
+async function openTab(name: string) {
+  await seeker.goto(SEEKER_APP);
+  await seeker.getByRole('tab', { name }).click();
+}
+
+/** Picks from a list that slides up. */
+async function pick(label: string, option: string) {
+  await seeker.getByRole('button', { name: new RegExp(`^${label}:`) }).click();
+  await seeker.getByRole('radio', { name: option, exact: true }).click();
+}
+
+/** The app keeps its token here on the web; on a phone it is in the secure store. */
+async function seekerHeaders() {
+  const token = await seeker.evaluate(() => localStorage.getItem('accessToken'));
+  return { Authorization: `Bearer ${token}` };
+}
+
+test('a job seeker registers and completes a profile', async () => {
+  await seeker.goto(SEEKER_APP);
+  await seeker.getByText('Register').click();
+  await tap('Create account');
+  await expect(seeker.getByText('Enter a valid email address')).toBeVisible();
+  await field('First name').fill('Sara');
+  await field('Last name').fill('Tesfaye');
+  await field('Email').fill(emailFor('sara'));
+  await field('Phone (optional)').fill(`09${Date.now().toString().slice(-8)}`);
+  await field('Password').fill(PASSWORD);
+  await tap('Create account');
+  await expect(seeker.getByText('Hello, Sara')).toBeVisible();
+
+  await expect(seeker.getByText('Your profile is 0% complete')).toBeVisible();
+  await tap('Add your CV');
+  const chooser = seeker.waitForEvent('filechooser');
+  await tap('Add a CV');
+  await (await chooser).setFiles(PDF);
+  await expect(seeker.getByText('Sara CV.pdf')).toBeVisible();
+  await tap('Go back');
+
+  await tap('Add your profession');
+  await field('Profession').fill('Accountant');
+  await pick('City', 'Adama');
+  await tap('Save');
+
+  await tap('Add your skills');
+  await field('Add a skill').fill('Accounting, Excel');
+  await tap('Add');
+  await pick('Add a language', 'Amharic');
+  await pick('Amharic', 'Native');
+  await tap('Save');
+
+  await tap('Add your education');
+  await field('School or university').fill('Adama University');
+  await field('Degree or certificate').fill('BA');
+  await field('Field of study').fill('Accounting');
+  await tap('Save');
+  await expect(seeker.getByText('Your profile is 70% complete')).toBeVisible();
 });
 
 test('an employer registers and creates a company', async () => {
@@ -93,21 +142,37 @@ test('the employer publishes a job', async ({ request }) => {
   expect(detail.requirements).toEqual(['BA in Accounting, or similar', 'Good with Excel']);
 });
 
-test('the job seeker is alerted, applies once, and only once', async ({ request }) => {
-  await expect
-    .poll(async () => {
-      const list = await request.get(`${API}/notifications`, { headers: seeker });
-      return (await list.json()).items.map((item: { type: string }) => item.type);
-    })
-    .toContain('new_job');
+test('the job seeker is alerted, finds the job and applies once', async ({ request }) => {
+  await expect(async () => {
+    await seeker.reload();
+    await seeker.getByRole('button', { name: /^Notifications, \d+ unread/ }).click({ timeout: 3000 });
+  }).toPass();
+  await expect(seeker.getByRole('button', { name: new RegExp(JOB) })).toBeVisible();
+  await tap('Go back');
 
-  const send = () =>
-    request.post(`${API}/applications`, {
-      headers: seeker,
-      multipart: { job_id: jobId, cover_letter: 'I kept books for two years.', resume: PDF },
-    });
-  expect((await send()).status()).toBe(201);
-  expect((await send()).status()).toBe(409);
+  await seeker.getByRole('tab', { name: 'Jobs' }).click();
+  await field('Search jobs').fill('no such job at all');
+  await expect(seeker.getByText('No jobs found')).toBeVisible();
+  await field('Search jobs').fill(JOB);
+  await tap('Open filters');
+  await pick('Place', 'Oromia');
+  await seeker.getByRole('checkbox', { name: 'Full time' }).click();
+  await tap('Show jobs');
+  await tap(`Save: ${JOB}`);
+  await tap(`${JOB}, ${COMPANY}`);
+
+  await expect(seeker.getByText('BA in Accounting, or similar')).toBeVisible();
+  await tap('Apply');
+  await expect(seeker.getByRole('radio', { name: 'Sara CV.pdf' })).toBeChecked();
+  await field('Cover letter (optional)').fill('I kept books for two years.');
+  await tap('Send application');
+  await expect(seeker.getByRole('button', { name: 'You applied' })).toBeDisabled();
+
+  const again = await request.post(`${API}/applications`, {
+    headers: await seekerHeaders(),
+    multipart: { job_id: jobId, resume: PDF },
+  });
+  expect(again.status()).toBe(409);
 });
 
 test('the employer reviews the applicant and invites them', async () => {
@@ -137,7 +202,13 @@ test('the employer reviews the applicant and invites them', async () => {
 });
 
 test('the job seeker sees the new status, and not the notes', async ({ request }) => {
-  const response = await request.get(`${API}/applications/me`, { headers: seeker });
+  await openTab('Applications');
+  await expect(seeker.getByText('Interview on 7 Jan 2030, 10:00')).toBeVisible();
+  await tap(`${JOB}, ${COMPANY}`);
+  await expect(seeker.getByText('Shortlisted')).toBeVisible();
+  await expect(seeker.getByText('CV: Sara CV.pdf')).toBeVisible();
+
+  const response = await request.get(`${API}/applications/me`, { headers: await seekerHeaders() });
   const [application] = (await response.json()).items;
   expect(application.status).toBe('interviewed');
   expect(JSON.stringify(application)).not.toContain('Strong in Excel');
@@ -157,11 +228,12 @@ test('the job seeker sees the new status, and not the notes', async ({ request }
 });
 
 test('an administrator acts on a report', async ({ browser, request }) => {
-  const reported = await request.post(`${API}/jobs/${jobId}/report`, {
-    headers: seeker,
-    data: { reason: 'asks-for-money', details: 'Wants 500 birr first' },
-  });
-  expect(reported.status()).toBe(201);
+  await tap('See the job');
+  await tap('Report this job');
+  await seeker.getByRole('checkbox', { name: 'Asks for money' }).click();
+  await field('What happened?').fill('Wants 500 birr first');
+  await tap('Send report');
+  await expect(seeker.getByText('Our team will look at this job')).toBeVisible();
 
   const email = emailFor('hana');
   await register(request, { email, first_name: 'Hana', last_name: 'Alemu', role: 'employer' });
@@ -192,6 +264,27 @@ test('an administrator acts on a report', async ({ browser, request }) => {
   await expect(employer.getByText('Employers may not charge applicants')).toBeVisible();
   await employer.goto(`${EMPLOYER_APP}/jobs`);
   await expect(employer.getByRole('row', { name: new RegExp(JOB) })).toContainText('Taken down');
+});
+
+test('the job seeker withdraws, signs out and signs in again', async () => {
+  await openTab('Applications');
+  await tap(`${JOB}, ${COMPANY}`);
+  await tap('Withdraw application');
+  await tap('Withdraw');
+  await expect(seeker.getByText('Your application was withdrawn.')).toBeVisible();
+  await expect(seeker.getByRole('button', { name: 'Withdraw application' })).toBeHidden();
+
+  await openTab('Profile');
+  await expect(seeker.getByText('Adama University')).toBeVisible();
+  await tap('Sign out');
+  await seeker.getByRole('button', { name: 'Sign out', exact: true }).last().click();
+  await field('Email').fill(emailFor('sara'));
+  await field('Password').fill('wrong-password');
+  await tap('Sign in');
+  await expect(seeker.getByText(/incorrect|invalid/i)).toBeVisible();
+  await field('Password').fill(PASSWORD);
+  await tap('Sign in');
+  await expect(seeker.getByText('Hello, Sara')).toBeVisible();
 });
 
 test('signing out protects the pages', async () => {

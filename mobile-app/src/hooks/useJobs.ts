@@ -29,7 +29,7 @@ export function useLatestJobs(limit = 5) {
   return useQuery<JobSearchResponse, Error>({
     queryKey: [...jobsKeys.all, 'latest', { limit }],
     queryFn: () =>
-      jobsApi.search({ page: 1, limit, sort_by: 'posted_date', sort_order: 'desc' }),
+      jobsApi.search({ page: 1, limit, sort_by: 'posted_date' }),
     staleTime: 60_000,
   });
 }
