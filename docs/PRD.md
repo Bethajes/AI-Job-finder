@@ -19,6 +19,7 @@ are real, applications get an answer, and everything works on a phone with a slo
   what is still missing
 - Search and filter by place, work arrangement, type, experience, education, salary, industry,
   company and date
+- See the open jobs that fit their skills, profession, city and experience, with the reasons
 - Save jobs, apply with a CV and a letter, follow each step, withdraw
 - Be told about status changes and jobs that match their skills, and choose what to hear about
 - Report a suspicious job

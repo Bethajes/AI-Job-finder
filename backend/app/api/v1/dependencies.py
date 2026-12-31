@@ -5,9 +5,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.exceptions import UnauthorizedException
+from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.security import ACCESS_TOKEN_TYPE, verify_token
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.services.auth_service import AuthService
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -49,3 +49,9 @@ async def get_optional_current_user(
         return await get_current_user(request, credentials, session)
     except UnauthorizedException:
         return None
+
+
+def require_job_seeker(user: User = Depends(get_current_user)) -> User:
+    if user.role != UserRole.job_seeker:
+        raise ForbiddenException(detail="Only job seekers have a job seeker profile")
+    return user

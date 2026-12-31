@@ -27,6 +27,8 @@ interface JobCardProps {
   };
   /** Replaces the date, for example when the job is closed. */
   note?: string;
+  /** Why the job is recommended. */
+  reasons?: string;
   isSaved: boolean;
   onPress: () => void;
   onToggleSave: () => void;
@@ -35,6 +37,7 @@ interface JobCardProps {
 export const JobCard = React.memo(function JobCard({
   job,
   note,
+  reasons,
   isSaved,
   onPress,
   onToggleSave,
@@ -76,6 +79,12 @@ export const JobCard = React.memo(function JobCard({
           </View>
         </View>
         <Text style={styles.details}>{details.join(' · ')}</Text>
+        {reasons ? (
+          <View style={styles.reasons}>
+            <Ionicons name="checkmark" size={16} color={colors.primary} />
+            <Text style={styles.reasonsText}>{reasons}</Text>
+          </View>
+        ) : null}
         <View style={styles.footer}>
           <Text style={styles.salary}>
             {formatSalaryRange(job.salary_min, job.salary_max, job.currency)}
@@ -115,6 +124,8 @@ const styles = StyleSheet.create({
   companyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: 2 },
   company: { flexShrink: 1, fontSize: fontSize.sm, color: colors.textMuted },
   details: { fontSize: fontSize.sm, color: colors.textMuted },
+  reasons: { flexDirection: 'row', gap: spacing.xs },
+  reasonsText: { flex: 1, fontSize: fontSize.sm, color: colors.primaryDark },
   footer: {
     flexDirection: 'row',
     flexWrap: 'wrap',

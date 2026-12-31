@@ -17,6 +17,7 @@ see. Use a staging deployment with real accounts, and write down the date and re
 - [ ] The same on a slow mobile connection
 - [ ] Aeroplane mode in the middle: a clear message, and nobody is signed out
 - [ ] Large text and a screen reader
+- [ ] The three apps in Amharic, read by a native speaker
 
 ## Dashboards
 

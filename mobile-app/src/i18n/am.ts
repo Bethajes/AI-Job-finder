@@ -96,6 +96,17 @@ export const am = {
   'In progress': 'በሂደት ላይ',
   Interviews: 'ቃለ መጠይቆች',
   'Saved jobs': 'የተቀመጡ ሥራዎች',
+  'Jobs that fit you': 'ለእርስዎ የሚስማሙ ሥራዎች',
+  'Which jobs fit you?': 'የትኞቹ ሥራዎች ይስማሙዎታል?',
+  'Add your skills and your profession, and we show the jobs that ask for them.':
+    'ክህሎቶችዎንና ሙያዎን ያክሉ፤ እነሱን የሚጠይቁ ሥራዎችን እናሳይዎታለን።',
+  'No jobs fit your profile yet': 'ከመገለጫዎ ጋር የሚስማማ ሥራ እስካሁን የለም',
+  'More skills in your profile find more jobs.': 'በመገለጫዎ ላይ ብዙ ክህሎት ሲኖር ብዙ ሥራዎች ይገኛሉ።',
+  'Go to my skills': 'ወደ ክህሎቶቼ ሂድ',
+  'Your profession': 'የእርስዎ ሙያ',
+  'In your city': 'በከተማዎ',
+  'In your region': 'በክልልዎ',
+  'Your experience level': 'ለልምድዎ የሚመጥን',
   'Latest jobs': 'አዳዲስ ሥራዎች',
   'No jobs yet': 'እስካሁን ሥራ የለም',
   'New jobs will show here as soon as employers publish them.':

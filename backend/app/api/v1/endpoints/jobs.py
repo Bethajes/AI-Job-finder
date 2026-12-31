@@ -4,7 +4,11 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.dependencies import get_current_user, get_optional_current_user
+from app.api.v1.dependencies import (
+    get_current_user,
+    get_optional_current_user,
+    require_job_seeker,
+)
 from app.core.database import get_db
 from app.core.pagination import compute_pagination
 from app.core.rate_limit import rate_limit
@@ -17,6 +21,7 @@ from app.schemas.job import (
     JobCreate,
     JobDetailResponse,
     JobListResponse,
+    JobMatch,
     JobResponse,
     JobSearchFilters,
     JobSearchItem,
@@ -25,6 +30,8 @@ from app.schemas.job import (
     OwnJob,
     OwnJobFilters,
     OwnJobListResponse,
+    RecommendedJob,
+    RecommendedJobsResponse,
 )
 from app.schemas.report import JobReportCreate
 from app.services.job_service import JobService
@@ -109,6 +116,32 @@ async def search_jobs(
         ],
         is_similar=is_similar,
         **compute_pagination(total=total, page=filters.page, limit=filters.limit),
+    )
+
+
+@router.get("/recommended", response_model=RecommendedJobsResponse)
+async def list_recommended_jobs(
+    page: int = Query(1, ge=1, le=10_000),
+    limit: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(require_job_seeker),
+    session: AsyncSession = Depends(get_db),
+) -> RecommendedJobsResponse:
+    """Open jobs that fit the profile of the job seeker, best first, with the
+    reasons. Jobs that the person has applied to are left out."""
+    found, total, needs_profile = await _get_job_service(session).recommend_jobs(
+        user=current_user, page=page, limit=limit
+    )
+    return RecommendedJobsResponse(
+        items=[
+            RecommendedJob(
+                **JobSearchItem.model_validate(row.job).model_dump(exclude={"relevance_score"}),
+                relevance_score=row.score,
+                match=JobMatch.model_validate(row),
+            )
+            for row in found
+        ],
+        needs_profile=needs_profile,
+        **compute_pagination(total=total, page=page, limit=limit),
     )
 
 

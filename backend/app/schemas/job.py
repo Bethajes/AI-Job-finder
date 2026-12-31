@@ -359,6 +359,34 @@ class JobSearchResponse(BaseModel):
     has_previous: bool
 
 
+class JobMatch(BaseModel):
+    """Why a job is recommended."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    skills: list[str] = Field(description="Skills of the person that the job mentions")
+    profession: bool = Field(description="The job mentions the profession of the person")
+    place: Literal["city", "region", "remote"] | None
+    experience: bool = Field(description="The level fits the years of experience")
+
+
+class RecommendedJob(JobSearchItem):
+    """`relevance_score` goes from 0 to 100."""
+
+    match: JobMatch
+
+
+class RecommendedJobsResponse(BaseModel):
+    items: list[RecommendedJob]
+    needs_profile: bool = Field(description="The profile has no profession and no skills yet")
+    total: int
+    page: int
+    limit: int
+    pages: int
+    has_next: bool
+    has_previous: bool
+
+
 # ── Week 5: Enhanced job detail ─────────────────────────────────────
 
 

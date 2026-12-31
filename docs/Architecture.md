@@ -63,6 +63,21 @@ All three use TypeScript, TanStack Query for data from the API, and React Hook F
 `'Save job'` to `am.ts`. TypeScript refuses a text without Amharic. Messages, places and industries
 from the API are looked up in `serverTexts.ts`; what is missing there stays in English.
 
+## Recommended jobs
+
+`GET /jobs/recommended` compares open jobs with the profile by fixed rules, without AI. A job must
+mention a skill or the profession. The rules are in `recommendation_repository.py`:
+
+| Reason | Points |
+| --- | --- |
+| Skills that the job mentions | 10 each, up to 40 |
+| The profession is mentioned | 25 |
+| Same city, or remote | 20, or 10 for the same region |
+| The level fits the years of experience | 15, or 5 for a level next to it |
+
+The years are 0 to 1 for entry level, 2 to 4 for mid level, 5 to 9 for senior and 10 or more for lead.
+Words must be the same: "Excel" does not find "spreadsheets". The app shows the reasons, not the points.
+
 ## Decisions
 
 | Topic | Decision | Reason |

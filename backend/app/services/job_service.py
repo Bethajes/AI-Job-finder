@@ -11,9 +11,11 @@ from app.core.exceptions import BadRequestException, ForbiddenException, NotFoun
 from app.dependencies.company import ensure_can_manage_job, verify_company_ownership
 from app.models.application import Application
 from app.models.job import Job, JobStatus, WorkArrangement
+from app.models.job_seeker import JobSeekerProfile
 from app.models.user import User, UserRole
 from app.repositories.company_repository import CompanyRepository, escape_like
 from app.repositories.job_repository import JobRepository, publicly_listed
+from app.repositories.recommendation_repository import Recommendation, RecommendationRepository
 from app.schemas.job import JobSearchFilters, OwnJobFilters
 
 
@@ -137,6 +139,21 @@ class JobService:
         self, filters: JobSearchFilters
     ) -> tuple[list[tuple[Job, float | None]], int, bool]:
         return await self.repository.search(filters)
+
+    async def recommend_jobs(
+        self, *, user: User, page: int, limit: int
+    ) -> tuple[list[Recommendation], int, bool]:
+        """Jobs that fit the profile. The last value says that the profile has
+        no profession and no skills, so there is nothing to compare with."""
+        profile = await self.session.scalar(
+            select(JobSeekerProfile).where(JobSeekerProfile.user_id == user.id)
+        )
+        if profile is None or not (profile.title or profile.skills):
+            return [], 0, True
+        found, total = await RecommendationRepository(self.session).find(
+            profile, offset=(page - 1) * limit, limit=limit
+        )
+        return found, total, False
 
     async def list_public_jobs(
         self,

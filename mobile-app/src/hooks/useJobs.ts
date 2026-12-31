@@ -6,6 +6,8 @@ import { JobDetailResponse, JobFilters, JobSearchResponse } from '../types';
 export const jobsKeys = {
   all: ['jobs'] as const,
   list: (filters: JobFilters) => ['jobs', 'list', filters] as const,
+  /** Personal, so it is not under `jobs`, which is kept in plain storage. */
+  recommended: ['recommended-jobs'] as const,
   detail: (jobId: string) => ['jobs', 'detail', jobId] as const,
 };
 
@@ -20,6 +22,17 @@ export function useInfiniteJobs(filters: JobFilters = {}, pageSize = JOBS_PAGE_S
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.has_next ? lastPage.page + 1 : undefined,
+    staleTime: 60_000,
+  });
+}
+
+/** Jobs that fit the profile, best first. Home shows the start of the same list. */
+export function useRecommendedJobs() {
+  return useInfiniteQuery({
+    queryKey: jobsKeys.recommended,
+    queryFn: ({ pageParam }) => jobsApi.recommended(pageParam, JOBS_PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => (lastPage.has_next ? lastPage.page + 1 : undefined),
     staleTime: 60_000,
   });
 }

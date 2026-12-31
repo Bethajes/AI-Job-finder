@@ -19,6 +19,7 @@ export type RootStackParamList = {
   ApplicationDetail: { applicationId: string };
   Notifications: undefined;
   SavedJobs: undefined;
+  RecommendedJobs: undefined;
   Personal: undefined;
   Skills: undefined;
   /** Without an index, a new entry is added. */

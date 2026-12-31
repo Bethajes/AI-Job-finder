@@ -149,6 +149,7 @@ test('the job seeker is alerted, finds the job and applies once', async ({ reque
   }).toPass();
   await expect(seeker.getByRole('button', { name: new RegExp(JOB) })).toBeVisible();
   await tap('Go back');
+  await expect(seeker.getByText(/^Your profession · .*In your city/).first()).toBeVisible();
 
   await seeker.getByRole('tab', { name: 'Jobs' }).click();
   await field('Search jobs').fill('no such job at all');

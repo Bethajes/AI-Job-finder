@@ -65,5 +65,5 @@ async def test_job_seekers_and_employers_stay_on_their_side(client: AsyncClient)
     for endpoint in _endpoints():
         if endpoint[1].startswith(EMPLOYER_ONLY):
             assert await _status(client, *endpoint, seeker.headers) == 403, endpoint
-        if endpoint[1].startswith("/profiles"):
+        if endpoint[1].startswith(("/profiles", "/jobs/recommended")):
             assert await _status(client, *endpoint, employer.headers) == 403, endpoint

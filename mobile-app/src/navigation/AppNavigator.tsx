@@ -22,6 +22,7 @@ import { EmployerScreen } from '../screens/main/EmployerScreen';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
 import { JobDetailScreen } from '../screens/main/JobDetailScreen';
 import { NotificationsScreen } from '../screens/main/NotificationsScreen';
+import { RecommendedJobsScreen } from '../screens/main/RecommendedJobsScreen';
 import { SavedJobsScreen } from '../screens/main/SavedJobsScreen';
 import { EducationScreen } from '../screens/profile/EducationScreen';
 import { ExperienceScreen } from '../screens/profile/ExperienceScreen';
@@ -64,6 +65,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       ApplicationDetail: 'applications/:applicationId',
       Notifications: 'notifications',
       SavedJobs: 'saved',
+      RecommendedJobs: 'recommended',
       Personal: 'profile/personal',
       Skills: 'profile/skills',
       Education: { path: 'profile/education', parse: { index: Number } },
@@ -130,6 +132,7 @@ function SeekerStack() {
       <Stack.Screen name="ApplicationDetail" component={ApplicationDetailScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="SavedJobs" component={SavedJobsScreen} />
+      <Stack.Screen name="RecommendedJobs" component={RecommendedJobsScreen} />
       <Stack.Screen name="Personal" component={PersonalScreen} />
       <Stack.Screen name="Skills" component={SkillsScreen} />
       <Stack.Screen name="Education" component={EducationScreen} />
