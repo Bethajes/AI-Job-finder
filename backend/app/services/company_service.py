@@ -25,13 +25,14 @@ from app.services.profile_service import company_completeness
 from app.utils.files import read_image
 
 MAX_COMPANIES_PER_EMPLOYER = 10
+MAX_FOLLOWED = 100
 
 
 def slugify(name: str) -> str:
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-")[:80].strip("-")
     # Names written only in Ge'ez script leave nothing to work with.
-    if not slug or slug in {"me", "invitations"}:  # these are routes
+    if not slug or slug in {"me", "invitations", "followed"}:  # these are routes
         return f"company-{secrets.token_hex(3)}"
     return slug
 
@@ -55,6 +56,25 @@ class CompanyService:
         return await self.repository.search_public(
             **filters, offset=(page - 1) * limit, limit=limit
         )
+
+    # ── Job seekers ─────────────────────────────────────────────────
+
+    async def list_followed(self, user: User) -> list[tuple[Company, int]]:
+        return await self.repository.list_followed(user.id)
+
+    async def follow(self, user: User, company_id: uuid.UUID) -> None:
+        if not await self.repository.is_public(company_id):
+            raise NotFoundException(detail="Company not found")
+        if await self.repository.count_followed(user.id, besides=company_id) >= MAX_FOLLOWED:
+            raise BadRequestException(
+                detail=f"You can follow {MAX_FOLLOWED} companies. Stop following one first"
+            )
+        await self.repository.follow(user.id, company_id)
+        await self.session.commit()
+
+    async def unfollow(self, user: User, company_id: uuid.UUID) -> None:
+        await self.repository.unfollow(user.id, company_id)
+        await self.session.commit()
 
     # ── Owner and members ───────────────────────────────────────────
 

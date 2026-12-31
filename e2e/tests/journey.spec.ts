@@ -222,6 +222,25 @@ test('the job seeker is alerted, finds the job and applies once', async ({ reque
   expect(again.status()).toBe(409);
 });
 
+test('the job seeker looks at the company and follows it', async () => {
+  await seeker.getByRole('link', { name: `About ${COMPANY}` }).click();
+  await expect(seeker.getByRole('heading', { name: COMPANY })).toBeVisible();
+  await expect(seeker.getByText('Retail and Trade').last()).toBeVisible();
+  await expect(seeker.getByRole('button', { name: `${JOB}, ${COMPANY}` })).toBeVisible();
+  await tap('Follow');
+  await expect(seeker.getByText('You hear about each new job of this company.')).toBeVisible();
+
+  await tap('Go back');
+  await tap('Go back');
+  await seeker.getByRole('tab', { name: 'Profile' }).click();
+  await tap('Companies you follow');
+  await expect(seeker.getByText('Adama · Open jobs: 1')).toBeVisible();
+  await tap(COMPANY);
+  await expect(seeker.getByRole('button', { name: 'Stop following' })).toBeVisible();
+  await tap('Go back');
+  await tap('Go back');
+});
+
 test('the employer finds the applicant by skill', async () => {
   await employer.goto(`${EMPLOYER_APP}/applicants`);
   const search = employer.getByLabel('Name, profession, skill or past work');
@@ -305,6 +324,8 @@ test('the two sides write to each other', async () => {
   await expect(seeker.getByText('No messages yet')).toBeVisible();
   await field('Your message').fill('Is the interview in your office?');
   await tap('Send');
+  // The field is emptied once the message is stored. Its own text would match as well.
+  await expect(field('Your message')).toHaveValue('');
   await expect(seeker.getByText('Is the interview in your office?')).toBeVisible();
 
   await employer.goto(`${EMPLOYER_APP}/applicants`);

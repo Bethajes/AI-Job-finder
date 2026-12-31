@@ -38,7 +38,7 @@ const PREFERENCES: { name: keyof NotificationPreferences; label: Phrase; detail:
     label: 'Your applications',
     detail: 'Steps and messages from employers, and interviews',
   },
-  { name: 'new_jobs', label: 'New jobs', detail: 'Jobs that fit your profile or a saved search, and saved jobs that close soon' },
+  { name: 'new_jobs', label: 'New jobs', detail: 'Jobs that fit your profile, a saved search or a company you follow, and saved jobs that close soon' },
   { name: 'marketing', label: 'News from JobFinder', detail: 'Tips and new features' },
 ];
 

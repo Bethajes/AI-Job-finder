@@ -17,6 +17,8 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   JobDetail: { jobId: string };
+  Company: { slug: string };
+  FollowedCompanies: undefined;
   ApplicationDetail: { applicationId: string };
   Messages: { applicationId: string };
   Notifications: undefined;

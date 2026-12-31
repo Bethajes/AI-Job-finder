@@ -90,6 +90,9 @@ Who: – is anyone, "any" is every signed-in user.
 | GET | `/companies/invitations` | employer | Invitations to the user's confirmed email address |
 | POST | `/companies/invitations/{invitation_id}/accept` | employer | Join the company |
 | POST | `/companies/invitations/{invitation_id}/decline` | employer | Refuse |
+| GET | `/companies/followed` | seeker | Companies the user follows, with their number of open jobs |
+| PUT | `/companies/{company_id}/follow` | seeker | Hear about its new jobs. Up to 100 companies |
+| DELETE | `/companies/{company_id}/follow` | seeker | Stop following |
 | GET | `/companies/{slug}` | – | Public page |
 
 ## Jobs

@@ -2,6 +2,7 @@ export { default as apiClient, setOnUnauthorized } from './client';
 export { authApi } from './auth';
 export { jobsApi } from './jobs';
 export type { JobSearchParams } from './jobs';
+export { companiesApi } from './companies';
 export { applicationsApi } from './applications';
 export { savedJobsApi } from './savedJobs';
 export { savedSearchesApi } from './savedSearches';

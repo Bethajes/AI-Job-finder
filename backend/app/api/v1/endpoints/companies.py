@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.dependencies import require_job_seeker
 from app.core.database import get_db
 from app.core.pagination import compute_pagination
 from app.core.rate_limit import rate_limit
@@ -209,6 +210,37 @@ async def decline_invitation(
     teams: TeamService = Depends(get_teams),
 ) -> None:
     await teams.answer_invitation(user, invitation_id, accept=False)
+
+
+# ── Job seekers ─────────────────────────────────────────────────────
+
+
+@router.get("/followed", response_model=list[PublicCompanyListItem])
+async def list_followed_companies(
+    user: User = Depends(require_job_seeker), service: CompanyService = Depends(get_service)
+):
+    return [
+        _with_jobs(company, open_jobs) for company, open_jobs in await service.list_followed(user)
+    ]
+
+
+@router.put("/{company_id}/follow", status_code=204)
+async def follow_company(
+    company_id: uuid.UUID,
+    user: User = Depends(require_job_seeker),
+    service: CompanyService = Depends(get_service),
+) -> None:
+    """The person hears about each new job of this company."""
+    await service.follow(user, company_id)
+
+
+@router.delete("/{company_id}/follow", status_code=204)
+async def unfollow_company(
+    company_id: uuid.UUID,
+    user: User = Depends(require_job_seeker),
+    service: CompanyService = Depends(get_service),
+) -> None:
+    await service.unfollow(user, company_id)
 
 
 # ── Public ──────────────────────────────────────────────────────────

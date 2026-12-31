@@ -111,6 +111,11 @@ export function ProfileScreen() {
           onPress={() => navigation.navigate('SavedSearches')}
         />
         <MenuRow
+          icon="business-outline"
+          label={t('Companies you follow')}
+          onPress={() => navigation.navigate('FollowedCompanies')}
+        />
+        <MenuRow
           icon="settings-outline"
           label={t('Settings')}
           detail={t('Notifications, password, account')}

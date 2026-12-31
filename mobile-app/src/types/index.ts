@@ -61,6 +61,16 @@ export interface CompanyBrief {
   is_verified: boolean;
 }
 
+/** GET /companies/{slug} */
+export interface Company extends CompanyBrief {
+  description: string | null;
+  industry: string | null;
+  company_size: string | null;
+  website: string | null;
+  country: string | null;
+  open_jobs: number;
+}
+
 export interface JobSearchItem {
   id: string;
   title: string;
@@ -121,6 +131,8 @@ export interface JobDetailResponse extends Job {
 export interface JobFilters {
   q?: string;
   company?: string;
+  /** On the page of a company. */
+  company_id?: string;
   location?: string;
   industry?: string;
   employment_type?: string[];
@@ -133,7 +145,7 @@ export interface JobFilters {
   sort_by?: 'relevance' | 'posted_date' | 'salary_max' | 'salary_min';
 }
 
-export type SavedSearchFilters = Omit<JobFilters, 'days_ago' | 'sort_by'>;
+export type SavedSearchFilters = Omit<JobFilters, 'company_id' | 'days_ago' | 'sort_by'>;
 
 export interface SavedSearch {
   id: string;

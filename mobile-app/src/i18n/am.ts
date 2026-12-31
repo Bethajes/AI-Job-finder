@@ -400,8 +400,8 @@ export const am = {
   'Your applications': 'ማመልከቻዎችዎ',
   'Steps and messages from employers, and interviews': 'የአሠሪዎች እርምጃዎችና መልእክቶች እንዲሁም ቃለ መጠይቆች',
   'New jobs': 'አዳዲስ ሥራዎች',
-  'Jobs that fit your profile or a saved search, and saved jobs that close soon':
-    'ከመገለጫዎ ወይም ከተቀመጠ ፍለጋ ጋር የሚስማሙ ሥራዎች፣ እና ያስቀመጧቸው በቅርቡ የሚዘጉ ሥራዎች',
+  'Jobs that fit your profile, a saved search or a company you follow, and saved jobs that close soon':
+    'ከመገለጫዎ ወይም ከተቀመጠ ፍለጋ ጋር የሚስማሙ ሥራዎች፣ የሚከታተሏቸው ድርጅቶች ሥራዎች፣ እና ያስቀመጧቸው በቅርቡ የሚዘጉ ሥራዎች',
   'News from JobFinder': 'ዜና ከJobFinder',
   'Tips and new features': 'ጠቃሚ ምክሮችና አዳዲስ አገልግሎቶች',
   Security: 'ደህንነት',
@@ -421,6 +421,27 @@ export const am = {
     'ከእንግዲህ መግባት አይችሉም። ይህን መመለስ አይቻልም።',
   'Your password': 'የይለፍ ቃልዎ',
   'Your account was deleted.': 'መለያዎ ተሰርዟል።',
+
+  // Companies
+  'About {name}': 'ስለ {name}',
+  'About the company': 'ስለ ድርጅቱ',
+  'This company is not available.': 'ይህ ድርጅት አሁን አይገኝም።',
+  Employees: 'ሠራተኞች',
+  Website: 'ድረ ገጽ',
+  'Could not open the website.': 'ድረ ገጹን መክፈት አልተቻለም።',
+  Follow: 'ተከታተል',
+  'Stop following': 'መከታተል አቁም',
+  'Follow the company to hear about its new jobs.': 'ስለ አዲስ ሥራዎቹ ለመስማት ድርጅቱን ይከታተሉ።',
+  'You hear about each new job of this company.': 'ስለዚህ ድርጅት እያንዳንዱ አዲስ ሥራ እናሳውቅዎታለን።',
+  'Open jobs': 'ክፍት ሥራዎች',
+  'Open jobs: {count}': 'ክፍት ሥራዎች፦ {count}',
+  'This company has no open jobs now.': 'ይህ ድርጅት አሁን ክፍት ሥራ የለውም።',
+  'Show more': 'ተጨማሪ አሳይ',
+  'Companies you follow': 'የሚከታተሏቸው ድርጅቶች',
+  'You follow no companies': 'የሚከታተሉት ድርጅት የለም',
+  'Open a job, tap the name of the company, then tap “Follow”.':
+    'አንድ ሥራ ይክፈቱ፣ የድርጅቱን ስም ይንኩ፣ ከዚያ “ተከታተል” የሚለውን ይንኩ።',
+  'You hear about each new job of these companies.': 'ስለእነዚህ ድርጅቶች እያንዳንዱ አዲስ ሥራ እናሳውቅዎታለን።',
 
   // Employers
   'Post jobs and review applicants in the employer dashboard. Sign in there with the same email address and password.':

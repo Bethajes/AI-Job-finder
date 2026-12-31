@@ -11,8 +11,8 @@ import {
   StateCard,
   showError,
 } from '../../components/common';
+import { NewJobsHint } from '../../components/jobs';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
-import { useNotificationPreferences } from '../../hooks/useNotifications';
 import { useRemoveSearch, useSavedSearches } from '../../hooks/useSavedSearches';
 import { t } from '../../i18n';
 import { openJobs } from '../../navigation/openJobs';
@@ -23,7 +23,6 @@ import { describeSearch } from '../../utils/searches';
 export function SavedSearchesScreen() {
   const navigation = useNavigation();
   const { data, isLoading, error, refetch, isRefetching } = useSavedSearches();
-  const preferences = useNotificationPreferences();
   const remove = useRemoveSearch();
 
   return (
@@ -45,19 +44,8 @@ export function SavedSearchesScreen() {
           onAction={() => openJobs(navigation)}
         />
       ) : null}
-      {data?.length && preferences.data ? (
-        preferences.data.new_jobs ? (
-          <Text style={styles.muted}>{t('You hear about each new job that matches one of these.')}</Text>
-        ) : (
-          <Card style={styles.card}>
-            <Text style={styles.name}>{t('News about new jobs is turned off')}</Text>
-            <Button
-              title={t('Settings')}
-              variant="outline"
-              onPress={() => navigation.navigate('Settings')}
-            />
-          </Card>
-        )
+      {data?.length ? (
+        <NewJobsHint text={t('You hear about each new job that matches one of these.')} />
       ) : null}
       {data?.map(({ id, filters, created_at }) => {
         const name = describeSearch(filters);

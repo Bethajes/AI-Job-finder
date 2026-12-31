@@ -137,6 +137,9 @@ export const serverTexts: Record<string, string> = {
   'You already saved this search': 'ይህን ፍለጋ አስቀድመው አስቀምጠዋል',
   'You can keep 10 searches. Remove one before adding another':
     '10 ፍለጋዎች ብቻ ማስቀመጥ ይቻላል። ሌላ ከማከልዎ በፊት አንዱን ያስወግዱ',
+  'You can follow 100 companies. Stop following one first':
+    '100 ድርጅቶችን ብቻ መከታተል ይቻላል። መጀመሪያ አንዱን መከታተል ያቁሙ',
+  'Company not found': 'ድርጅቱ አልተገኘም',
   'Search not found': 'ፍለጋው አልተገኘም',
   'You can keep 5 CVs. Remove one before adding another':
     '5 ሲቪዎች ብቻ ማስቀመጥ ይቻላል። ሌላ ከማከልዎ በፊት አንዱን ያስወግዱ',

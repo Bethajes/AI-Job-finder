@@ -4,5 +4,7 @@ export { JobCard } from './JobCard';
 export { JobCardSkeleton } from './JobCardSkeleton';
 export { JobFiltersModal } from './JobFiltersModal';
 export { JobSearchBar } from './JobSearchBar';
+export { NewJobsHint } from './NewJobsHint';
+export { VerifiedBadge } from './VerifiedBadge';
 export { SearchJobCard } from './SearchJobCard';
 export { NoRecommendations } from './NoRecommendations';

@@ -2,13 +2,15 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.company import Company
+from app.models.company_follow import CompanyFollow
 from app.models.company_team import CompanyMember
 from app.models.job import Job, JobStatus
-from app.models.user import User
+from app.models.user import User, UserRole
 
 
 def escape_like(value: str) -> str:
@@ -99,6 +101,62 @@ class CompanyRepository:
         )
         row = result.one_or_none()
         return (row[0], row[1]) if row else None
+
+    async def is_public(self, company_id: uuid.UUID) -> bool:
+        found = await self.session.scalar(
+            select(Company.id).where(Company.id == company_id, Company.is_active.is_(True))
+        )
+        return found is not None
+
+    # ── Following ───────────────────────────────────────────────────────
+
+    async def list_followed(self, user_id: uuid.UUID) -> list[tuple[Company, int]]:
+        """With the number of open jobs, last followed first."""
+        result = await self.session.execute(
+            select(Company, _open_jobs())
+            .join(CompanyFollow, CompanyFollow.company_id == Company.id)
+            .where(CompanyFollow.user_id == user_id, Company.is_active.is_(True))
+            .order_by(CompanyFollow.created_at.desc(), Company.id)
+        )
+        return [(row[0], row[1]) for row in result.all()]
+
+    async def count_followed(self, user_id: uuid.UUID, *, besides: uuid.UUID) -> int:
+        count = await self.session.scalar(
+            select(func.count())
+            .select_from(CompanyFollow)
+            .where(CompanyFollow.user_id == user_id, CompanyFollow.company_id != besides)
+        )
+        return count or 0
+
+    async def follow(self, user_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        await self.session.execute(
+            insert(CompanyFollow)
+            .values(user_id=user_id, company_id=company_id)
+            .on_conflict_do_nothing()
+        )
+
+    async def unfollow(self, user_id: uuid.UUID, company_id: uuid.UUID) -> None:
+        await self.session.execute(
+            delete(CompanyFollow).where(
+                CompanyFollow.user_id == user_id, CompanyFollow.company_id == company_id
+            )
+        )
+
+    async def list_followers(self, company_id: uuid.UUID) -> Sequence[User]:
+        """Active job seekers who follow the company."""
+        result = await self.session.execute(
+            select(User)
+            .join(CompanyFollow, CompanyFollow.user_id == User.id)
+            .where(
+                CompanyFollow.company_id == company_id,
+                User.role == UserRole.job_seeker,
+                User.is_active.is_(True),
+            )
+            .order_by(User.id)
+        )
+        return result.scalars().all()
+
+    # ── Search ──────────────────────────────────────────────────────────
 
     async def search_public(
         self,
