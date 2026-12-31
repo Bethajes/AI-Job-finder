@@ -8,7 +8,7 @@ import {
   CardContent,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useMyCompany } from '@/hooks/useCompany';
+import { useMyCompanies } from '@/hooks/useCompany';
 import { useCreateJob, type JobPayload } from '@/hooks/useJobs';
 import type { JobFormOutput } from '@/lib/validations';
 import { splitLines } from '@/lib/validations';
@@ -22,7 +22,8 @@ function toIsoDeadline(value?: string): string | undefined {
 
 export default function NewJobPage() {
   const router = useRouter();
-  const { company, isLoading } = useMyCompany();
+  const { data: companies, isLoading } = useMyCompanies();
+  const company = companies?.[0];
   const createJob = useCreateJob();
 
   async function onSubmit(values: JobFormOutput) {

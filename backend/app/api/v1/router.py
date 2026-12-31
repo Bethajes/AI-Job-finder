@@ -8,8 +8,11 @@ from app.api.v1.endpoints import (
     admin_users,
     applications,
     auth,
+    companies,
+    files,
     health,
     jobs,
+    meta,
     notifications,
     profiles,
     saved_jobs,
@@ -20,10 +23,13 @@ api_router = APIRouter()
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
 api_router.include_router(profiles.router)
+api_router.include_router(companies.router)
 api_router.include_router(jobs.router)
 api_router.include_router(applications.router)
 api_router.include_router(saved_jobs.router)
 api_router.include_router(notifications.router)
+api_router.include_router(files.router)
+api_router.include_router(meta.router)
 api_router.include_router(health.router)
 
 # Week 8: admin dashboard & management

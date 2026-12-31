@@ -49,7 +49,7 @@ class SeekerProfileBrief(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     title: str | None = None
-    skills: list[Any] = Field(default_factory=list)
+    skills: list[str] | None = None
     experience_years: int | None = None
     city: str | None = None
 
@@ -142,6 +142,13 @@ class AdminCompanyDetail(AdminCompanyListItem):
     job_count: int = 0
     total_applications: int = 0
     verified_at: datetime | None = None
+    logo_url: str | None = None
+    website: str | None = None
+    company_size: str | None = None
+    address: str | None = None
+    registration_number: str | None = None
+    verification_note: str | None = None
+    verification_submitted_at: datetime | None = None
 
 
 class AdminCompanyListResponse(BaseModel):

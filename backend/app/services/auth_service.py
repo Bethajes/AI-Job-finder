@@ -1,6 +1,9 @@
+import asyncio
 import hashlib
+import shutil
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,9 +25,11 @@ from app.core.security import (
     verify_password,
     verify_token,
 )
+from app.core.storage import delete_quietly
 from app.models.auth_session import AuthSession
 from app.models.user import User, UserRole
 from app.repositories.auth_session_repository import AuthSessionRepository
+from app.repositories.resume_repository import ResumeRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth import TokenResponse
 
@@ -39,6 +44,19 @@ _DUMMY_HASH = get_password_hash("not-a-real-password")
 def _password_fingerprint(user: User) -> str:
     """Changes with the password, which makes reset links single-use."""
     return hashlib.sha256(user.hashed_password.encode()).hexdigest()[:16]
+
+
+async def delete_user_with_files(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Delete the user, everything that belongs to them, and their files."""
+    user_repo = UserRepository(session)
+    images = await user_repo.image_urls(user_id)
+    private = await ResumeRepository(session).storage_keys(user_id)
+    await user_repo.delete_by_id(user_id)
+    await session.commit()
+    await delete_quietly(private=private, images=images)
+    # CVs stored on disk before the `resumes` table existed.
+    legacy = Path(settings.UPLOAD_DIR) / "resumes" / str(user_id)
+    await asyncio.to_thread(shutil.rmtree, legacy, ignore_errors=True)
 
 
 class AuthService:
@@ -205,8 +223,7 @@ class AuthService:
         self._confirm_password(user, password)
         if user.role == UserRole.admin:
             raise ForbiddenException(detail="Administrator accounts cannot delete themselves")
-        await self.user_repo.delete_by_id(user.id)
-        await self.session.commit()
+        await delete_user_with_files(self.session, user.id)
 
     # ── Helpers ─────────────────────────────────────────────────────
 

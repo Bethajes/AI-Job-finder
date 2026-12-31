@@ -33,6 +33,8 @@ class Company(Base):
     country: Mapped[str | None] = mapped_column(String(100), nullable=True)
     address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     industry: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    company_size: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     profile_picture_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -41,8 +43,16 @@ class Company(Base):
     # Week 8: admin-driven verification lifecycle. `is_verified` stays in
     # sync (approved -> True) for backward compatibility with Week 2-7 code.
     verification_status: Mapped[str | None] = mapped_column(
-        String(20), nullable=True, default="pending", server_default="pending"
+        String(20), nullable=True, default="unverified", server_default="unverified"
     )
+    # Sent by the employer; read by administrators only.
+    registration_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    verification_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verification_submitted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # Written by an administrator for the employer. `admin_notes` stays private.
+    verification_feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     admin_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 

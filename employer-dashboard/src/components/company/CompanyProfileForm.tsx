@@ -1,106 +1,151 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { FormField } from '@/components/FormField';
+import { SuggestInput } from '@/components/SuggestInput';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import type { CompanyProfileFormValues } from '@/lib/validations';
-import { companyProfileSchema } from '@/lib/validations';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { useReferenceData, type CompanyPayload } from '@/hooks/useCompany';
+import {
+  COMPANY_SIZES,
+  companyProfileSchema,
+  type CompanyProfileFormValues,
+} from '@/lib/validations';
 import type { CompanyProfile } from '@/types';
 
 interface CompanyProfileFormProps {
-  initialData?: CompanyProfile | null;
-  isSubmitting?: boolean;
-  onSubmit: (values: CompanyProfileFormValues) => void | Promise<void>;
+  company?: CompanyProfile;
+  submitLabel: string;
+  onSubmit: (payload: CompanyPayload) => Promise<void>;
 }
 
-export function CompanyProfileForm({
-  initialData,
-  isSubmitting,
-  onSubmit,
-}: CompanyProfileFormProps) {
+export function CompanyProfileForm({ company, submitLabel, onSubmit }: CompanyProfileFormProps) {
+  const { data: reference } = useReferenceData();
+  const cities = reference?.regions.flatMap((region) => region.cities);
   const {
     register,
+    control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<CompanyProfileFormValues>({
     resolver: zodResolver(companyProfileSchema),
     defaultValues: {
-      name: initialData?.name ?? '',
-      description: initialData?.description ?? '',
-      industry: initialData?.industry ?? '',
-      city: initialData?.city ?? '',
-      country: initialData?.country ?? 'Ethiopia',
-      address: initialData?.address ?? '',
+      name: company?.name ?? '',
+      description: company?.description ?? '',
+      industry: company?.industry ?? '',
+      company_size: company?.company_size ?? '',
+      website: company?.website ?? '',
+      city: company?.city ?? '',
+      country: company ? (company.country ?? '') : 'Ethiopia',
+      address: company?.address ?? '',
     },
   });
 
+  // An emptied field is sent as null, which clears it.
+  const submit = handleSubmit((values) =>
+    onSubmit(
+      Object.fromEntries(
+        Object.entries(values).map(([key, value]) => [key, value || null])
+      ) as unknown as CompanyPayload
+    )
+  );
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+    <form onSubmit={submit} noValidate>
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
-          <CardTitle>Company Information</CardTitle>
-          {initialData?.is_verified && (
-            <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-              Verified
-            </Badge>
-          )}
+        <CardHeader>
+          <CardTitle>Company details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Company Name</Label>
-            <Input id="name" placeholder="e.g. Addis Software PLC" {...register('name')} />
-            {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+          <FormField
+            id="name"
+            label="Company name"
+            error={errors.name?.message}
+            hint={
+              company?.is_verified
+                ? 'Changing the name of a verified company starts a new review.'
+                : undefined
+            }
+          >
+            <Input {...register('name')} />
+          </FormField>
+          <FormField
+            id="description"
+            label="About the company"
+            optional
+            error={errors.description?.message}
+          >
             <Textarea
-              id="description"
               rows={5}
-              placeholder="Tell candidates about your company, mission and culture…"
+              placeholder="What you do, how many people work with you, and why people like it."
               {...register('description')}
             />
-            {errors.description && (
-              <p className="text-sm text-red-500">{errors.description.message}</p>
-            )}
-          </div>
-
+          </FormField>
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="industry">Industry</Label>
-              <Input id="industry" placeholder="e.g. Fintech" {...register('industry')} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="city">City</Label>
-              <Input id="city" placeholder="e.g. Addis Ababa" {...register('city')} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="country">Country</Label>
-              <Input id="country" placeholder="Ethiopia" {...register('country')} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="address">Address</Label>
-              <Input id="address" placeholder="Bole Road, …" {...register('address')} />
-            </div>
+            <FormField id="industry" label="Industry" optional error={errors.industry?.message}>
+              <SuggestInput suggestions={reference?.industries} {...register('industry')} />
+            </FormField>
+            <Controller
+              control={control}
+              name="company_size"
+              render={({ field }) => (
+                <FormField id="company_size" label="Employees" optional>
+                  <SizeSelect value={field.value} onChange={field.onChange} />
+                </FormField>
+              )}
+            />
+            <FormField id="website" label="Website" optional error={errors.website?.message}>
+              <Input inputMode="url" placeholder="company.et" {...register('website')} />
+            </FormField>
+            <FormField id="city" label="City" optional error={errors.city?.message}>
+              <SuggestInput suggestions={cities} {...register('city')} />
+            </FormField>
+            <FormField id="country" label="Country" optional error={errors.country?.message}>
+              <Input {...register('country')} />
+            </FormField>
+            <FormField id="address" label="Address" optional error={errors.address?.message}>
+              <Input placeholder="Bole Road, near…" {...register('address')} />
+            </FormField>
           </div>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Saving…' : submitLabel}
+          </Button>
         </CardContent>
       </Card>
-
-      <div className="flex justify-end gap-3">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Saving…' : 'Save Changes'}
-        </Button>
-      </div>
     </form>
+  );
+}
+
+function SizeSelect({
+  value,
+  onChange,
+  ...props
+}: {
+  value?: string;
+  onChange: (value: string) => void;
+} & Record<string, unknown>) {
+  return (
+    <Select value={value || undefined} onValueChange={onChange}>
+      <SelectTrigger className="w-full" {...props}>
+        <SelectValue placeholder="Choose a size" />
+      </SelectTrigger>
+      <SelectContent>
+        {COMPANY_SIZES.map((size) => (
+          <SelectItem key={size} value={size}>
+            {size}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

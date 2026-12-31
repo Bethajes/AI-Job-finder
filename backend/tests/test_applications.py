@@ -10,6 +10,7 @@ from sqlalchemy import select, text
 from app.core.config import settings
 from app.services.email_service import EmailService
 from app.utils.email_templates import STATUS_LABELS
+from tests.factories import docx
 
 API = settings.API_V1_PREFIX
 
@@ -43,7 +44,7 @@ EMPLOYER_B = {
 }
 
 FAKE_PDF = b"%PDF-1.4\n%fake pdf content for testing\n"
-FAKE_DOCX = b"PK\x03\x04 fake docx zip bytes"
+FAKE_DOCX = docx()
 
 
 def _future_deadline(days: int = 30) -> str:
@@ -168,7 +169,7 @@ async def test_apply_to_job_returns_201_with_application_id(client: AsyncClient)
     uuid.UUID(body["id"])
     assert body["status"] == "applied"
     assert body["cover_letter"] == "I am excited to apply."
-    assert body["resume_url"]
+    assert body["resume_file_name"] == "resume.pdf"
     assert body["message"] == "Application submitted successfully"
     assert "employer_notes" not in body
 

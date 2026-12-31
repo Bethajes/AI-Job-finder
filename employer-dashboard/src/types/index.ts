@@ -143,7 +143,7 @@ export interface Application {
   applicant_id: string;
   status: ApplicationStatus;
   cover_letter?: string | null;
-  resume_url: string;
+  resume_file_name: string | null;
   additional_documents: unknown[];
   source: "web" | "mobile" | "api" | "referral";
   applied_at: string;
@@ -156,24 +156,36 @@ export interface Application {
   ip_address?: string | null;
 }
 
-/** GET/PUT company profile + list responses */
-export interface CompanyProfile {
-  id: string;
+export type VerificationStatus = "unverified" | "pending" | "approved" | "rejected";
+
+/** The employer's own company (GET /companies/me) */
+export interface CompanyProfile extends CompanyBrief {
   owner_id: string;
-  name: string;
-  slug: string;
-  description?: string | null;
-  logo_url?: string | null;
-  city?: string | null;
-  country?: string | null;
-  address?: string | null;
-  industry?: string | null;
-  is_verified: boolean;
+  description: string | null;
+  country: string | null;
+  address: string | null;
+  industry: string | null;
+  company_size: string | null;
+  website: string | null;
   is_active: boolean;
-  profile_picture_url?: string | null;
-  profile_completeness?: number | null;
+  verification_status: VerificationStatus;
+  registration_number: string | null;
+  verification_note: string | null;
+  verification_submitted_at: string | null;
+  verification_feedback: string | null;
+  profile_completeness: number | null;
   created_at: string;
   updated_at: string;
+}
+
+/** GET /meta/reference */
+export interface ReferenceData {
+  country: string;
+  currency: string;
+  regions: { name: string; cities: string[] }[];
+  industries: string[];
+  job_categories: string[];
+  languages: string[];
 }
 
 /** GET /applications/company pagination shape */

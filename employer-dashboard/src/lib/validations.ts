@@ -130,12 +130,29 @@ export function splitLines(value?: string): string[] {
     .filter(Boolean);
 }
 
+export const COMPANY_SIZES = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"] as const;
+
+const optionalText = (max: number) =>
+  z.string().trim().max(max, `Use at most ${max} characters`).optional();
+
 export const companyProfileSchema = z.object({
-  name: z.string().min(1, "Company name is required").max(255),
-  description: z.string().max(5000).optional().or(z.literal("")),
-  industry: z.string().max(100).optional().or(z.literal("")),
-  city: z.string().max(100).optional().or(z.literal("")),
-  country: z.string().max(100).optional().or(z.literal("")),
-  address: z.string().max(255).optional().or(z.literal("")),
+  name: z.string().trim().min(2, "Company name is required").max(255),
+  description: optionalText(5000),
+  industry: optionalText(100),
+  company_size: z.string().optional(),
+  website: z
+    .string()
+    .trim()
+    .regex(/^$|^(https?:\/\/)?[^\s/:]+\.[^\s]+$/i, "Enter a web address, e.g. company.et")
+    .optional(),
+  city: optionalText(100),
+  country: optionalText(100),
+  address: optionalText(255),
 });
 export type CompanyProfileFormValues = z.infer<typeof companyProfileSchema>;
+
+export const verificationSchema = z.object({
+  registration_number: z.string().trim().min(3, "Enter your registration number").max(100),
+  note: optionalText(1000),
+});
+export type VerificationFormValues = z.infer<typeof verificationSchema>;

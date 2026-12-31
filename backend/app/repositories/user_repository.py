@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.company import Company
+from app.models.job_seeker import JobSeekerProfile
 from app.models.user import User
 
 
@@ -54,6 +56,15 @@ class UserRepository:
     async def delete_by_id(self, user_id: uuid.UUID) -> None:
         """Delete in SQL so foreign keys cascade without loading every row."""
         await self.session.execute(delete(User).where(User.id == user_id))
+
+    async def image_urls(self, user_id: uuid.UUID) -> list[str]:
+        """Profile photo and company logos, to remove along with the user."""
+        photos = select(JobSeekerProfile.profile_picture_url).where(
+            JobSeekerProfile.user_id == user_id
+        )
+        logos = select(Company.logo_url).where(Company.owner_id == user_id)
+        result = await self.session.execute(photos.union_all(logos))
+        return [url for url in result.scalars().all() if url]
 
     async def update(self, user: User, **fields) -> User:
         for key, value in fields.items():

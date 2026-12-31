@@ -147,7 +147,8 @@ class _ApplicationFields(BaseModel):
     applicant_id: uuid.UUID
     status: ApplicationStatusLiteral
     cover_letter: str | None = None
-    resume_url: str
+    # Download it from GET /applications/{id}/resume.
+    resume_file_name: str | None = None
     additional_documents: list[Any] = Field(default_factory=list)
     source: ApplicationSourceLiteral = "web"
     applied_at: datetime
