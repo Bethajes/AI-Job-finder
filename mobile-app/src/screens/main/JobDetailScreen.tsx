@@ -17,6 +17,7 @@ import {
 } from '../../components/common';
 import { ApplyModal, SearchJobCard } from '../../components/jobs';
 import { ReportSheet } from '../../components/ReportSheet';
+import { EMPLOYER_APP_URL } from '../../config';
 import { REPORT_REASONS, labelOf } from '../../constants/labels';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAppliedJobIds } from '../../hooks/useApplications';
@@ -154,6 +155,7 @@ async function share(job: JobDetailResponse) {
     placeOf(job),
     formatSalaryRange(job.salary_min, job.salary_max, job.currency),
     t('Found on JobFinder'),
+    `${EMPLOYER_APP_URL}/job/${job.id}`,
   ].join('\n');
   // Rejects when the person closes the share sheet on the web.
   await Share.share({ message }).catch(() => undefined);

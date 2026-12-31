@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { MapPin, MoreHorizontal, Pencil, Send, Trash2, Users, XCircle } from 'lucide-react';
+import { Link2, MapPin, MoreHorizontal, Pencil, Send, Trash2, Users, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { JobStatusBadge } from '@/components/jobs/JobStatusBadge';
@@ -27,6 +27,7 @@ import { useCloseJob, useDeleteJob, usePublishJob } from '@/hooks/useJobs';
 import { t, translate, type Text } from '@/i18n';
 import { formatDate } from '@/lib/dates';
 import { getApiErrorMessage } from '@/lib/api';
+import { publicJobPath } from '@/lib/publicJob';
 import { formatSalary, type OwnJob } from '@/types';
 
 type Action = 'publish' | 'close' | 'delete';
@@ -55,6 +56,17 @@ const CONFIRMATIONS: Record<
     done: 'Draft deleted',
   },
 };
+
+async function copyLink(jobId: string) {
+  const link = window.location.origin + publicJobPath(jobId);
+  try {
+    await navigator.clipboard.writeText(link);
+    toast.success(t('Link copied. Anyone can open it.'));
+  } catch {
+    // Some browsers refuse. The person can still copy it by hand.
+    toast(link, { duration: 10_000 });
+  }
+}
 
 export function JobTable({ jobs }: { jobs: OwnJob[] }) {
   const [pending, setPending] = useState<{ action: Action; job: OwnJob } | null>(null);
@@ -145,6 +157,11 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
                             <Users /> {t('Applicants')}
                           </Link>
                         </DropdownMenuItem>
+                        {job.status === 'published' && !job.is_hidden && (
+                          <DropdownMenuItem onClick={() => void copyLink(job.id)}>
+                            <Link2 /> {t('Copy link to share')}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         {job.status === 'published' ? (
                           <DropdownMenuItem onClick={() => setPending({ action: 'close', job })}>

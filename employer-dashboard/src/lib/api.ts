@@ -1,9 +1,7 @@
 import axios from "axios";
-import { SESSION_COOKIE } from "@/lib/navigation";
+import { API_BASE_URL } from "@/lib/config";
+import { SESSION_COOKIE, isPublicPage } from "@/lib/navigation";
 import { t, translate } from "@/i18n";
-
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
 export const ACCESS_TOKEN_KEY = "accessToken";
 export const REFRESH_TOKEN_KEY = "refreshToken";
@@ -93,6 +91,7 @@ api.interceptors.response.use(
         return api(original);
       }
       clearTokens();
+      if (isPublicPage(window.location.pathname)) return Promise.reject(error);
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- outside React tree (axios interceptor)
       window.location.href = "/login";
     }

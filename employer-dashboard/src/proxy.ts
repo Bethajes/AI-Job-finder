@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { SESSION_COOKIE } from "@/lib/navigation";
+import { SESSION_COOKIE, isPublicPage } from "@/lib/navigation";
 
 /** Pages that only make sense signed out. */
 const SIGNED_OUT_ONLY = ["/login", "/register", "/forgot-password"];
@@ -14,7 +14,7 @@ const EMAIL_LINKS = ["/verify-email", "/reset-password"];
 export function proxy(request: NextRequest) {
   const signedIn = request.cookies.has(SESSION_COOKIE);
   const { pathname } = request.nextUrl;
-  if (EMAIL_LINKS.includes(pathname)) return NextResponse.next();
+  if (EMAIL_LINKS.includes(pathname) || isPublicPage(pathname)) return NextResponse.next();
   const isAuthPage = SIGNED_OUT_ONLY.includes(pathname);
 
   if (!signedIn && !isAuthPage) {

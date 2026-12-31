@@ -20,6 +20,12 @@ describe('redirects', () => {
     expect(redirect('/login', false)).toBeNull();
   });
 
+  it('opens a shared job for everyone', () => {
+    expect(redirect('/job/1', false)).toBeNull();
+    expect(redirect('/job/1', true)).toBeNull();
+    expect(redirect('/jobs/1/edit', false)).toBe('/login?next=%2Fjobs%2F1%2Fedit');
+  });
+
   it('keeps signed-in people away from the sign-in page', () => {
     expect(redirect('/login', true)).toBe(HOME);
     expect(redirect('/jobs', true)).toBeNull();

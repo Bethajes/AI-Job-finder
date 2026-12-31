@@ -47,6 +47,10 @@ removes old sessions, sends the emails that wait for another try, and reminds pe
 **Messages** belong to an application, and the same rule decides who can read both. The apps ask for new ones
 every ten seconds while a conversation is on the screen. That is simple, and enough for a few messages a day.
 
+**Shared jobs** have a page in the employer dashboard, `/job/{id}`, that needs no account. It is drawn on the
+server, because Telegram, WhatsApp and search engines read it without running scripts. It holds the data that
+Google's job search asks for.
+
 **Search** uses PostgreSQL: full-text search with weights for title, description, requirements and place, and
 trigrams for parts of words and company names. When nothing
 matches, it looks for similar words, which forgives typing mistakes and other spellings.

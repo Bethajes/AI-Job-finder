@@ -427,6 +427,19 @@ export const am = {
   "Your company's industry is used if this is empty": "ይህ ባዶ ከሆነ የድርጅትዎ ዘርፍ ይወሰዳል",
   "Your jobs show the verified badge.": "ሥራዎችዎ የተረጋገጠ ምልክት ያሳያሉ።",
   "Your notes": "ማስታወሻዎ",
+  // The page of a shared job
+  "This job is no longer available": "ይህ ሥራ ከእንግዲህ የለም",
+  "It was closed or removed, or the link is not complete. Open the JobFinder app to see other jobs.":
+    "ሥራው ተዘግቷል ወይም ተነስቷል፣ አልያም ሊንኩ ሙሉ አይደለም። ሌሎች ሥራዎችን ለማየት የJobFinder መተግበሪያን ይክፈቱ።",
+  "Apply before": "የማመልከቻ ማብቂያ",
+  "Verified company": "የተረጋገጠ ድርጅት",
+  "Open in the JobFinder app": "በJobFinder መተግበሪያ ክፈት",
+  "You apply in the JobFinder app on your phone.": "የሚያመለክቱት በስልክዎ ላይ ባለው የJobFinder መተግበሪያ ነው።",
+  "This job no longer accepts applications.": "ይህ ሥራ ከእንግዲህ ማመልከቻ አይቀበልም።",
+  "Be careful with anyone who asks you to pay for a job, an interview or training.":
+    "ለሥራ፣ ለቃለ መጠይቅ ወይም ለሥልጠና ገንዘብ እንዲከፍሉ ከሚጠይቅዎ ሰው ይጠንቀቁ።",
+  "Copy link to share": "ለማጋራት ሊንኩን ቅዳ",
+  "Link copied. Anyone can open it.": "ሊንኩ ተቀድቷል። ማንም ሊከፍተው ይችላል።",
   // Messages with applicants
   Messages: "መልእክቶች",
   "The applicant and everyone in your team can read these.": "እነዚህን አመልካቹና የቡድንዎ አባላት ሁሉ ማንበብ ይችላሉ።",
