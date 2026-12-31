@@ -114,6 +114,10 @@ export const jobSchema = z
       .max(20_000, say("The description is too long")),
     requirements: listOf(splitLines, 50),
     responsibilities: listOf(splitLines, 50),
+    questions: listOf(splitLines, 5).refine(
+      (items) => items.every((item) => item.length <= 200),
+      say("Use at most {count} characters for each question", { count: 200 })
+    ),
     employment_type: z.string().min(1),
     experience_level: z.string().min(1),
     education_level: optionalChoice,

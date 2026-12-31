@@ -139,6 +139,8 @@ export interface Job {
   description: string;
   requirements: string[];
   responsibilities: string[];
+  /** What everyone who applies must answer. */
+  questions: string[];
   employment_type: EmploymentType;
   experience_level: ExperienceLevel;
   salary_min?: number | null;
@@ -209,6 +211,8 @@ export interface Application {
   applicant_id: string;
   status: ApplicationStatus;
   cover_letter?: string | null;
+  /** With the questions as they were when the person applied. */
+  answers: { question: string; answer: string }[];
   resume_file_name: string | null;
   additional_documents: unknown[];
   source: "web" | "mobile" | "api" | "referral";

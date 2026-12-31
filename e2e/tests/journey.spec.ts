@@ -154,6 +154,7 @@ test('the employer publishes a job', async ({ request }) => {
   await employer.getByLabel('From').fill('15000');
   await employer.getByLabel('To (').fill('20000');
   await employer.getByLabel('Skills').fill('Accounting, Excel');
+  await employer.getByLabel('Your questions').fill('When can you start?');
   await employer.getByRole('button', { name: 'Publish' }).click();
 
   const row = employer.getByRole('row', { name: new RegExp(JOB) });
@@ -212,6 +213,9 @@ test('the job seeker is alerted, finds the job and applies once', async ({ reque
   await tap('Apply');
   await expect(seeker.getByRole('radio', { name: 'Sara CV.pdf' })).toBeChecked();
   await field('Cover letter (optional)').fill('I kept books for two years.');
+  await tap('Send application');
+  await expect(seeker.getByText('Write an answer')).toBeVisible();
+  await field('When can you start?').fill('On Monday');
   await tap('Send application');
   await expect(seeker.getByRole('button', { name: 'You applied' })).toBeDisabled();
 
@@ -272,6 +276,7 @@ test('the employer reviews the applicant and invites them', async () => {
   await employer.getByRole('link', { name: 'Sara Tesfaye' }).click();
   await expect(employer.getByRole('heading', { name: 'Sara Tesfaye' })).toBeVisible();
   await expect(employer.getByText('I kept books for two years.')).toBeVisible();
+  await expect(employer.getByText('On Monday')).toBeVisible();
   await expect(employer.getByText('Adama University')).toBeVisible();
 
   const download = employer.waitForEvent('download');

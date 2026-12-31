@@ -510,4 +510,13 @@ export const am = {
   "{full_name} is told right away, and is asked to confirm.":
     "{full_name} ወዲያውኑ ይነገራቸዋል፣ እንደሚገኙ እንዲያረጋግጡም ይጠየቃሉ።",
   "Save and tell the applicant": "አስቀምጥና ለአመልካቹ አሳውቅ",
+  // Questions
+  "Questions for applicants": "ለአመልካቾች ጥያቄዎች",
+  "Everyone who applies must answer them. Ask only what you need to choose.":
+    "የሚያመለክቱ ሁሉ መመለስ አለባቸው። ለመምረጥ የሚያስፈልግዎትን ብቻ ይጠይቁ።",
+  "Your questions": "ጥያቄዎችዎ",
+  "One per line, up to 5": "በእያንዳንዱ መስመር አንድ፣ እስከ 5",
+  "When can you start?": "ሥራ መቼ መጀመር ይችላሉ?",
+  "Use at most {count} characters for each question": "ለእያንዳንዱ ጥያቄ ቢበዛ {count} ፊደላት ይጠቀሙ",
+  "Answers to your questions": "ለጥያቄዎችዎ የተሰጡ መልሶች",
 } as const satisfies Record<string, string>;

@@ -71,6 +71,7 @@ class ApplicationService:
         resume_file: UploadFile | None = None,
         resume_id: uuid.UUID | None = None,
         cover_letter: str | None = None,
+        answers: dict[str, str] | None = None,
         source: ApplicationSource = ApplicationSource.WEB,
         ip_address: str | None = None,
     ) -> Application:
@@ -95,6 +96,12 @@ class ApplicationService:
                 )
             )
 
+        answers = answers or {}
+        if set(answers) != set(job.questions):
+            if not answers:
+                raise BadRequestException(detail="Answer the questions of the employer")
+            raise ConflictException(detail="The employer changed the questions. Look at them again.")
+
         resumes = ResumeService(self.session)
         if resume_file is not None:
             resume = await resumes.upload(user, resume_file, commit=False)
@@ -112,6 +119,10 @@ class ApplicationService:
                 applicant_id=user.id,
                 status=ApplicationStatus.APPLIED,
                 cover_letter=(cover_letter or "").strip() or None,
+                answers=[
+                    {"question": question, "answer": answers[question]}
+                    for question in job.questions
+                ],
                 resume_id=resume.id,
                 source=source,
                 ip_address=ip_address,

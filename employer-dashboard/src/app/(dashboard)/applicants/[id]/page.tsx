@@ -122,6 +122,18 @@ function Details({ application }: { application: ApplicationDetail }) {
               {application.cover_letter || t('No cover letter.')}
             </p>
           </Section>
+          {application.answers.length > 0 && (
+            <Section title={t('Answers to your questions')}>
+              <dl className="space-y-4 text-sm">
+                {application.answers.map(({ question, answer }) => (
+                  <div key={question}>
+                    <dt className="font-medium">{question}</dt>
+                    <dd className="mt-1 whitespace-pre-wrap break-words">{answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+          )}
           <MessagesCard applicationId={application.id} company={job.company_name} />
           {profile?.bio && (
             <Section title={t('About')}>

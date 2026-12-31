@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 
-import { PickedFile } from '../types';
+import { Answer, PickedFile } from '../types';
 import { t } from '../i18n';
 
 const MAX_RESUME_SIZE_BYTES = 5 * 1024 * 1024;
@@ -110,6 +110,7 @@ export interface ApplicationFormInput {
   /** A new file, or the id of a CV saved in the profile. */
   resume: PickedFile | string;
   coverLetter?: string;
+  answers?: Answer[];
 }
 
 /** Builds the multipart/form-data body expected by POST /applications. */
@@ -119,6 +120,7 @@ export function buildApplicationForm(input: ApplicationFormInput): FormData {
   form.append('source', 'mobile');
   const letter = input.coverLetter?.trim();
   if (letter) form.append('cover_letter', letter);
+  if (input.answers?.length) form.append('answers', JSON.stringify(input.answers));
   if (typeof input.resume === 'string') form.append('resume_id', input.resume);
   else appendFile(form, 'resume', input.resume);
   return form;

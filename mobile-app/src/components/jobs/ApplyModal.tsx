@@ -17,9 +17,12 @@ import { Loading } from '../common/Loading';
 import { Sheet } from '../common/Sheet';
 
 const MAX_LETTER = 5000;
+const MAX_ANSWER = 1000;
 
 export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) {
   const [letter, setLetter] = useState('');
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [isChecked, setIsChecked] = useState(false);
   const [picked, setPicked] = useState<PickedFile | null>(null);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +30,8 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
   const makeResume = useMakeResume();
   const apply = useApplyToJob();
 
+  const questions = job.questions ?? [];
+  const answerTo = (question: string) => (answers[question] ?? '').trim();
   const resumes = resumesQuery.data ?? [];
   const defaultId = resumes.find((resume) => resume.is_default)?.id ?? null;
   const resume = picked ?? chosenId ?? defaultId;
@@ -54,9 +59,19 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
       setError(t('Add your CV first.'));
       return;
     }
+    setIsChecked(true);
+    if (!questions.every(answerTo)) {
+      setError(t('Answer each question of the employer.'));
+      return;
+    }
     setError(null);
     apply.mutate(
-      { jobId: job.id, resume, coverLetter: letter },
+      {
+        jobId: job.id,
+        resume,
+        coverLetter: letter,
+        answers: questions.map((question) => ({ question, answer: answerTo(question) })),
+      },
       {
         onSuccess: () => {
           onClose();
@@ -113,6 +128,27 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
             loading={makeResume.isPending}
             onPress={make}
           />
+        </View>
+      ) : null}
+
+      {questions.length ? (
+        <View style={styles.questions}>
+          <Text style={styles.label}>{t('Questions of the employer')}</Text>
+          {questions.map((question) => (
+            <Input
+              key={question}
+              label={question}
+              value={answers[question] ?? ''}
+              onChangeText={(text) => setAnswers((all) => ({ ...all, [question]: text }))}
+              error={isChecked && !answerTo(question) ? t('Write an answer') : undefined}
+              multiline
+              maxLength={MAX_ANSWER}
+              style={styles.answer}
+            />
+          ))}
+          <Text style={styles.hint}>
+            {t('Never write a password, a PIN or bank details here.')}
+          </Text>
         </View>
       ) : null}
 
@@ -190,5 +226,7 @@ const styles = StyleSheet.create({
   hint: { marginTop: spacing.xs, fontSize: fontSize.sm, color: colors.textMuted },
   make: { marginTop: spacing.md, gap: spacing.sm },
   letter: { marginTop: spacing.lg, marginBottom: spacing.xs },
+  questions: { marginTop: spacing.lg },
+  answer: { minHeight: 64 },
   send: { flex: 1 },
 });

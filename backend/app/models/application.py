@@ -71,6 +71,12 @@ class Application(Base):
     )
     cover_letter: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    # A copy of each question with its answer: [{"question": str, "answer": str}].
+    # The employer can change the questions of the job later.
+    answers: Mapped[list[dict[str, str]]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+
     # Documents: resume is required; extras (portfolios, certificates) are a
     # JSON array of {"name": str, "url": str} objects.
     resume_id: Mapped[uuid.UUID | None] = mapped_column(

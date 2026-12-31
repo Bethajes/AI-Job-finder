@@ -111,6 +111,12 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
       <Card style={styles.card}>
         <Text style={styles.body}>{t('CV: {name}', { name: data.resume_file_name ?? t('not available') })}</Text>
         {data.cover_letter ? <Text style={styles.body}>{data.cover_letter}</Text> : null}
+        {data.answers.map(({ question, answer }) => (
+          <View key={question}>
+            <Text style={styles.muted}>{question}</Text>
+            <Text style={styles.body}>{answer}</Text>
+          </View>
+        ))}
       </Card>
 
       {FINISHED.includes(data.status) ? null : (
