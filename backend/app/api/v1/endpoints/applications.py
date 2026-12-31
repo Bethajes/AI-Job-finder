@@ -21,18 +21,24 @@ from app.api.v1.dependencies import get_current_user
 from app.api.v1.responses import download
 from app.core.client_ip import get_client_ip
 from app.core.database import get_db
-from app.core.enums import ApplicationSource, ApplicationStatus
+from app.core.enums import TERMINAL_STATUSES, ApplicationSource, ApplicationStatus
 from app.core.pagination import compute_pagination
+from app.dependencies.company import require_employer
 from app.models.user import User
 from app.schemas.application import (
+    ApplicantSummaryResponse,
     ApplicationActionResponse,
     ApplicationCreate,
+    ApplicationEmployerDetail,
     ApplicationEmployerView,
+    ApplicationNotesUpdate,
+    ApplicationSeekerDetail,
     ApplicationSeekerView,
     ApplicationStatusUpdate,
     ApplicationWithdraw,
     CompanyApplicationsListResponse,
     MyApplicationsListResponse,
+    RecruitmentStatistics,
 )
 from app.services.application_service import ApplicationService
 from app.services.notification_service import (
@@ -169,23 +175,27 @@ async def list_my_applications(
 
 @router.get("/company", response_model=CompanyApplicationsListResponse)
 async def list_company_applications(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_employer),
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    company_id: uuid.UUID | None = None,
     job_id: uuid.UUID | None = None,
     status: ApplicationStatus | None = None,
+    applicant: str | None = Query(None, max_length=200, description="Part of a name or email"),
     applied_from: datetime | None = None,
     applied_to: datetime | None = None,
     sort_by: str = Query("applied_at", pattern="^(applied_at|status)$"),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
 ) -> CompanyApplicationsListResponse:
-    """Applications to all jobs owned by the authenticated employer's company."""
+    """Applications to the jobs of every company of this employer."""
     service = _get_application_service(session)
     items, total = await service.list_company_applications(
         user=current_user,
+        company_id=company_id,
         job_id=job_id,
         status=status,
+        applicant=applicant,
         applied_after=applied_from,
         applied_before=applied_to,
         sort_by=sort_by,
@@ -196,7 +206,9 @@ async def list_company_applications(
     filters: dict[str, Any] = {
         key: value
         for key, value in {
+            "company_id": str(company_id) if company_id else None,
             "job_id": str(job_id) if job_id else None,
+            "applicant": applicant,
             "status": status.value if status else None,
             "applied_from": applied_from.isoformat() if applied_from else None,
             "applied_to": applied_to.isoformat() if applied_to else None,
@@ -212,10 +224,35 @@ async def list_company_applications(
     )
 
 
+@router.get("/me/summary", response_model=ApplicantSummaryResponse)
+async def summarize_my_applications(
+    current_user: User = Depends(get_current_user), session: AsyncSession = Depends(get_db)
+) -> ApplicantSummaryResponse:
+    """Numbers for the job seeker's dashboard."""
+    counts = await _get_application_service(session).summary_for_applicant(current_user)
+    total = sum(counts.values())
+    finished = sum(counts[status.value] for status in TERMINAL_STATUSES)
+    return ApplicantSummaryResponse(total=total, active=total - finished, by_status=counts)
+
+
+@router.get("/company/statistics", response_model=RecruitmentStatistics)
+async def get_recruitment_statistics(
+    company_id: uuid.UUID | None = None,
+    current_user: User = Depends(require_employer),
+    session: AsyncSession = Depends(get_db),
+) -> RecruitmentStatistics:
+    """Numbers for the employer's dashboard, for one or all of their companies."""
+    return RecruitmentStatistics.model_validate(
+        await _get_application_service(session).statistics_for_owner(current_user, company_id)
+    )
+
+
 # ── Detail & management ─────────────────────────────────────────────
 
 
-@router.get("/{application_id}")
+@router.get(
+    "/{application_id}", response_model=ApplicationEmployerDetail | ApplicationSeekerDetail
+)
 async def get_application_details(
     application_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -231,8 +268,8 @@ async def get_application_details(
         user=current_user, application_id=application_id
     )
     if is_applicant:
-        return ApplicationSeekerView.model_validate(application).model_dump(mode="json")
-    return ApplicationEmployerView.model_validate(application).model_dump(mode="json")
+        return ApplicationSeekerDetail.model_validate(application)
+    return ApplicationEmployerDetail.from_application(application)
 
 
 @router.get("/{application_id}/resume")
@@ -295,6 +332,20 @@ async def update_application_status(
     )
 
     return ApplicationEmployerView.model_validate(application)
+
+
+@router.patch("/{application_id}/notes", response_model=ApplicationEmployerDetail)
+async def update_application_notes(
+    application_id: uuid.UUID,
+    body: ApplicationNotesUpdate,
+    current_user: User = Depends(require_employer),
+    session: AsyncSession = Depends(get_db),
+) -> ApplicationEmployerDetail:
+    """The employer's private notes. Applicants never see them."""
+    application = await _get_application_service(session).update_notes(
+        user=current_user, application_id=application_id, notes=body.employer_notes
+    )
+    return ApplicationEmployerDetail.from_application(application)
 
 
 @router.patch("/{application_id}/withdraw", response_model=ApplicationActionResponse)

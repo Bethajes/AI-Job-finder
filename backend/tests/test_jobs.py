@@ -411,6 +411,7 @@ async def test_delete_job_soft_deletes_by_closing(client: AsyncClient) -> None:
     )
     job = await _create_job(client, token, company_id)
 
+    await client.patch(f"{API}/jobs/{job['id']}/publish", headers=await _auth_headers(token))
     resp = await client.delete(
         f"{API}/jobs/{job['id']}", headers=await _auth_headers(token)
     )

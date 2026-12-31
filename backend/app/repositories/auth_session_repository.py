@@ -68,3 +68,9 @@ class AuthSessionRepository:
                 AuthSession.expires_at < datetime.now(UTC),
             )
         )
+
+    async def delete_all_expired(self) -> int:
+        result = await self.session.execute(
+            delete(AuthSession).where(AuthSession.expires_at <= datetime.now(UTC))
+        )
+        return result.rowcount or 0

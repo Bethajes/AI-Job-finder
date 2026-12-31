@@ -6,7 +6,6 @@ from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import ApplicationStatus  # noqa: F401 – kept available for consumers
 from app.core.exceptions import BadRequestException, ConflictException, NotFoundException
 from app.models.job import Job, JobStatus
 from app.repositories.saved_job_repository import SavedJobRepository
@@ -80,7 +79,7 @@ class SavedJobService:
             .options(selectinload(Job.company))
         )
         job = result.scalar_one_or_none()
-        if job is None:
+        if job is None or job.is_hidden or not job.company.is_active:
             raise NotFoundException(detail="Job not found")
         if job.status != JobStatus.published:
             raise BadRequestException(detail="This job is not open for applications")

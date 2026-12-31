@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -33,6 +34,14 @@ class Application(Base):
         Index("ix_applications_job_id_status", "job_id", "status"),
         Index("ix_applications_applicant_id_status", "applicant_id", "status"),
         Index("ix_applications_applied_at", "applied_at"),
+        # One running application per person and job, also when two requests race.
+        Index(
+            "uq_applications_one_active",
+            "job_id",
+            "applicant_id",
+            unique=True,
+            postgresql_where=text("status NOT IN ('rejected', 'withdrawn')"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -108,6 +117,10 @@ class Application(Base):
     applicant: Mapped["User"] = relationship("User")
     resume: Mapped["Resume | None"] = relationship("Resume")
 
+    status_changes: Mapped[list["ApplicationStatusChange"]] = relationship(
+        order_by="ApplicationStatusChange.changed_at", passive_deletes=True
+    )
+
     @property
     def resume_file_name(self) -> str | None:
         if self.resume is not None:
@@ -116,3 +129,22 @@ class Application(Base):
 
     def __repr__(self) -> str:
         return f"<Application {self.id} job={self.job_id} applicant={self.applicant_id} ({self.status})>"
+
+
+class ApplicationStatusChange(Base):
+    """What happened to an application and when, for the applicant's timeline."""
+
+    __tablename__ = "application_status_changes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    application_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("applications.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    status: Mapped[ApplicationStatus] = mapped_column(String(20), nullable=False)
+    changed_at: Mapped[datetime] = mapped_column(
+        # Not now(): that is the start of the transaction, the same for every row in it.
+        DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False
+    )

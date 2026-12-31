@@ -1,17 +1,18 @@
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.enums import ApplicationStatus
-from app.models.application import Application
+from app.models.application import Application, ApplicationStatusChange
 from app.models.company import Company
-from app.models.job import Job
+from app.models.job import Job, JobStatus
 from app.models.user import User
+from app.repositories.company_repository import escape_like
 
 # Eager-load everything responses and background tasks touch
 # (job -> company -> owner, applicant -> profile) to avoid N+1 queries.
@@ -41,7 +42,8 @@ class ApplicationRepository:
         stmt = (
             select(Application)
             .where(Application.id == application_id)
-            .options(*_LOAD_OPTIONS)
+            .options(*_LOAD_OPTIONS, selectinload(Application.status_changes))
+            .execution_options(populate_existing=True)
         )
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
@@ -91,7 +93,7 @@ class ApplicationRepository:
             )
         )
         if job_title:
-            conditions.append(Application.job.has(Job.title.ilike(f"%{job_title}%")))
+            conditions.append(Application.job.has(Job.title.ilike(f"%{escape_like(job_title)}%")))
 
         total = await self._count(*conditions)
 
@@ -105,12 +107,14 @@ class ApplicationRepository:
         )
         return result.scalars().all(), total
 
-    async def list_for_company(
+    async def list_for_owner(
         self,
         *,
-        company_id: uuid.UUID,
+        owner_id: uuid.UUID,
+        company_id: uuid.UUID | None = None,
         job_id: uuid.UUID | None = None,
         status: ApplicationStatus | None = None,
+        applicant: str | None = None,
         applied_after: datetime | None = None,
         applied_before: datetime | None = None,
         sort_by: str = "applied_at",
@@ -118,61 +122,107 @@ class ApplicationRepository:
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[Application], int]:
-        """Applications to any job owned by the company."""
-        conditions: list[Any] = [
-            Application.job.has(Job.company_id == company_id),
-        ]
+        """Applications to the jobs of every company of one employer."""
+        conditions = [Application.job_id.in_(self._jobs_of(owner_id, company_id))]
         if job_id is not None:
             conditions.append(Application.job_id == job_id)
+        if applicant:
+            pattern = f"%{escape_like(applicant)}%"
+            full_name = User.first_name + " " + User.last_name
+            conditions.append(
+                Application.applicant.has(full_name.ilike(pattern) | User.email.ilike(pattern))
+            )
         conditions.extend(
             self._common_filters(
-                status=status,
-                applied_after=applied_after,
-                applied_before=applied_before,
+                status=status, applied_after=applied_after, applied_before=applied_before
             )
         )
-
         total = await self._count(*conditions)
-
-        order_key = (
-            Application.status
-            if sort_by == "status"
-            else Application.applied_at
-        )
-        if sort_order == "asc":
-            order_clause = [order_key.asc(), Application.id]
-        else:
-            order_clause = [order_key.desc(), Application.id]
-
+        key = Application.status if sort_by == "status" else Application.applied_at
         result = await self.session.execute(
             select(Application)
             .where(*conditions)
             .options(*_LOAD_OPTIONS)
-            .order_by(*order_clause)
+            .order_by(key.asc() if sort_order == "asc" else key.desc(), Application.id)
             .offset(offset)
             .limit(limit)
         )
         return result.scalars().all(), total
 
-    # ── Counters ────────────────────────────────────────────────────────
+    # ── Statistics ──────────────────────────────────────────────────────
 
-    async def increment_job_applications_count(self, job_id: uuid.UUID) -> None:
+    async def count_by_status(self, *conditions: Any) -> dict[str, int]:
+        """Every status, including those with no applications."""
+        result = await self.session.execute(
+            select(Application.status, func.count(Application.id))
+            .where(*conditions)
+            .group_by(Application.status)
+        )
+        counts = {str(status): count for status, count in result.all()}
+        return {status.value: counts.get(status.value, 0) for status in ApplicationStatus}
+
+    async def statistics_for_owner(
+        self, owner_id: uuid.UUID, company_id: uuid.UUID | None
+    ) -> dict[str, Any]:
+        jobs = self._jobs_of(owner_id, company_id)
+        job_rows = await self.session.execute(
+            select(Job.status, func.count(Job.id), func.coalesce(func.sum(Job.views_count), 0))
+            .where(Job.id.in_(jobs))
+            .group_by(Job.status)
+        )
+        jobs_by_status: dict[str, int] = {status.value: 0 for status in JobStatus}
+        views = 0
+        for status, count, viewed in job_rows.all():
+            jobs_by_status[str(status)] = count
+            views += viewed
+        since = datetime.now(UTC) - timedelta(days=30)
+        day = func.date_trunc("day", Application.applied_at, "UTC").label("day")
+        daily = await self.session.execute(
+            select(day, func.count(Application.id))
+            .where(Application.job_id.in_(jobs), Application.applied_at >= since)
+            .group_by(day)
+            .order_by(day)
+        )
+        top = await self.session.execute(
+            select(Job.id, Job.title, Job.views_count, Job.applications_count)
+            .where(Job.id.in_(jobs), Job.applications_count > 0)
+            .order_by(Job.applications_count.desc(), Job.title)
+            .limit(5)
+        )
+        by_status = await self.count_by_status(Application.job_id.in_(jobs))
+        return {
+            "jobs_by_status": jobs_by_status,
+            "total_jobs": sum(jobs_by_status.values()),
+            "total_views": views,
+            "applications_by_status": by_status,
+            "total_applications": sum(by_status.values()),
+            "applications_last_30_days": [
+                {"date": moment.date(), "count": count} for moment, count in daily.all()
+            ],
+            "top_jobs": [dict(row._mapping) for row in top.all()],
+        }
+
+    # ── Writes besides the application itself ───────────────────────────
+
+    async def record_status(self, application_id: uuid.UUID, status: ApplicationStatus) -> None:
+        self.session.add(ApplicationStatusChange(application_id=application_id, status=status))
+        await self.session.flush()
+
+    async def change_job_applications_count(self, job_id: uuid.UUID, by: int) -> None:
         await self.session.execute(
             update(Job)
             .where(Job.id == job_id)
-            .values(applications_count=Job.applications_count + 1)
+            .values(
+                applications_count=func.greatest(Job.applications_count + by, 0),
+                updated_at=Job.updated_at,
+            )
             .execution_options(synchronize_session=False)
         )
-        await self.session.flush()
 
-    async def decrement_job_applications_count(self, job_id: uuid.UUID) -> None:
-        await self.session.execute(
-            update(Job)
-            .where(Job.id == job_id)
-            .values(applications_count=func.greatest(Job.applications_count - 1, 0))
-            .execution_options(synchronize_session=False)
-        )
-        await self.session.flush()
+    @staticmethod
+    def _jobs_of(owner_id: uuid.UUID, company_id: uuid.UUID | None) -> Select:
+        jobs = select(Job.id).join(Company).where(Company.owner_id == owner_id)
+        return jobs.where(Company.id == company_id) if company_id else jobs
 
     # ── Helpers ─────────────────────────────────────────────────────────
 

@@ -1,5 +1,6 @@
 """Pydantic schemas for the job application flow (Week 6)."""
 
+import datetime as dt
 import uuid
 from datetime import datetime
 from typing import Any, Literal
@@ -12,7 +13,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.core.enums import ApplicationStatus
+from app.core.enums import EMPLOYER_STATUS_TRANSITIONS, ApplicationStatus
 
 ApplicationStatusLiteral = Literal[
     "applied",
@@ -70,6 +71,10 @@ class ApplicationStatusUpdate(BaseModel):
         return self
 
 
+class ApplicationNotesUpdate(BaseModel):
+    employer_notes: str | None = Field(None, max_length=5000)
+
+
 class ApplicationWithdraw(BaseModel):
     reason: str | None = Field(None, max_length=1000)
 
@@ -88,6 +93,8 @@ class ApplicationJobBrief(BaseModel):
     location: str | None = None
     is_remote: bool = False
     company_name: str = ""
+    company_logo_url: str | None = None
+    is_open: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -100,7 +107,9 @@ class ApplicationJobBrief(BaseModel):
                 "employment_type": data.employment_type,
                 "location": data.location,
                 "is_remote": data.is_remote,
-                "company_name": data.company.name if data.company else "",
+                "company_name": data.company.name,
+                "company_logo_url": data.company.logo_url,
+                "is_open": data.is_open,
             }
         return data
 
@@ -116,6 +125,7 @@ class ApplicantSummary(BaseModel):
     headline: str | None = None
     location: str | None = None
     experience_years: int | None = None
+    photo_url: str | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -129,6 +139,7 @@ class ApplicantSummary(BaseModel):
                 "email": data.email,
                 "headline": getattr(profile, "title", None) if profile else None,
                 "location": getattr(profile, "city", None) if profile else None,
+                "photo_url": profile.profile_picture_url if profile else None,
                 "experience_years": (
                     getattr(profile, "experience_years", None) if profile else None
                 ),
@@ -162,16 +173,95 @@ class _ApplicationFields(BaseModel):
 
 
 class ApplicationEmployerView(_ApplicationFields):
-    """Full application view for employers (includes private notes)."""
+    """Application in the employer's lists, with their private notes."""
 
     employer_notes: str | None = None
-    ip_address: str | None = None
 
 
 class ApplicationSeekerView(_ApplicationFields):
-    """Applicant-facing view: employer notes and analytics are hidden."""
+    """What the applicant sees. Never the employer's notes."""
 
-    pass
+
+class StatusChange(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    status: ApplicationStatusLiteral
+    changed_at: datetime
+
+    _coerce_status = field_validator("status", mode="before")(coerce_status)
+
+
+class ApplicationSeekerDetail(ApplicationSeekerView):
+    status_changes: list[StatusChange]
+
+
+class ApplicantProfile(BaseModel):
+    """The parts of a profile that help to judge an application."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    bio: str | None = None
+    skills: list[str] | None = None
+    languages: list[dict[str, Any]] | None = None
+    education: list[dict[str, Any]] | None = None
+    work_experience: list[dict[str, Any]] | None = None
+
+
+class ApplicationEmployerDetail(ApplicationEmployerView):
+    status_changes: list[StatusChange]
+    applicant_phone: str | None = None
+    applicant_profile: ApplicantProfile | None = None
+    next_statuses: list[ApplicationStatusLiteral] = Field(
+        description="Statuses that the employer can move this application to"
+    )
+
+    @classmethod
+    def from_application(cls, application: Any) -> "ApplicationEmployerDetail":
+        applicant = application.applicant
+        profile = applicant.job_seeker_profile
+        return cls(
+            **ApplicationEmployerView.model_validate(application).model_dump(),
+            status_changes=application.status_changes,
+            applicant_phone=applicant.phone,
+            applicant_profile=ApplicantProfile.model_validate(profile) if profile else None,
+            next_statuses=next_statuses(application.status),
+        )
+
+
+def next_statuses(status: str) -> list[str]:
+    allowed = EMPLOYER_STATUS_TRANSITIONS.get(ApplicationStatus(status), set())
+    return [option.value for option in ApplicationStatus if option in allowed]
+
+
+# ── Statistics ──────────────────────────────────────────────────────
+
+
+class ApplicantSummaryResponse(BaseModel):
+    total: int
+    active: int
+    by_status: dict[str, int]
+
+
+class DailyCount(BaseModel):
+    date: dt.date
+    count: int
+
+
+class JobNumbers(BaseModel):
+    id: uuid.UUID
+    title: str
+    views_count: int
+    applications_count: int
+
+
+class RecruitmentStatistics(BaseModel):
+    total_jobs: int
+    jobs_by_status: dict[str, int]
+    total_views: int
+    total_applications: int
+    applications_by_status: dict[str, int]
+    applications_last_30_days: list[DailyCount]
+    top_jobs: list[JobNumbers]
 
 
 # ── Paginated lists ─────────────────────────────────────────────────
