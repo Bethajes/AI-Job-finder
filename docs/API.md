@@ -38,7 +38,7 @@ Who: – is anyone, "any" is every signed-in user.
 | POST | `/auth/logout-all` | any | End every session |
 | GET | `/auth/me` | any | The signed-in user |
 | POST | `/auth/verify-email` | – | Confirm an address with the emailed token |
-| POST | `/auth/resend-verification` | – | Send that email again |
+| POST | `/auth/resend-verification` | any | Send that email again |
 | POST | `/auth/forgot-password` | – | Email a reset link. The answer is the same for unknown addresses. |
 | POST | `/auth/reset-password` | – | Set a new password and end every session |
 | GET | `/users/me` | any | Own account |
