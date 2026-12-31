@@ -23,7 +23,7 @@ STATUS_LABELS = {
 
 def _layout(
     heading: str,
-    first_name: str,
+    first_name: str | None,
     paragraphs: list[str],
     *,
     button: tuple[str, str] | None = None,
@@ -43,10 +43,11 @@ def _layout(
         )
     if footnote:
         body += f'<p style="color:#6b7280;font-size:13px">{footnote}</p>'
+    greeting = f"Hi {escape(first_name)}," if first_name else "Hello,"
     return (
         '<!DOCTYPE html><html><head><meta charset="utf-8"></head>'
         '<body style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#111827">'
-        f'<h2 style="color:{_BRAND}">{escape(heading)}</h2><p>Hi {escape(first_name)},</p>{body}'
+        f'<h2 style="color:{_BRAND}">{escape(heading)}</h2><p>{greeting}</p>{body}'
         '<hr style="border:none;border-top:1px solid #e5e7eb;margin:30px 0">'
         f'<p style="color:#6b7280;font-size:12px">{APP_NAME}</p></body></html>'
     )
@@ -190,3 +191,19 @@ def job_taken_down_html(first_name: str, job_title: str, note: str | None) -> tu
     if note:
         paragraphs.append(f"Note from the moderator: {escape(note)}")
     return f"Job taken down: {job_title}", _layout("Job taken down", first_name, paragraphs)
+
+
+def company_invitation_html(url: str, inviter: str, company_name: str, days: int) -> tuple[str, str]:
+    return f"Join {company_name} on {APP_NAME}", _layout(
+        f"Join {company_name}",
+        None,
+        [
+            f"{_bold(inviter)} would like you to help with the jobs and applicants of "
+            f"{_bold(company_name)}.",
+            "Sign in to the employer dashboard with this email address, or create an employer "
+            "account with it. The invitation waits for you there.",
+        ],
+        button=("Open the invitation", url),
+        footnote=f"The invitation is open for {days} days. If you do not know this person, "
+        "ignore this email.",
+    )

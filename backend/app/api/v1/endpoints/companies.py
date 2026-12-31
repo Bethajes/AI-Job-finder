@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -13,20 +13,30 @@ from app.schemas.company import (
     CompanyCreate,
     CompanyListResponse,
     CompanyUpdate,
+    InvitationCreate,
     OwnCompany,
     PublicCompany,
     PublicCompanyListItem,
+    ReceivedInvitation,
+    Team,
+    TeamInvitation,
     VerificationRequest,
 )
 from app.schemas.profile import ProfileCompletenessResponse
 from app.services.company_service import CompanyService
+from app.services.notification_service import send_company_invitation
 from app.services.profile_service import company_completeness
+from app.services.team_service import TeamService
 
 router = APIRouter(prefix="/companies", tags=["companies"])
 
 
 def get_service(session: AsyncSession = Depends(get_db)) -> CompanyService:
     return CompanyService(session)
+
+
+def get_teams(session: AsyncSession = Depends(get_db)) -> TeamService:
+    return TeamService(session)
 
 
 def _with_jobs(company: Company, open_jobs: int) -> PublicCompanyListItem:
@@ -111,6 +121,89 @@ async def request_verification(
 ):
     """Ask an administrator to confirm that the company is real."""
     return await service.request_verification(user, company_id, **body.model_dump())
+
+
+# ── Team ────────────────────────────────────────────────────────────
+
+
+@router.get("/me/{company_id}/team", response_model=Team)
+async def get_team(
+    company_id: uuid.UUID,
+    user: User = Depends(require_employer),
+    teams: TeamService = Depends(get_teams),
+):
+    owner, members, invitations = await teams.get_team(user, company_id)
+    return {
+        "owner": owner,
+        "members": [member.user for member in members],
+        "invitations": invitations,
+    }
+
+
+@router.post(
+    "/me/{company_id}/invitations",
+    response_model=TeamInvitation,
+    status_code=201,
+    dependencies=[rate_limit("invite")],
+)
+async def invite_to_team(
+    company_id: uuid.UUID,
+    body: InvitationCreate,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(require_employer),
+    teams: TeamService = Depends(get_teams),
+):
+    """Email an invitation, for the owner. Inviting again renews it."""
+    invitation = await teams.invite(user, company_id, body.email)
+    background_tasks.add_task(send_company_invitation, invitation.id, f"{user.first_name} {user.last_name}")
+    return invitation
+
+
+@router.delete("/me/{company_id}/invitations/{invitation_id}", status_code=204)
+async def cancel_invitation(
+    company_id: uuid.UUID,
+    invitation_id: uuid.UUID,
+    user: User = Depends(require_employer),
+    teams: TeamService = Depends(get_teams),
+) -> None:
+    await teams.cancel_invitation(user, company_id, invitation_id)
+
+
+@router.delete("/me/{company_id}/members/{user_id}", status_code=204)
+async def remove_member(
+    company_id: uuid.UUID,
+    user_id: uuid.UUID,
+    user: User = Depends(require_employer),
+    teams: TeamService = Depends(get_teams),
+) -> None:
+    """The owner can remove anyone. Members can leave."""
+    await teams.remove_member(user, company_id, user_id)
+
+
+@router.get("/invitations", response_model=list[ReceivedInvitation])
+async def list_received_invitations(
+    user: User = Depends(require_employer), teams: TeamService = Depends(get_teams)
+):
+    """Open invitations to the user's email address, once it is confirmed."""
+    return await teams.list_invitations(user)
+
+
+@router.post("/invitations/{invitation_id}/accept", status_code=204)
+async def accept_invitation(
+    invitation_id: uuid.UUID,
+    user: User = Depends(require_employer),
+    teams: TeamService = Depends(get_teams),
+) -> None:
+    await teams.answer_invitation(user, invitation_id, accept=True)
+
+
+@router.post("/invitations/{invitation_id}/decline", status_code=204)
+async def decline_invitation(
+    invitation_id: uuid.UUID,
+    user: User = Depends(require_employer),
+    teams: TeamService = Depends(get_teams),
+) -> None:
+    await teams.answer_invitation(user, invitation_id, accept=False)
 
 
 # ── Public ──────────────────────────────────────────────────────────

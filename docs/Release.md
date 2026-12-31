@@ -36,5 +36,4 @@ not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
 - The apps are in English, and their texts are not yet in language files.
 - An email or push message that fails is logged and not sent again.
 - The dashboards keep tokens in `localStorage` (see [Security.md](Security.md#known-trade-off)).
-- One person manages a company. Colleagues cannot be invited.
 - Pillow has an advisory without a fixed release, which does not affect this use of it.

@@ -28,6 +28,7 @@ from app.models.company import Company
 from app.models.job import Job, JobStatus
 from app.models.user import User, UserRole
 from app.repositories.application_repository import ApplicationRepository
+from app.repositories.company_repository import CompanyRepository
 from app.services.resume_service import ResumeService, SentResume, read_legacy_resume
 
 logger = logging.getLogger(__name__)
@@ -231,7 +232,7 @@ class ApplicationService:
 
         if application.applicant_id == user.id:
             return application, True
-        if self._user_manages_job(user, application):
+        if await self._user_manages_job(user, application):
             return application, False
 
         raise NotFoundException(detail="Application not found")
@@ -291,8 +292,8 @@ class ApplicationService:
     ) -> tuple[Sequence[Application], int]:
         """Applications to every company of this employer."""
         self._validate_date_range(applied_after, applied_before)
-        return await self.repository.list_for_owner(
-            owner_id=user.id,
+        return await self.repository.list_for_employer(
+            user_id=user.id,
             company_id=company_id,
             job_id=job_id,
             status=status,
@@ -341,11 +342,12 @@ class ApplicationService:
             raise BadRequestException(detail="This job is not open for applications")
         return job
 
-    @staticmethod
-    def _user_manages_job(user: User, application: Application) -> bool:
+    async def _user_manages_job(self, user: User, application: Application) -> bool:
         if user.role != UserRole.employer:
             return False
-        return application.job.company.owner_id == user.id
+        return await CompanyRepository(self.session).is_managed_by(
+            application.job.company_id, user.id
+        )
 
     async def _get_application_managed_by(
         self, user: User, application_id: uuid.UUID
@@ -353,7 +355,7 @@ class ApplicationService:
         application = await self.repository.get_by_id(application_id)
         if application is None:
             raise NotFoundException(detail="Application not found")
-        if not self._user_manages_job(user, application):
+        if not await self._user_manages_job(user, application):
             raise NotFoundException(detail="Application not found")
         return application
 

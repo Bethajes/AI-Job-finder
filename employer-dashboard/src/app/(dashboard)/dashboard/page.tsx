@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { StatusBadge } from '@/components/applicants/StatusBadge';
+import { InvitationsBanner } from '@/components/company/InvitationsBanner';
 import { ApplicationsChart } from '@/components/dashboard/ApplicationsChart';
 import { PipelineCard } from '@/components/dashboard/PipelineCard';
 import { EmptyState } from '@/components/EmptyState';
@@ -24,15 +25,18 @@ export default function DashboardPage() {
 
   if (!companies.length) {
     return (
-      <EmptyState
-        title={`Welcome, ${user?.first_name}`}
-        description="Start with your company. Then you can post jobs and receive applications."
-        action={
-          <Button asChild>
-            <Link href="/profile">Add your company</Link>
-          </Button>
-        }
-      />
+      <div className="space-y-6">
+        <InvitationsBanner />
+        <EmptyState
+          title={`Welcome, ${user?.first_name}`}
+          description="Start with your company. Then you can post jobs and receive applications."
+          action={
+            <Button asChild>
+              <Link href="/profile">Add your company</Link>
+            </Button>
+          }
+        />
+      </div>
     );
   }
 
@@ -49,6 +53,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <InvitationsBanner />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Dashboard</h1>
         <Button asChild>

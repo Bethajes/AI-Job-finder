@@ -25,6 +25,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 
 **Employers** (web)
 - Create companies and ask for verification
+- Invite colleagues, who then manage the jobs, the applicants and the company page
 - Draft, publish, edit, close and reopen jobs, with a deadline after which a job closes itself
 - Read applications, download CVs, keep private notes, and move people through
   the steps up to an interview, an offer and a hire

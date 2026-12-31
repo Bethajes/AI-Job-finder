@@ -70,7 +70,7 @@ Who: – is anyone, "any" is every signed-in user.
 
 | Method | Path | Who | Purpose |
 | --- | --- | --- | --- |
-| GET | `/companies/me` | employer | Own companies |
+| GET | `/companies/me` | employer | Companies the user owns or works for |
 | POST | `/companies` | employer | Create one |
 | GET | `/companies` | – | Search companies. Filters: `q`, `industry`, `city`, `verified`, `page`, `limit` |
 | GET | `/companies/me/{company_id}` | employer | One of them, with its verification |
@@ -78,7 +78,14 @@ Who: – is anyone, "any" is every signed-in user.
 | GET | `/companies/me/{company_id}/completeness` | employer | Percentage, and what is missing |
 | PUT | `/companies/me/{company_id}/logo` | employer | JPEG, PNG or WebP, up to 5 MB, as `file` |
 | DELETE | `/companies/me/{company_id}/logo` | employer | Remove it |
-| POST | `/companies/me/{company_id}/verification` | employer | Ask an administrator to confirm the company |
+| POST | `/companies/me/{company_id}/verification` | owner | Ask an administrator to confirm the company |
+| GET | `/companies/me/{company_id}/team` | employer | Owner, members and, for the owner, open invitations |
+| POST | `/companies/me/{company_id}/invitations` | owner | Invite an email address, or renew its invitation |
+| DELETE | `/companies/me/{company_id}/invitations/{invitation_id}` | owner | Cancel it |
+| DELETE | `/companies/me/{company_id}/members/{user_id}` | employer | The owner removes anyone, members can leave |
+| GET | `/companies/invitations` | employer | Invitations to the user's confirmed email address |
+| POST | `/companies/invitations/{invitation_id}/accept` | employer | Join the company |
+| POST | `/companies/invitations/{invitation_id}/decline` | employer | Refuse |
 | GET | `/companies/{slug}` | – | Public page |
 
 ## Jobs

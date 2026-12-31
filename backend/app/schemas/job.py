@@ -200,7 +200,7 @@ class JobResponse(BaseModel):
     is_remote: bool
 
     company_id: uuid.UUID
-    posted_by_id: uuid.UUID
+    posted_by_id: uuid.UUID | None
     company: CompanyBrief
 
     status: JobStatusLiteral

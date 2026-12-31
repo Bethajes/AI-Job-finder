@@ -12,7 +12,7 @@ from app.dependencies.company import ensure_can_manage_job, verify_company_owner
 from app.models.application import Application
 from app.models.job import Job, JobStatus, WorkArrangement
 from app.models.user import User, UserRole
-from app.repositories.company_repository import escape_like
+from app.repositories.company_repository import CompanyRepository, escape_like
 from app.repositories.job_repository import JobRepository, publicly_listed
 from app.schemas.job import JobSearchFilters, OwnJobFilters
 
@@ -105,7 +105,7 @@ class JobService:
     async def list_own_jobs(
         self, *, user: User, filters: OwnJobFilters
     ) -> tuple[Sequence[Job], int]:
-        return await self.repository.list_for_owner(
+        return await self.repository.list_for_employer(
             user.id,
             company_id=filters.company_id,
             status=filters.status,
@@ -187,7 +187,8 @@ class JobService:
 
     async def _can_view(self, viewer: User | None, job: Job) -> bool:
         if viewer is not None and (
-            viewer.role == UserRole.admin or viewer.id == job.company.owner_id
+            viewer.role == UserRole.admin
+            or await CompanyRepository(self.session).is_managed_by(job.company_id, viewer.id)
         ):
             return True
         if job.is_hidden or not job.company.is_active:

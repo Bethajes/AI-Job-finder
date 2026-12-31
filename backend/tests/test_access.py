@@ -28,7 +28,7 @@ PUBLIC = {
     ("GET", "/health"),
     ("GET", "/health/ready"),
 }
-EMPLOYER_ONLY = ("/companies/me", "/jobs/mine", "/applications/company")
+EMPLOYER_ONLY = ("/companies/me", "/companies/invitations", "/jobs/mine", "/applications/company")
 
 
 def _endpoints() -> list[tuple[str, str]]:

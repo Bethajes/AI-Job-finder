@@ -18,15 +18,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core import fcm
+from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.core.enums import ApplicationStatus
 from app.models.application import Application
 from app.models.company import Company
+from app.models.company_team import INVITATION_DAYS, CompanyInvitation
 from app.models.device_token import DeviceToken, _hash_token
 from app.models.job import Job
 from app.models.job_seeker import JobSeekerProfile
 from app.models.notification import Notification, NotificationType
 from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User, UserRole
+from app.repositories.company_repository import CompanyRepository
 from app.repositories.notification_repository import DeviceTokenRepository
 from app.services.email_service import EmailService
 from app.utils import email_templates
@@ -170,7 +173,8 @@ async def announce_application(application_id: uuid.UUID) -> None:
         if application is None:
             return
         applicant, job = application.applicant, application.job
-        company, owner = job.company, job.company.owner
+        company = job.company
+        people = await CompanyRepository(session).list_people(company)
         name = f"{applicant.first_name} {applicant.last_name}"
         ids = {"application_id": application.id, "job_id": job.id}
         service = NotificationService(session)
@@ -183,7 +187,7 @@ async def announce_application(application_id: uuid.UUID) -> None:
             push_preference="application_updates",
         )
         await service.notify(
-            [owner],
+            people,
             type=NotificationType.new_application,
             title="New applicant",
             body=f"{name} applied for {job.title}.",
@@ -196,11 +200,14 @@ async def announce_application(application_id: uuid.UUID) -> None:
                 applicant.first_name, job.title, company.name
             ),
         )
-        if preferences_of(owner)["application_updates"]:
-            await _email(
-                owner,
-                email_templates.new_application_employer_html(owner.first_name, name, job.title),
-            )
+        for person in people:
+            if preferences_of(person)["application_updates"]:
+                await _email(
+                    person,
+                    email_templates.new_application_employer_html(
+                        person.first_name, name, job.title
+                    ),
+                )
 
 
 @_background
@@ -309,14 +316,48 @@ async def announce_job_taken_down(job_id: uuid.UUID, note: str | None) -> None:
         job = result.scalar_one_or_none()
         if job is None:
             return
-        owner = job.company.owner
+        people = await CompanyRepository(session).list_people(job.company)
         await NotificationService(session).notify(
-            [owner],
+            people,
             type=NotificationType.job_moderated,
             title="Job taken down",
             body=f"A moderator took down {job.title}." + (f" Reason: {note}" if note else ""),
             data={"job_id": job.id},
         )
-        await _email(
-            owner, email_templates.job_taken_down_html(owner.first_name, job.title, note)
+        for person in people:
+            await _email(
+                person, email_templates.job_taken_down_html(person.first_name, job.title, note)
+            )
+
+
+@_background
+async def send_company_invitation(invitation_id: uuid.UUID, inviter: str) -> None:
+    async with AsyncSessionLocal() as session:
+        invitation = await session.scalar(
+            select(CompanyInvitation)
+            .where(CompanyInvitation.id == invitation_id)
+            .options(selectinload(CompanyInvitation.company))
         )
+        if invitation is None:
+            return
+        company = invitation.company
+        account = await session.scalar(
+            select(User).where(
+                User.email == invitation.email,
+                User.role == UserRole.employer,
+                User.is_active.is_(True),
+            )
+        )
+        if account is not None:
+            await NotificationService(session).notify(
+                [account],
+                type=NotificationType.company_invitation,
+                title="Invitation to a team",
+                body=f"{inviter} invites you to work on the jobs of {company.name}.",
+                data={"company_id": company.id},
+            )
+        subject, html = email_templates.company_invitation_html(
+            settings.WEB_APP_URL, inviter, company.name, INVITATION_DAYS
+        )
+        if not await email_service.send_email(to=invitation.email, subject=subject, html=html):
+            logger.warning("The email for invitation %s was not sent", invitation.id)

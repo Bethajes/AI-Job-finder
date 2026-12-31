@@ -156,11 +156,12 @@ class Job(Base):
         index=True,
         nullable=False,
     )
-    posted_by_id: Mapped[uuid.UUID] = mapped_column(
+    # Empty when a colleague who wrote the job deleted their account.
+    posted_by_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
+        ForeignKey("users.id", ondelete="SET NULL"),
         index=True,
-        nullable=False,
+        nullable=True,
     )
 
     # Status & dates
@@ -214,7 +215,7 @@ class Job(Base):
     company: Mapped["Company"] = relationship(
         "Company", back_populates="jobs"
     )
-    posted_by: Mapped["User"] = relationship("User", viewonly=True)
+    posted_by: Mapped["User | None"] = relationship("User", viewonly=True)
     applications: Mapped[list["Application"]] = relationship(
         "Application", back_populates="job", passive_deletes=True
     )

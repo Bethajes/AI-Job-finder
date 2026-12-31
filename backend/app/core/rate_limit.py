@@ -44,7 +44,12 @@ def _redis() -> Any | None:
         return None
 
 
-_LIMITS = {"auth": "AUTH_RATE_LIMIT_REQUESTS", "login": "LOGIN_RATE_LIMIT_REQUESTS"}
+_LIMITS = {
+    "auth": "AUTH_RATE_LIMIT_REQUESTS",
+    "login": "LOGIN_RATE_LIMIT_REQUESTS",
+    # Invitations send email to addresses that the sender chooses.
+    "invite": "LOGIN_RATE_LIMIT_REQUESTS",
+}
 
 
 async def limit_login_attempts(request: Request, email: str) -> None:

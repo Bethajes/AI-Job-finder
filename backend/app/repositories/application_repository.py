@@ -12,7 +12,7 @@ from app.models.application import Application, ApplicationStatusChange
 from app.models.company import Company
 from app.models.job import Job, JobStatus
 from app.models.user import User
-from app.repositories.company_repository import escape_like
+from app.repositories.company_repository import escape_like, managed_by
 
 # Eager-load everything responses and background tasks touch
 # (job -> company -> owner, applicant -> profile) to avoid N+1 queries.
@@ -107,10 +107,10 @@ class ApplicationRepository:
         )
         return result.scalars().all(), total
 
-    async def list_for_owner(
+    async def list_for_employer(
         self,
         *,
-        owner_id: uuid.UUID,
+        user_id: uuid.UUID,
         company_id: uuid.UUID | None = None,
         job_id: uuid.UUID | None = None,
         status: ApplicationStatus | None = None,
@@ -123,7 +123,7 @@ class ApplicationRepository:
         limit: int = 20,
     ) -> tuple[Sequence[Application], int]:
         """Applications to the jobs of every company of one employer."""
-        conditions = [Application.job_id.in_(self._jobs_of(owner_id, company_id))]
+        conditions = [Application.job_id.in_(self._jobs_of(user_id, company_id))]
         if job_id is not None:
             conditions.append(Application.job_id == job_id)
         if applicant:
@@ -162,9 +162,9 @@ class ApplicationRepository:
         return {status.value: counts.get(status.value, 0) for status in ApplicationStatus}
 
     async def statistics_for_owner(
-        self, owner_id: uuid.UUID, company_id: uuid.UUID | None
+        self, user_id: uuid.UUID, company_id: uuid.UUID | None
     ) -> dict[str, Any]:
-        jobs = self._jobs_of(owner_id, company_id)
+        jobs = self._jobs_of(user_id, company_id)
         job_rows = await self.session.execute(
             select(Job.status, func.count(Job.id), func.coalesce(func.sum(Job.views_count), 0))
             .where(Job.id.in_(jobs))
@@ -220,8 +220,8 @@ class ApplicationRepository:
         )
 
     @staticmethod
-    def _jobs_of(owner_id: uuid.UUID, company_id: uuid.UUID | None) -> Select:
-        jobs = select(Job.id).join(Company).where(Company.owner_id == owner_id)
+    def _jobs_of(user_id: uuid.UUID, company_id: uuid.UUID | None) -> Select:
+        jobs = select(Job.id).join(Company).where(managed_by(user_id))
         return jobs.where(Company.id == company_id) if company_id else jobs
 
     # ── Helpers ─────────────────────────────────────────────────────────

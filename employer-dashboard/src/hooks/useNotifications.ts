@@ -33,7 +33,7 @@ export function useMarkRead() {
 /** The page of this dashboard that a notification is about. */
 export function notificationHref({ type, data }: AppNotification): string {
   if (type === "new_application" && data.application_id) return `/applicants/${data.application_id}`;
-  if (type === "company_verification") return "/profile";
+  if (type === "company_verification" || type === "company_invitation") return "/profile";
   if (data.job_id) return `/jobs/${data.job_id}/edit`;
   return "/notifications";
 }
