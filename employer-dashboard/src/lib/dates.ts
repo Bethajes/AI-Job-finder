@@ -13,6 +13,13 @@ export function formatDay(value: string): string {
 export const formatDate = (value?: string | null) =>
   value ? `${formatDay(value)} ${new Date(value).getFullYear()}` : "";
 
+/** The same day on the server and in every browser. */
+export function formatDateInEthiopia(value?: string | null): string {
+  if (!value) return "";
+  const date = new Date(new Date(value).getTime() + 3 * 60 * 60 * 1000);
+  return `${date.getUTCDate()} ${t(MONTHS[date.getUTCMonth()])} ${date.getUTCFullYear()}`;
+}
+
 export function formatDateTime(value?: string | null): string {
   if (!value) return "";
   const time = new Date(value).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });

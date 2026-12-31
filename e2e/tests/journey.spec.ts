@@ -142,6 +142,24 @@ test('the employer publishes a job', async ({ request }) => {
   expect(detail.requirements).toEqual(['BA in Accounting, or similar', 'Good with Excel']);
 });
 
+test('anyone can open the link of a job', async ({ browser }) => {
+  await employer.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await employer.getByRole('button', { name: `Actions for ${JOB}` }).click();
+  await employer.getByRole('menuitem', { name: 'Copy link to share' }).click();
+  await expect(employer.getByText('Link copied')).toBeVisible();
+  const link = await employer.evaluate(() => navigator.clipboard.readText());
+  expect(link).toBe(`${EMPLOYER_APP}/job/${jobId}`);
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(link);
+  await expect(visitor.getByRole('heading', { name: JOB })).toBeVisible();
+  await expect(visitor.getByText('Good with Excel')).toBeVisible();
+  // What Telegram shows, which does not run scripts.
+  const html = await (await visitor.request.get(link)).text();
+  expect(html).toContain(`<meta property="og:title" content="${JOB}, ${COMPANY}"/>`);
+  await visitor.close();
+});
+
 test('the job seeker is alerted, finds the job and applies once', async ({ request }) => {
   await expect(async () => {
     await seeker.reload();
@@ -296,6 +314,7 @@ test('an administrator acts on a report', async ({ browser, request }) => {
   await admin.close();
 
   expect((await request.get(`${API}/jobs/${jobId}`)).status()).toBe(404);
+  expect((await request.get(`${EMPLOYER_APP}/job/${jobId}`)).status()).toBe(404);
   await employer.goto(`${EMPLOYER_APP}/notifications`);
   await expect(employer.getByText('Employers may not charge applicants')).toBeVisible();
   await employer.goto(`${EMPLOYER_APP}/jobs`);

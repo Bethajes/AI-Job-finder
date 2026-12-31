@@ -32,6 +32,7 @@ V2 has started:
 | Failed emails are tried again | Done |
 | Messages between employers and applicants, with reports | Done |
 | Reminders before interviews and before saved jobs close | Done |
+| Web pages for shared jobs, with previews | Done. Not yet tried on Telegram or WhatsApp. |
 
 ## Before a launch
 

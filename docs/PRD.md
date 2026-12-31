@@ -20,6 +20,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Search and filter by place, work arrangement, type, experience, education, salary, industry,
   company and date
 - See the open jobs that fit their skills, profession, city and experience, with the reasons
+- Share a job. The link opens in any browser, without the app or an account
 - Save jobs, apply with a CV and a letter, follow each step, withdraw
 - Be told about status changes and jobs that match their skills, and choose what to hear about
 - Be reminded the day before an interview, and when a saved job closes within two days
@@ -33,6 +34,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Read applications, download CVs, keep private notes, and move people through
   the steps up to an interview, an offer and a hire
 - Write to an applicant. Everyone in the team can read and answer. A message can be reported.
+- Copy the link of a published job to share it, for example on Telegram
 - See how many people view and apply
 
 **Administrators** (web)
