@@ -236,6 +236,7 @@ class ApplicationService:
             return application, True
         if await self._user_manages_job(user, application):
             await self._count_unread([application], is_applicant=False)
+            await self._match_skills([application])
             return application, False
 
         raise NotFoundException(detail="Application not found")
@@ -288,6 +289,9 @@ class ApplicationService:
         job_id: uuid.UUID | None = None,
         status: ApplicationStatus | None = None,
         applicant: str | None = None,
+        search: str | None = None,
+        city: str | None = None,
+        min_experience: int | None = None,
         applied_after: datetime | None = None,
         applied_before: datetime | None = None,
         sort_by: str = "applied_at",
@@ -303,6 +307,9 @@ class ApplicationService:
             job_id=job_id,
             status=status,
             applicant=applicant,
+            search=search,
+            city=city,
+            min_experience=min_experience,
             applied_after=_ensure_aware(applied_after),
             applied_before=_ensure_aware(applied_before),
             sort_by=sort_by,
@@ -311,6 +318,7 @@ class ApplicationService:
             limit=limit,
         )
         await self._count_unread(items, is_applicant=False)
+        await self._match_skills(items)
         return items, total
 
     async def update_notes(
@@ -341,6 +349,14 @@ class ApplicationService:
         )
         for application in applications:
             application.unread_messages = counts.get(application.id, 0)
+
+    async def _match_skills(self, applications: Sequence[Application]) -> None:
+        """Fill in `matching_skills`, for employers."""
+        skills = await self.repository.matching_skills(
+            [application.id for application in applications]
+        )
+        for application in applications:
+            application.matching_skills = skills.get(application.id, [])
 
     async def _get_open_job(self, job_id: uuid.UUID) -> Job:
         result = await self.session.execute(

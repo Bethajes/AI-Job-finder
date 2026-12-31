@@ -3,7 +3,20 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    Text,
+    and_,
+    case,
+    cast,
+    func,
+    literal,
+    or_,
+    select,
+    update,
+)
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -11,6 +24,7 @@ from app.core.enums import ApplicationStatus
 from app.models.application import Application, ApplicationStatusChange
 from app.models.company import Company
 from app.models.job import Job, JobStatus
+from app.models.job_seeker import JobSeekerProfile
 from app.models.user import User
 from app.repositories.company_repository import escape_like, managed_by
 
@@ -23,6 +37,65 @@ _LOAD_OPTIONS = (
     selectinload(Application.applicant).selectinload(User.job_seeker_profile),
     selectinload(Application.resume),
 )
+
+MAX_SEARCH_WORDS = 8
+
+
+def _values_of(entries: Any) -> ColumnElement[str]:
+    """What a person wrote in a list of entries, without the names of the fields."""
+    written = cast(entries, Text)
+    return case(
+        # PostgreSQL can't read this one character, and one profile must not
+        # break the search for everyone.
+        (written.contains(r"\u0000", autoescape=True), ""),
+        else_=cast(
+            func.jsonb_path_query_array(cast(entries, JSONB), cast("$[*].*", JSONPATH)), Text
+        ),
+    )
+
+
+def _found_in_applicant(search: str) -> ColumnElement[bool]:
+    """Every word is somewhere in the name, the email address or the profile."""
+    texts = (
+        User.first_name,
+        User.last_name,
+        User.email,
+        JobSeekerProfile.title,
+        JobSeekerProfile.bio,
+        func.array_to_string(JobSeekerProfile.skills, " "),
+        _values_of(JobSeekerProfile.work_experience),
+        _values_of(JobSeekerProfile.education),
+    )
+    words = [f"%{escape_like(word)}%" for word in search.split()[:MAX_SEARCH_WORDS]]
+    people = (
+        select(User.id)
+        .outerjoin(JobSeekerProfile, JobSeekerProfile.user_id == User.id)
+        .where(
+            User.id == Application.applicant_id,
+            and_(*(or_(*(text.ilike(word) for text in texts)) for word in words)),
+        )
+    )
+    return people.correlate(Application).exists()
+
+
+def _matching_skills() -> Any:
+    """The applicant's skills that the job mentions, in their own order. The same
+    rule as for recommended jobs, so both sides see the same skills."""
+    skill = func.unnest(JobSeekerProfile.skills).table_valued(
+        "value", with_ordinality="position", name="skill"
+    ).render_derived()
+    return (
+        select(func.array_agg(aggregate_order_by(skill.c.value, skill.c.position)))
+        .select_from(JobSeekerProfile)
+        .join(skill, literal(True))
+        .join(Job, Job.id == Application.job_id)
+        .where(
+            JobSeekerProfile.user_id == Application.applicant_id,
+            Job.search_vector.op("@@")(func.plainto_tsquery("english", skill.c.value)),
+        )
+        .correlate(Application)
+        .scalar_subquery()
+    )
 
 
 class ApplicationRepository:
@@ -144,6 +217,9 @@ class ApplicationRepository:
         job_id: uuid.UUID | None = None,
         status: ApplicationStatus | None = None,
         applicant: str | None = None,
+        search: str | None = None,
+        city: str | None = None,
+        min_experience: int | None = None,
         applied_after: datetime | None = None,
         applied_before: datetime | None = None,
         sort_by: str = "applied_at",
@@ -161,22 +237,46 @@ class ApplicationRepository:
             conditions.append(
                 Application.applicant.has(full_name.ilike(pattern) | User.email.ilike(pattern))
             )
+        if search and search.strip():
+            conditions.append(_found_in_applicant(search))
+        profile_conditions = []
+        if city:
+            profile_conditions.append(func.lower(JobSeekerProfile.city) == city.strip().lower())
+        if min_experience is not None:
+            profile_conditions.append(JobSeekerProfile.experience_years >= min_experience)
+        if profile_conditions:
+            conditions.append(
+                Application.applicant.has(User.job_seeker_profile.has(and_(*profile_conditions)))
+            )
         conditions.extend(
             self._common_filters(
                 status=status, applied_after=applied_after, applied_before=applied_before
             )
         )
         total = await self._count(*conditions)
-        key = Application.status if sort_by == "status" else Application.applied_at
+        key: Any = {
+            "status": Application.status,
+            "matching_skills": func.coalesce(func.cardinality(_matching_skills()), 0),
+        }.get(sort_by, Application.applied_at)
         result = await self.session.execute(
             select(Application)
             .where(*conditions)
             .options(*_LOAD_OPTIONS)
-            .order_by(key.asc() if sort_order == "asc" else key.desc(), Application.id)
+            .order_by(
+                key.asc() if sort_order == "asc" else key.desc(),
+                Application.applied_at.desc(),
+                Application.id,
+            )
             .offset(offset)
             .limit(limit)
         )
         return result.scalars().all(), total
+
+    async def matching_skills(self, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+        result = await self.session.execute(
+            select(Application.id, _matching_skills()).where(Application.id.in_(ids))
+        )
+        return {application_id: skills or [] for application_id, skills in result.all()}
 
     # ── Statistics ──────────────────────────────────────────────────────
 

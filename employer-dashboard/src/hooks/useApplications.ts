@@ -15,6 +15,10 @@ export const APPLICATIONS_QUERY_KEY = ["applications"];
 export interface ApplicationFilters {
   status?: string;
   job_id?: string;
+  search?: string;
+  city?: string;
+  min_experience?: string;
+  sort_by?: "applied_at" | "matching_skills";
   page?: number;
   limit?: number;
 }

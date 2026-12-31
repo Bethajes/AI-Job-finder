@@ -125,6 +125,8 @@ class Application(Base):
 
     # Not stored: the service counts it for the side that is looking.
     unread_messages: ClassVar[int] = 0
+    # The applicant's skills that the job mentions. Set when an employer looks.
+    matching_skills: ClassVar[list[str]] = []
 
     @property
     def resume_file_name(self) -> str | None:

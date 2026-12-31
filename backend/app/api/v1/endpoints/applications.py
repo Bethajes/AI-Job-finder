@@ -154,9 +154,14 @@ async def list_company_applications(
     job_id: uuid.UUID | None = None,
     status: ApplicationStatus | None = None,
     applicant: str | None = Query(None, max_length=200, description="Part of a name or email"),
+    search: str | None = Query(
+        None, max_length=200, description="Words in the name, email address or profile"
+    ),
+    city: str | None = Query(None, max_length=100),
+    min_experience: int | None = Query(None, ge=0, le=60, description="Years"),
     applied_from: datetime | None = None,
     applied_to: datetime | None = None,
-    sort_by: str = Query("applied_at", pattern="^(applied_at|status)$"),
+    sort_by: str = Query("applied_at", pattern="^(applied_at|status|matching_skills)$"),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
 ) -> CompanyApplicationsListResponse:
     """Applications to the jobs of every company of this employer."""
@@ -167,6 +172,9 @@ async def list_company_applications(
         job_id=job_id,
         status=status,
         applicant=applicant,
+        search=search,
+        city=city,
+        min_experience=min_experience,
         applied_after=applied_from,
         applied_before=applied_to,
         sort_by=sort_by,
@@ -180,6 +188,9 @@ async def list_company_applications(
             "company_id": str(company_id) if company_id else None,
             "job_id": str(job_id) if job_id else None,
             "applicant": applicant,
+            "search": search,
+            "city": city,
+            "min_experience": min_experience,
             "status": status.value if status else None,
             "applied_from": applied_from.isoformat() if applied_from else None,
             "applied_to": applied_to.isoformat() if applied_to else None,

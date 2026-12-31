@@ -27,9 +27,9 @@ export function ApplicantTable({ applications }: { applications: Application[] }
             </TableRow>
           </TableHeader>
           <TableBody>
-            {applications.map(({ id, applicant, job, applied_at, status, unread_messages }) => (
+            {applications.map(({ id, applicant, job, applied_at, status, unread_messages, matching_skills }) => (
               <TableRow key={id}>
-                <TableCell className="max-w-64">
+                <TableCell className="max-w-64 sm:max-w-80">
                   <Link
                     href={`/applicants/${id}`}
                     className="block truncate font-medium hover:underline"
@@ -37,9 +37,20 @@ export function ApplicantTable({ applications }: { applications: Application[] }
                     {applicant.full_name}
                   </Link>
                   <p className="truncate text-xs text-muted-foreground">
-                    {[applicant.headline, applicant.location && translate(applicant.location)].filter(Boolean).join(' · ') ||
-                      applicant.email}
+                    {[
+                      applicant.headline,
+                      applicant.location && translate(applicant.location),
+                      applicant.experience_years &&
+                        t('Years of experience: {count}', { count: applicant.experience_years }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || applicant.email}
                   </p>
+                  {matching_skills.length > 0 && (
+                    <p className="truncate text-xs" title={matching_skills.join(', ')}>
+                      {t('Skills for the job: {skills}', { skills: matching_skills.join(', ') })}
+                    </p>
+                  )}
                   {unread_messages > 0 && (
                     <p className="text-xs font-medium text-primary">
                       {t('New messages: {count}', { count: unread_messages })}

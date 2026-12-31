@@ -28,7 +28,7 @@ ApplicationStatusLiteral = Literal[
 
 ApplicationSourceLiteral = Literal["web", "mobile", "api", "referral"]
 
-SortByLiteral = Literal["applied_at", "status"]
+SortByLiteral = Literal["applied_at", "status", "matching_skills"]
 SortOrderLiteral = Literal["asc", "desc"]
 
 
@@ -178,6 +178,8 @@ class ApplicationEmployerView(_ApplicationFields):
     """Application in the employer's lists, with their private notes."""
 
     employer_notes: str | None = None
+    # The applicant's skills that the job mentions.
+    matching_skills: list[str] = []
 
 
 class ApplicationSeekerView(_ApplicationFields):
