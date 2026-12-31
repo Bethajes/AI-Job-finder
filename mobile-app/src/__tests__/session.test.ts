@@ -1,8 +1,10 @@
+import { Query } from '@tanstack/react-query';
 import axios, { AxiosError, AxiosHeaders, InternalAxiosRequestConfig } from 'axios';
 
 import { applicationsApi, authApi, jobsApi } from '../api';
 import apiClient from '../api/client';
-import { queryClient } from '../services/queryClient';
+import { jobsKeys } from '../hooks/useJobs';
+import { persistOptions, queryClient } from '../services/queryClient';
 import { useAuthStore } from '../store';
 import { getAccessToken, getRefreshToken, saveTokens } from '../utils/storage';
 
@@ -85,4 +87,14 @@ it('sends an application as a form with a file', async () => {
   const requests = serve(() => ({ status: 201, data: {} }));
   await applicationsApi.apply(new FormData());
   expect(requests[0].data).toBeInstanceOf(FormData);
+});
+
+it('does not keep the recommended jobs, which say much about the person, in plain storage', () => {
+  const kept = (queryKey: readonly unknown[]) =>
+    persistOptions.dehydrateOptions?.shouldDehydrateQuery?.({
+      queryKey,
+      state: { status: 'success' },
+    } as Query);
+  expect(kept(jobsKeys.list({}))).toBe(true);
+  expect(kept(jobsKeys.recommended)).toBe(false);
 });

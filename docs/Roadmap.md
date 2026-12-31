@@ -28,7 +28,7 @@ V2 has started:
 | Search that forgives typing mistakes | Done |
 | Several people for one company | Done |
 | Amharic in the three apps | Done, except emails and notifications |
-| Job matching by skills, place and experience, without AI | Planned |
+| Job matching by skills, place and experience, without AI | Done |
 
 ## Before a launch
 

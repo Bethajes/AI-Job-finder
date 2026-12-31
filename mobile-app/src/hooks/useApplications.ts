@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { applicationsApi } from '../api';
 import { ApplicationFormInput, buildApplicationForm } from '../services/fileUpload';
 import { MyApplicationsResponse } from '../types';
+import { jobsKeys } from './useJobs';
 
 export const applicationsKeys = {
   all: ['applications'] as const,
@@ -49,6 +50,7 @@ export function useApplyToJob() {
   return useMutation({
     mutationFn: (input: ApplicationFormInput) => applicationsApi.apply(buildApplicationForm(input)),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: jobsKeys.recommended });
       void queryClient.invalidateQueries({ queryKey: applicationsKeys.all });
     },
   });

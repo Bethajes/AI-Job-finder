@@ -5,13 +5,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { applicationsApi, authApi, profileApi } from '../api';
+import { applicationsApi, authApi, jobsApi, profileApi } from '../api';
 import { Dialogs } from '../components/common';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
+import { RecommendedJobsScreen } from '../screens/main/RecommendedJobsScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { SkillsScreen } from '../screens/profile/SkillsScreen';
 import { queryClient } from '../services/queryClient';
-import { ApplicationDetail, SeekerProfile } from '../types';
+import { ApplicationDetail, RecommendedJobsResponse, SeekerProfile } from '../types';
 
 const Stack = createNativeStackNavigator();
 const metrics = {
@@ -113,4 +114,45 @@ it('saves a skill that was typed but not added', async () => {
   await press('Save');
   expect(await screen.findByText('No connection')).toBeOnTheScreen();
   expect(update.mock.calls[0][0]).toEqual({ skills: ['Excel', 'Typing'], languages: [] });
+});
+
+describe('jobs that fit', () => {
+  const none = {
+    items: [],
+    total: 0,
+    page: 1,
+    limit: 10,
+    pages: 1,
+    has_next: false,
+    has_previous: false,
+    needs_profile: false,
+  };
+
+  it('say why', async () => {
+    const job = {
+      id: 'j1',
+      title: 'Accountant',
+      employment_type: 'full-time',
+      experience_level: 'mid',
+      company: { name: 'Abay' },
+      match: {
+        skills: ['Excel', 'Tax', 'Audit', 'IFRS'],
+        profession: false,
+        place: 'city',
+        experience: true,
+      },
+    } as RecommendedJobsResponse['items'][number];
+    jest.spyOn(jobsApi, 'recommended').mockResolvedValue({ ...none, total: 1, items: [job] });
+    await show(RecommendedJobsScreen);
+    expect(
+      await screen.findByText('Excel, Tax, Audit +1 · In your city · Your experience level'),
+    ).toBeOnTheScreen();
+  });
+
+  it('ask for skills when the profile has none', async () => {
+    jest.spyOn(jobsApi, 'recommended').mockResolvedValue({ ...none, needs_profile: true });
+    await show(RecommendedJobsScreen);
+    expect(await screen.findByText('Which jobs fit you?')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add your skills' })).toBeOnTheScreen();
+  });
 });

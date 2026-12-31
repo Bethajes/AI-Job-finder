@@ -5,12 +5,11 @@ import uuid
 from fastapi import APIRouter, Depends, File, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.dependencies import get_current_user
+from app.api.v1.dependencies import require_job_seeker
 from app.api.v1.responses import download
 from app.core.database import get_db
-from app.core.exceptions import ForbiddenException
 from app.core.rate_limit import rate_limit
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.schemas.profile import (
     ImageUploadResponse,
     JobSeekerProfileResponse,
@@ -22,12 +21,6 @@ from app.services.profile_service import ProfileService
 from app.services.resume_service import ResumeService
 
 router = APIRouter(prefix="/profiles/me", tags=["profiles"])
-
-
-def require_job_seeker(user: User = Depends(get_current_user)) -> User:
-    if user.role != UserRole.job_seeker:
-        raise ForbiddenException(detail="Only job seekers have a job seeker profile")
-    return user
 
 
 def get_profiles(session: AsyncSession = Depends(get_db)) -> ProfileService:

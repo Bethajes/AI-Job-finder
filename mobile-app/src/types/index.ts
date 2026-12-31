@@ -93,6 +93,20 @@ export interface JobSearchResponse {
   has_previous: boolean;
 }
 
+/** Why a job is recommended. */
+export interface JobMatch {
+  skills: string[];
+  profession: boolean;
+  place: 'city' | 'region' | 'remote' | null;
+  experience: boolean;
+}
+
+export interface RecommendedJobsResponse extends JobSearchResponse {
+  items: (JobSearchItem & { match: JobMatch })[];
+  /** Without a profession or skills there is nothing to compare with. */
+  needs_profile: boolean;
+}
+
 export interface RelatedJob extends Omit<JobSearchItem, 'relevance_score'> {
   relevance_score?: number | null;
 }

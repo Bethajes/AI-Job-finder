@@ -16,7 +16,7 @@ from app.schemas.job import JobSearchFilters
 MIN_SIMILARITY = 0.4
 
 
-def _contains(column: Any, value: str) -> ColumnElement[bool]:
+def contains(column: Any, value: str) -> ColumnElement[bool]:
     return column.ilike(f"%{escape_like(value)}%")
 
 
@@ -93,8 +93,8 @@ class JobRepository:
         # are still being typed, and company names.
         matches = or_(
             Job.search_vector.op("@@")(query),
-            _contains(Job.title, filters.q),
-            _contains(Company.name, filters.q),
+            contains(Job.title, filters.q),
+            contains(Company.name, filters.q),
         )
         rank = func.ts_rank(Job.search_vector, query)
         rows, total = await self._search(filters, [*conditions, matches], rank)
@@ -150,16 +150,16 @@ class JobRepository:
         if filters.company_id:
             conditions.append(Job.company_id == filters.company_id)
         if filters.title:
-            conditions.append(_contains(Job.title, filters.title))
+            conditions.append(contains(Job.title, filters.title))
         if filters.company:
-            conditions.append(_contains(Company.name, filters.company))
+            conditions.append(contains(Company.name, filters.company))
         if filters.industry:
             conditions.append(func.lower(Job.industry) == filters.industry.lower())
         if filters.category:
             conditions.append(func.lower(Job.category) == filters.category.lower())
         if filters.location:
             conditions.append(
-                or_(_contains(Job.location, filters.location), _contains(Job.region, filters.location))
+                or_(contains(Job.location, filters.location), contains(Job.region, filters.location))
             )
         # The advertised range has to overlap the wanted one. An open-ended
         # range counts with the end that it has.
@@ -226,7 +226,7 @@ class JobRepository:
         if status:
             conditions.append(Job.status == status)
         if q:
-            conditions.append(_contains(Job.title, q))
+            conditions.append(contains(Job.title, q))
         total = await self.session.scalar(
             select(func.count(Job.id)).join(Job.company).where(*conditions)
         )

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileApi } from '../api';
 import { translate } from '../i18n';
 import { SeekerProfile } from '../types';
+import { jobsKeys } from './useJobs';
 
 export const profileKeys = {
   all: ['profile'] as const,
@@ -23,12 +24,15 @@ export function useResumes() {
   return useQuery({ queryKey: profileKeys.resumes, queryFn: profileApi.resumes });
 }
 
-/** Any change to the profile also changes how complete it is. */
+/** Any change to the profile also changes how complete it is, and which jobs fit. */
 function useProfileMutation<T, R>(mutationFn: (input: T) => Promise<R>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: profileKeys.all }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: jobsKeys.recommended });
+      return queryClient.invalidateQueries({ queryKey: profileKeys.all });
+    },
   });
 }
 
