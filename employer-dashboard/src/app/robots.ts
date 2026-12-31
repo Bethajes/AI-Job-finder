@@ -6,7 +6,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/job$", "/job?", "/job/", "/company/", "/_next/"],
+      allow: ["/job$", "/job?", "/job/", "/company/", "/help$", "/delete-account$", "/_next/"],
       disallow: "/",
     },
     sitemap: `${await siteOrigin()}/sitemap.xml`,

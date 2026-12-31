@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const jobs = [first, ...(await Promise.all(others))].flatMap(({ items }) => items);
   const companies = new Set(jobs.map(({ company }) => company.slug));
   return [
-    { url: `${origin}/job` },
+    ...["/job", "/help", "/delete-account"].map((path) => ({ url: origin + path })),
     ...jobs.map((job) => ({
       url: origin + publicJobPath(job.id),
       lastModified: job.posted_date ?? undefined,

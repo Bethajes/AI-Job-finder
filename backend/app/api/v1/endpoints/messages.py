@@ -27,12 +27,13 @@ async def list_messages(
     session: AsyncSession = Depends(get_db),
 ) -> MessageList:
     """Newest first. Only for the applicant and the people of the company."""
-    messages, total, is_applicant, can_write = await MessageService(session).list_messages(
-        user=current_user, application_id=application_id, page=page, limit=limit
-    )
+    messages, total, is_applicant, can_write, is_blocked = await MessageService(
+        session
+    ).list_messages(user=current_user, application_id=application_id, page=page, limit=limit)
     return MessageList(
         items=[MessageView.for_viewer(message, is_applicant=is_applicant) for message in messages],
         can_write=can_write,
+        is_blocked=is_blocked,
         **compute_pagination(total=total, page=page, limit=limit),
     )
 
@@ -64,6 +65,30 @@ async def mark_messages_read(
 ) -> None:
     """Everything that the other side wrote has been seen."""
     await MessageService(session).mark_read(user=current_user, application_id=application_id)
+
+
+@router.put("/block", status_code=204)
+async def block_messages(
+    application_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    """No more messages between this applicant and this company, in any application."""
+    await MessageService(session).set_block(
+        user=current_user, application_id=application_id, blocked=True
+    )
+
+
+@router.delete("/block", status_code=204)
+async def unblock_messages(
+    application_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    """Take back the block of your own side."""
+    await MessageService(session).set_block(
+        user=current_user, application_id=application_id, blocked=False
+    )
 
 
 @router.post(

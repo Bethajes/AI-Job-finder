@@ -38,7 +38,7 @@ not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
 | Roles and ownership for every new endpoint | Yes: `test_access.py` finds new endpoints by itself |
 | Both languages are complete | Yes: a missing text fails the build. A native speaker has not read the Amharic. |
 | Known problems in packages | See [Security.md](Security.md#dependencies) |
-| People can take their data with them, and delete their account | Yes, in the apps |
+| People can take their data with them, and delete their account | Yes, in the apps. Deleting also works on the web |
 | Speed with much data | See below |
 
 **Speed**, measured on 31 December 2026 inside the API, without a network, on the development machine with

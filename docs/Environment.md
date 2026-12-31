@@ -39,6 +39,7 @@ In production the API logs a warning at start for the first three when they are 
 | Variable | Meaning |
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | The API, with `/api/v1`. Built into the pages, so build again after a change. |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Optional, employer dashboard. Shown on `/help` and `/delete-account`. Built in as well. |
 
 ## Mobile app (`mobile-app/.env`, or EAS)
 

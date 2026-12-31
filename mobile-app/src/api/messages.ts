@@ -21,6 +21,11 @@ export const messagesApi = {
     await apiClient.post(`${path(applicationId)}/read`);
   },
 
+  async setBlocked(applicationId: string, blocked: boolean): Promise<void> {
+    const url = `${path(applicationId)}/block`;
+    await (blocked ? apiClient.put(url) : apiClient.delete(url));
+  },
+
   async report(
     applicationId: string,
     messageId: string,

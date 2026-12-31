@@ -247,6 +247,13 @@ export const am = {
   'No messages yet': 'እስካሁን መልእክት የለም',
   'Only you and the people who hire for this job can read what you write here.':
     'እዚህ የሚጽፉትን ማንበብ የሚችሉት እርስዎና ለዚህ ሥራ የሚቀጥሩት ሰዎች ብቻ ናቸው።',
+  'Block messages': 'መልእክቶችን አግድ',
+  'Block {company}?': '{company}ን ያግዱ?',
+  'You and this company cannot write to each other any more. It is not told that you blocked it. You still hear about your applications.':
+    'እርስዎና ይህ ድርጅት ከእንግዲህ መጻጻፍ አትችሉም። እንዳገዱት አይነገረውም። ስለ ማመልከቻዎችዎ ግን መስማትዎ ይቀጥላል።',
+  Block: 'አግድ',
+  'You blocked this company.': 'ይህን ድርጅት አግደዋል።',
+  Unblock: 'እገዳውን አንሳ',
   'This conversation is closed.': 'ይህ ውይይት ተዘግቷል።',
   'Your message': 'መልእክትዎ',
   Send: 'ላክ',
@@ -430,6 +437,8 @@ export const am = {
   'Sign out everywhere?': 'ከሁሉም መሣሪያዎች ይውጡ?',
   'You will have to sign in again on every phone and computer.':
     'በእያንዳንዱ ስልክና ኮምፒውተር ላይ እንደገና መግባት ይኖርብዎታል።',
+  Help: 'እገዛ',
+  'Open the help page': 'የእገዛ ገጹን ክፈት',
   'Delete account': 'መለያ ሰርዝ',
   'Delete my account': 'መለያዬን ሰርዝ',
   'You will not be able to sign in any more. You cannot undo this.':

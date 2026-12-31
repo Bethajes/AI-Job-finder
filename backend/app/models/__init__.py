@@ -1,6 +1,6 @@
 from app.models.admin_log import AdminLog
 from app.models.application import Application, ApplicationStatusChange
-from app.models.application_message import ApplicationMessage, MessageReport
+from app.models.application_message import ApplicationMessage, MessageBlock, MessageReport
 from app.models.auth_session import AuthSession
 from app.models.company import Company
 from app.models.company_follow import CompanyFollow
@@ -34,6 +34,7 @@ __all__ = [
     "Application",
     "ApplicationMessage",
     "ApplicationStatusChange",
+    "MessageBlock",
     "MessageReport",
     "JobReport",
     "Notification",

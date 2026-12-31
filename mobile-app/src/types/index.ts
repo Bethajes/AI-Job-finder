@@ -252,6 +252,7 @@ export interface ChatMessage {
 export interface MessagesResponse {
   items: ChatMessage[];
   can_write: boolean;
+  is_blocked: boolean;
   page: number;
   has_next: boolean;
 }

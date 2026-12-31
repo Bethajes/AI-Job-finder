@@ -23,10 +23,15 @@ export function PublicPage({ children }: { children: React.ReactNode }) {
         <LanguageChoice />
       </header>
       <main className="space-y-6">{children}</main>
-      <footer className="border-t pt-4 text-sm text-muted-foreground">
-        {t('Are you hiring?')}{' '}
-        <Link href="/login" className="font-medium text-primary hover:underline">
-          {t('Go to the employer dashboard')}
+      <footer className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t pt-4 text-sm text-muted-foreground">
+        <p>
+          {t('Are you hiring?')}{' '}
+          <Link href="/login" className="font-medium text-primary hover:underline">
+            {t('Go to the employer dashboard')}
+          </Link>
+        </p>
+        <Link href="/help" className="font-medium text-primary hover:underline">
+          {t('Help')}
         </Link>
       </footer>
     </div>

@@ -17,8 +17,8 @@ const message: ChatMessage = {
   is_reported: false,
 };
 
-function show(items: ChatMessage[], can_write = true) {
-  vi.spyOn(api, 'get').mockResolvedValue({ data: { items, can_write, page: 1, has_next: false } });
+function show(items: ChatMessage[], can_write = true, is_blocked = false) {
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { items, can_write, is_blocked, page: 1, has_next: false } });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MessagesCard applicationId="a1" company="Abay" />
@@ -73,4 +73,22 @@ it('can only be read when it is closed', async () => {
   expect(await screen.findByText('This conversation is closed.')).toBeInTheDocument();
   expect(screen.getByText('Removed by JobFinder')).toBeInTheDocument();
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+it('blocks after a question, and allows messages again', async () => {
+  const request = vi.spyOn(api, 'request').mockResolvedValue({ data: {} });
+  const user = userEvent.setup();
+  show([message]);
+  await user.click(await screen.findByRole('button', { name: 'Block messages' }));
+  expect(request).not.toHaveBeenCalled();
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: { items: [message], can_write: false, is_blocked: true, page: 1, has_next: false },
+  });
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Block' }));
+  await user.click(await screen.findByRole('button', { name: 'Unblock' }));
+  expect(screen.queryByLabelText('Your message')).toBeNull();
+  expect(request.mock.calls.map(([{ method, url }]) => [method, url])).toEqual([
+    ['put', '/applications/a1/messages/block'],
+    ['delete', '/applications/a1/messages/block'],
+  ]);
 });

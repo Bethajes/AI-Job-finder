@@ -19,7 +19,7 @@ from app.services.audit_service import AuditService
 QUIET_TIME = timedelta(hours=1)
 
 
-def can_write(application: Application) -> bool:
+def is_open(application: Application) -> bool:
     """People who were hired still have a first day to arrange. After a refusal or
     a withdrawal the conversation is over, but both sides can read it."""
     return (
@@ -43,21 +43,30 @@ class MessageService:
 
     async def list_messages(
         self, *, user: User, application_id: uuid.UUID, page: int, limit: int
-    ) -> tuple[Sequence[ApplicationMessage], int, bool, bool]:
+    ) -> tuple[Sequence[ApplicationMessage], int, bool, bool, bool]:
         """The messages, how many there are, whether the reader is the applicant,
-        and whether the conversation is still open."""
+        whether they can write, and whether their side blocked the other."""
         application, is_applicant = await self._open(user, application_id)
         messages, total = await self.repository.list_page(
             application_id, offset=(page - 1) * limit, limit=limit
         )
-        return messages, total, is_applicant, can_write(application)
+        blocks = await self.repository.blocked_by(application)
+        can_write = is_open(application) and not blocks
+        return messages, total, is_applicant, can_write, is_applicant in blocks
+
+    async def set_block(self, *, user: User, application_id: uuid.UUID, blocked: bool) -> None:
+        """Nobody writes while one side blocks the other. The blocked side only sees
+        that the conversation is closed."""
+        application, is_applicant = await self._open(user, application_id)
+        await self.repository.set_block(application, by_applicant=is_applicant, blocked=blocked)
+        await self.session.commit()
 
     async def send(
         self, *, user: User, application_id: uuid.UUID, body: str
     ) -> tuple[ApplicationMessage, bool]:
         """Returns the message, and whether the other side should be told."""
         application, is_applicant = await self._open(user, application_id)
-        if not can_write(application):
+        if not is_open(application) or await self.repository.blocked_by(application):
             raise BadRequestException(detail="This conversation is closed")
         already_told = await self.repository.has_unread_since(
             application_id, from_applicant=is_applicant, since=datetime.now(UTC) - QUIET_TIME

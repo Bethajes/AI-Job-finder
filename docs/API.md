@@ -130,9 +130,11 @@ Who: – is anyone, "any" is every signed-in user.
 | PATCH | `/applications/status` | employer | Move up to 100 `application_ids` to `viewed`, `shortlisted` or `rejected`. Returns the ids that `changed` and those `skipped` because their status does not allow it |
 | PATCH | `/applications/{application_id}/notes` | employer | Private notes |
 | PATCH | `/applications/{application_id}/withdraw` | seeker | Withdraw |
-| GET | `/applications/{application_id}/messages` | its two sides | The conversation, newest first. `can_write` is false after a rejection or a withdrawal. Filters: `page`, `limit` |
+| GET | `/applications/{application_id}/messages` | its two sides | The conversation, newest first. `can_write` is false after a rejection, a withdrawal or a block. `is_blocked` tells whether your side blocked the other. Filters: `page`, `limit` |
 | POST | `/applications/{application_id}/messages` | its two sides | Send `body`, up to 2,000 characters |
 | POST | `/applications/{application_id}/messages/read` | its two sides | The messages of the other side were seen |
+| PUT | `/applications/{application_id}/messages/block` | its two sides | No more messages between this person and this company, in any application |
+| DELETE | `/applications/{application_id}/messages/block` | its two sides | Take back the block of your own side |
 | POST | `/applications/{application_id}/messages/{message_id}/report` | its two sides | Report a message of the other side, once |
 
 `unread_messages` in the lists and details counts what your side has not seen yet.

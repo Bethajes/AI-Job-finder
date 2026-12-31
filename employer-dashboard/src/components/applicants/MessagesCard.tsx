@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { ReportMessageDialog } from '@/components/applicants/ReportMessageDialog';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
-import { useMarkMessagesRead, useMessages, useSendMessage } from '@/hooks/useMessages';
+import { useBlockMessages, useMarkMessagesRead, useMessages, useSendMessage } from '@/hooks/useMessages';
 import { t } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
 import { formatDateTime } from '@/lib/dates';
@@ -69,8 +70,13 @@ export function MessagesCard({ applicationId, company }: { applicationId: string
             ) : (
               <p className="text-sm text-muted-foreground">{t('No messages yet.')}</p>
             )}
-            {query.data.pages[0].can_write ? (
-              <Composer applicationId={applicationId} />
+            {query.data.pages[0].is_blocked ? (
+              <Unblock applicationId={applicationId} />
+            ) : query.data.pages[0].can_write ? (
+              <>
+                <Composer applicationId={applicationId} />
+                <Block applicationId={applicationId} />
+              </>
             ) : (
               <p className="text-sm text-muted-foreground">{t('This conversation is closed.')}</p>
             )}
@@ -85,6 +91,52 @@ export function MessagesCard({ applicationId, company }: { applicationId: string
         />
       )}
     </Card>
+  );
+}
+
+function Block({ applicationId }: { applicationId: string }) {
+  const [open, setOpen] = useState(false);
+  const block = useBlockMessages(applicationId);
+
+  return (
+    <>
+      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+        {t('Block messages')}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t('Block this person?')}
+        description={t('You and this person cannot write to each other any more, in any application. They are not told that you blocked them.')}
+        confirmLabel={t('Block')}
+        destructive
+        onConfirm={() =>
+          block.mutateAsync(true).catch((error) => {
+            toast.error(getApiErrorMessage(error));
+            throw error;
+          })
+        }
+      />
+    </>
+  );
+}
+
+function Unblock({ applicationId }: { applicationId: string }) {
+  const block = useBlockMessages(applicationId);
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+      {t('Your company blocked this person.')}
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={block.isPending}
+        onClick={() =>
+          block.mutate(false, { onError: (error) => toast.error(getApiErrorMessage(error)) })
+        }
+      >
+        {t('Unblock')}
+      </Button>
+    </div>
   );
 }
 

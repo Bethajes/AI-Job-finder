@@ -7,6 +7,8 @@ import {
 import { useEffect } from 'react';
 
 import { messagesApi } from '../api';
+import { showError } from '../components/common';
+import { extractErrorMessage } from '../utils/errors';
 import { applicationsKeys } from './useApplications';
 import { notificationsKeys } from './useNotifications';
 
@@ -31,6 +33,17 @@ export function useSendMessage(applicationId: string) {
   return useMutation({
     mutationFn: (body: string) => messagesApi.send(applicationId, body),
     onSettled: () => queryClient.invalidateQueries({ queryKey: messagesKey(applicationId) }),
+  });
+}
+
+/** Ends the messages with this company, or allows them again. */
+export function useBlockMessages(applicationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (blocked: boolean) => messagesApi.setBlocked(applicationId, blocked),
+    // For every application to this company.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['messages'] }),
+    onError: (error) => showError(extractErrorMessage(error)),
   });
 }
 

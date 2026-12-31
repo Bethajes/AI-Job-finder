@@ -69,12 +69,15 @@ send these headers, so set only the one that your host overwrites:
   administrators included, it answers 404.
 - An administrator sees a message only after the other side reported it, and never the messages
   around it. Removing it hides the text from both sides and is written to the audit log.
+- Either side can block the other. That ends the messages between this person and this company in every
+  application. The other side sees a closed conversation, not who closed it. Changes of the status still arrive.
 - Emails and notifications say who wrote and about which job, not what.
 - Messages are not encrypted end to end: whoever can read the database can read them.
 
 ## Personal data
 
-Job seekers and employers can download what is kept about them (`GET /users/me/data`) and delete their account, in the apps.
+Job seekers and employers can download what is kept about them (`GET /users/me/data`) and delete their account, in the apps. `/delete-account` in the employer dashboard deletes it without the
+app. It never stores the session that it opens.
 The file has no password, no data of other people except what they wrote to the person or did with their
 application, and no private notes of employers or administrators. A test fails when a new table refers to a
 user and nobody decided whether it belongs in the file.

@@ -5,7 +5,7 @@ from sqlalchemy import Select, case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.application import Application, ApplicationStatusChange
-from app.models.application_message import ApplicationMessage, MessageReport
+from app.models.application_message import ApplicationMessage, MessageBlock, MessageReport
 from app.models.auth_session import AuthSession
 from app.models.company import Company
 from app.models.company_follow import CompanyFollow
@@ -135,6 +135,9 @@ class PersonalDataRepository:
             )
             .join(Company, Company.id == CompanyFollow.company_id)
             .where(CompanyFollow.user_id == user_id),
+            "blocked_companies": select(Company.name.label("company"), MessageBlock.created_at)
+            .join(Company, Company.id == MessageBlock.company_id)
+            .where(MessageBlock.applicant_id == user_id, MessageBlock.by_applicant.is_(True)),
             "own_companies": select(
                 Company.name,
                 Company.description,

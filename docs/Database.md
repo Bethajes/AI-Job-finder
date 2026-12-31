@@ -29,6 +29,7 @@ users ─┬─ 1:1 job_seeker_profiles
 | `application_status_changes` | The history that the applicant sees | |
 | `application_messages` | What the two sides write to each other | `read_at` is for the whole other side. Removed messages keep their text for administrators. Goes with the application. |
 | `message_reports` | Reported messages | One for each message |
+| `message_blocks` | One side that wants no more messages from the other | For a person and a company, so for all applications between them. Each side has its own. |
 | `saved_jobs`, `job_reports` | | One for each person and job |
 | `saved_searches` | The filters of a search | Compared with each job when it is first published |
 | `company_follows` | Who wants to hear about the new jobs of a company | One row per person and company |

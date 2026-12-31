@@ -49,11 +49,14 @@ V3 prepares the launch and the first users:
 | Feature | Status |
 | --- | --- |
 | Downloading everything that is kept about oneself | Done |
+| Blocking in the messages, a help page, and deleting an account on the web | Done |
 
 ## Before a launch
 
 1. Create the accounts in [DEPLOYMENT.md](../DEPLOYMENT.md) and deploy a staging copy.
-2. Go through [QA-CHECKLIST.md](QA-CHECKLIST.md).
+2. Get terms and a privacy policy from somebody who knows Ethiopian law, and add accepting them to the
+   registration. The app stores ask for both.
+3. Go through [QA-CHECKLIST.md](QA-CHECKLIST.md).
 
 ## Good next steps
 

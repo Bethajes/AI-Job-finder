@@ -255,3 +255,41 @@ async def test_reports_show_administrators_one_message(chat: Chat):
     listed = await chat.client.get(url, params={"status": "open"}, headers=admin.headers)
     assert listed.json()["total"] == 0
     assert (await chat.client.patch(f"{url}/{uuid.uuid4()}", json={"status": "dismissed"}, headers=admin.headers)).status_code == 404
+
+
+async def test_each_side_can_block_and_only_take_back_its_own(chat: Chat, client: AsyncClient):
+    async def block(account: Account, method: str = "PUT") -> None:
+        response = await client.request(method, f"{chat.url}/block", headers=account.headers)
+        assert response.status_code == 204, response.text
+
+    await block(chat.seeker)
+    await block(chat.seeker)  # twice does no harm
+    for account in (chat.employer, chat.seeker):
+        assert (await chat.send(account)).status_code == 400
+    assert (await chat.read(chat.seeker))["is_blocked"] is True
+    theirs = await chat.read(chat.employer)
+    assert (theirs["can_write"], theirs["is_blocked"]) == (False, False)
+
+    # It holds for the person's other applications to the company, and for nobody else.
+    job = await create_job(client, chat.employer, chat.company_id)
+    other = (await apply(client, chat.seeker, job["id"])).json()["id"]
+    stranger = (await apply(client, await register(client), job["id"])).json()["id"]
+    for id_, status in ((other, 400), (stranger, 201)):
+        response = await client.post(
+            f"{API}/applications/{id_}/messages",
+            json={"body": "Hello"},
+            headers=chat.employer.headers,
+        )
+        assert response.status_code == status, response.text
+
+    await block(chat.employer, "DELETE")
+    assert (await chat.send(chat.employer)).status_code == 400
+    await block(chat.employer)
+    await block(chat.seeker, "DELETE")
+    assert (await chat.send(chat.seeker)).status_code == 400
+    await block(chat.employer, "DELETE")
+    assert (await chat.send(chat.seeker)).status_code == 201
+
+    outsider = await register(client)
+    response = await client.put(f"{chat.url}/block", headers=outsider.headers)
+    assert response.status_code == 404

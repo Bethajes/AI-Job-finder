@@ -21,7 +21,7 @@ export function useMessages(applicationId: string) {
     queryKey: messagesKey(applicationId),
     queryFn: async ({ pageParam }) =>
       (
-        await api.get<Page<ChatMessage> & { can_write: boolean }>(path(applicationId), {
+        await api.get<Page<ChatMessage> & { can_write: boolean; is_blocked: boolean }>(path(applicationId), {
           params: { page: pageParam },
         })
       ).data,
@@ -37,6 +37,17 @@ export function useSendMessage(applicationId: string) {
   return useMutation({
     mutationFn: (body: string) => api.post(path(applicationId), { body }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: messagesKey(applicationId) }),
+  });
+}
+
+/** Ends the messages between this person and the company, or allows them again. */
+export function useBlockMessages(applicationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (blocked: boolean) =>
+      api.request({ method: blocked ? "put" : "delete", url: `${path(applicationId)}/block` }),
+    // For every application of this person.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["messages"] }),
   });
 }
 

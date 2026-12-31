@@ -2,13 +2,24 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, ErrorCard, FormError, Input, Loading, Screen, StateCard } from '../../components/common';
+import {
+  Button,
+  ErrorCard,
+  FormError,
+  IconButton,
+  Input,
+  Loading,
+  Screen,
+  StateCard,
+  confirm,
+} from '../../components/common';
 import { ReportSheet } from '../../components/ReportSheet';
 import { MESSAGE_REPORT_REASONS } from '../../constants/labels';
 import { listStyles } from '../../constants/styles';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { useApplication } from '../../hooks/useApplications';
 import {
+  useBlockMessages,
   useMarkMessagesRead,
   useMessages,
   useReportMessage,
@@ -26,6 +37,7 @@ export function MessagesScreen({ route }: Props) {
   const { applicationId, draft } = route.params;
   const { data: application } = useApplication(applicationId);
   const query = useMessages(applicationId);
+  const block = useBlockMessages(applicationId);
   const report = useReportMessage(applicationId);
   const [reported, setReported] = useState<string | null>(null);
 
@@ -37,6 +49,19 @@ export function MessagesScreen({ route }: Props) {
   ];
   const company = application?.job.company_name ?? t('Employer');
   const canWrite = query.data?.pages[0].can_write;
+  const isBlocked = query.data?.pages[0].is_blocked;
+
+  const askToBlock = async () => {
+    const confirmed = await confirm({
+      title: t('Block {company}?', { company }),
+      message: t(
+        'You and this company cannot write to each other any more. It is not told that you blocked it. You still hear about your applications.',
+      ),
+      confirmLabel: t('Block'),
+      destructive: true,
+    });
+    if (confirmed) block.mutate(true);
+  };
   useMarkMessagesRead(
     applicationId,
     messages.some((item) => !item.from_applicant && !item.read_at),
@@ -46,8 +71,27 @@ export function MessagesScreen({ route }: Props) {
     <Screen
       title={application?.job.company_name ?? t('Messages')}
       scroll={false}
-      footer={
+      action={
         canWrite ? (
+          <IconButton
+            icon="ban-outline"
+            label={t('Block messages')}
+            onPress={() => void askToBlock()}
+          />
+        ) : undefined
+      }
+      footer={
+        isBlocked ? (
+          <View style={styles.composer}>
+            <Text style={styles.closed}>{t('You blocked this company.')}</Text>
+            <Button
+              title={t('Unblock')}
+              variant="outline"
+              loading={block.isPending}
+              onPress={() => block.mutate(false)}
+            />
+          </View>
+        ) : canWrite ? (
           <Composer applicationId={applicationId} draft={draft} />
         ) : canWrite === false ? (
           <Text style={styles.closed}>{t('This conversation is closed.')}</Text>
