@@ -23,6 +23,7 @@ from app.core.client_ip import get_client_ip
 from app.core.database import get_db
 from app.core.enums import TERMINAL_STATUSES, ApplicationSource, ApplicationStatus
 from app.core.pagination import compute_pagination
+from app.core.rate_limit import rate_limit
 from app.dependencies.company import require_employer
 from app.models.user import User
 from app.schemas.application import (
@@ -60,7 +61,7 @@ def _get_application_service(session: AsyncSession) -> ApplicationService:
 # ── Submission ──────────────────────────────────────────────────────
 
 
-@router.post("", status_code=201, response_model=ApplicationSubmitted)
+@router.post("", status_code=201, response_model=ApplicationSubmitted, dependencies=[rate_limit("upload")])
 async def apply_to_job(
     background_tasks: BackgroundTasks,
     request: Request,

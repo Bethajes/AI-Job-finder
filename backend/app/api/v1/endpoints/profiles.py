@@ -9,6 +9,7 @@ from app.api.v1.dependencies import get_current_user
 from app.api.v1.responses import download
 from app.core.database import get_db
 from app.core.exceptions import ForbiddenException
+from app.core.rate_limit import rate_limit
 from app.models.user import User, UserRole
 from app.schemas.profile import (
     ImageUploadResponse,
@@ -62,7 +63,7 @@ async def get_my_completeness(
     return ProfileCompletenessResponse(completeness=score, missing_fields=missing)
 
 
-@router.post("/job-seeker/photo", response_model=ImageUploadResponse, status_code=201)
+@router.post("/job-seeker/photo", response_model=ImageUploadResponse, status_code=201, dependencies=[rate_limit("upload")])
 async def upload_photo(
     file: UploadFile = File(...),
     user: User = Depends(require_job_seeker),
@@ -89,7 +90,7 @@ async def list_resumes(
     return await resumes.list(user)
 
 
-@router.post("/resumes", response_model=ResumeResponse, status_code=201)
+@router.post("/resumes", response_model=ResumeResponse, status_code=201, dependencies=[rate_limit("upload")])
 async def upload_resume(
     file: UploadFile = File(...),
     user: User = Depends(require_job_seeker),

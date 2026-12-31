@@ -56,8 +56,11 @@ class Settings(BaseSettings):
     # Rate Limiting
     RATE_LIMIT_REQUESTS: int = 100
     RATE_LIMIT_PERIOD: int = 60
-    # Stricter limit for login, registration and password endpoints.
-    AUTH_RATE_LIMIT_REQUESTS: int = 20
+    # Stricter limit for login, registration and password endpoints. Mobile
+    # networks put many people behind one address, so it cannot be very low;
+    # LOGIN_RATE_LIMIT_REQUESTS protects each account.
+    AUTH_RATE_LIMIT_REQUESTS: int = 60
+    LOGIN_RATE_LIMIT_REQUESTS: int = 10
     # How many reverse proxies sit in front of the API and append to
     # X-Forwarded-For (1 on Railway, Render or behind a single Caddy/Nginx).
     TRUSTED_PROXY_COUNT: int = 0

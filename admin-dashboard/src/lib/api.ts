@@ -20,7 +20,6 @@ export function resolveFileUrl(url: string): string {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: { "Content-Type": "application/json" },
   // Repeats a parameter for each value: status=a&status=b
   paramsSerializer: { indexes: null },
 });
@@ -48,6 +47,7 @@ export function clearTokens() {
 
 let refreshPromise: Promise<string | null> | null = null;
 
+/** A new access token, or null when the session is over. Throws without a connection. */
 async function refreshAccessToken(): Promise<string | null> {
   const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
   if (!refreshToken) return null;
@@ -58,8 +58,9 @@ async function refreshAccessToken(): Promise<string | null> {
     const tokens = res.data as { access_token: string; refresh_token: string };
     storeTokens(tokens);
     return tokens.access_token;
-  } catch {
-    return null;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) return null;
+    throw error;
   }
 }
 
@@ -82,9 +83,10 @@ api.interceptors.response.use(
       )
     ) {
       original._retry = true;
-      refreshPromise = refreshPromise ?? refreshAccessToken();
+      refreshPromise ??= refreshAccessToken().finally(() => {
+        refreshPromise = null;
+      });
       const token = await refreshPromise;
-      refreshPromise = null;
       if (token) {
         original.headers.Authorization = `Bearer ${token}`;
         return api(original);
