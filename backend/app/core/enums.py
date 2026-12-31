@@ -66,6 +66,8 @@ class AdminActionType(str, enum.Enum):
     USER_VERIFY = "user_verify"
     COMPANY_VERIFY = "company_verify"
     COMPANY_DELETE = "company_delete"
+    COMPANY_REACTIVATE = "company_reactivate"
+    REPORT_REVIEW = "report_review"
     JOB_MODERATE = "job_moderate"
     JOB_DELETE = "job_delete"
 
@@ -77,3 +79,4 @@ class AdminResourceType(str, enum.Enum):
     COMPANY = "company"
     JOB = "job"
     APPLICATION = "application"
+    REPORT = "report"

@@ -27,7 +27,7 @@ from app.schemas.admin import (
     CompanyVerificationRequest,
 )
 from app.services.admin_service import AdminService
-from app.services.notification_service import send_company_verification_email
+from app.services.notification_service import announce_company_verification
 
 router = APIRouter(
     prefix="/admin/companies",
@@ -125,17 +125,21 @@ async def verify_company(
         user_agent=ctx["user_agent"],
     )
 
-    owner = company.owner
-    if owner is not None:
-        background_tasks.add_task(
-            send_company_verification_email,
-            owner_email=owner.email,
-            owner_first_name=owner.first_name,
-            company_name=company.name,
-            status=body.status,
-            admin_notes=body.admin_notes,
-        )
+    background_tasks.add_task(announce_company_verification, company.id, body.admin_notes)
+    return AdminCompanyDetail.model_validate(company)
 
+
+@router.post("/{company_id}/reactivate", response_model=AdminCompanyDetail)
+async def reactivate_company(
+    company_id: uuid.UUID,
+    request: Request,
+    admin: User = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+) -> AdminCompanyDetail:
+    """End a suspension. The company's open jobs become visible again."""
+    company = await _get_service(session).reactivate_company(
+        admin=admin, company_id=company_id, **_request_context(request)
+    )
     return AdminCompanyDetail.model_validate(company)
 
 

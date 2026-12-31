@@ -4,7 +4,9 @@ from app.models.auth_session import AuthSession
 from app.models.company import Company
 from app.models.device_token import DeviceToken, DeviceType, _hash_token
 from app.models.job import EmploymentType, ExperienceLevel, Job, JobStatus
+from app.models.job_report import JobReport
 from app.models.job_seeker import JobSeekerProfile
+from app.models.notification import Notification
 from app.models.resume import Resume
 from app.models.saved_job import SavedJob
 from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User, UserRole
@@ -22,6 +24,8 @@ __all__ = [
     "ExperienceLevel",
     "Application",
     "ApplicationStatusChange",
+    "JobReport",
+    "Notification",
     "Resume",
     "SavedJob",
     "DeviceToken",

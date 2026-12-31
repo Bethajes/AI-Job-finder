@@ -12,7 +12,9 @@ from sqlalchemy.orm import selectinload
 from app.models.application import Application
 from app.models.company import Company
 from app.models.job import Job
+from app.models.job_report import JobReport, ReportStatus
 from app.models.user import User
+from app.repositories.company_repository import escape_like
 
 
 def _utcnow() -> datetime:
@@ -189,7 +191,7 @@ class AdminRepository:
         if hidden_only:
             conditions.append(Job.is_hidden.is_(True))
         if search:
-            conditions.append(Job.title.ilike(f"%{search}%"))
+            conditions.append(Job.title.ilike(f"%{escape_like(search)}%"))
         if created_after is not None:
             conditions.append(Job.created_at >= created_after)
         if created_before is not None:
@@ -275,6 +277,9 @@ class AdminRepository:
             ).scalar_one(),
             "companies_by_verification": self._count_grouped(
                 companies_by_verification_rows
+            ),
+            "open_reports": await self.session.scalar(
+                select(func.count(JobReport.id)).where(JobReport.status == ReportStatus.open)
             ),
             "new_users_7d": await _count(User, User.created_at, window_7d),
             "new_users_30d": await _count(User, User.created_at, window_30d),

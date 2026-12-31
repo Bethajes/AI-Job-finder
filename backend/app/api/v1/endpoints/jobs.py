@@ -4,12 +4,14 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.dependencies import get_optional_current_user
+from app.api.v1.dependencies import get_current_user, get_optional_current_user
 from app.core.database import get_db
 from app.core.pagination import compute_pagination
+from app.core.rate_limit import rate_limit
 from app.dependencies.company import require_employer
 from app.models.job import JobStatus
 from app.models.user import User
+from app.schemas.auth import MessageResponse
 from app.schemas.job import (
     JobActionResponse,
     JobCreate,
@@ -24,8 +26,10 @@ from app.schemas.job import (
     OwnJobFilters,
     OwnJobListResponse,
 )
+from app.schemas.report import JobReportCreate
 from app.services.job_service import JobService
-from app.services.notification_service import send_new_job_alerts_push
+from app.services.notification_service import announce_new_job
+from app.services.report_service import ReportService
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -160,6 +164,25 @@ async def get_job_details(
     return detail
 
 
+@router.post(
+    "/{job_id}/report",
+    response_model=MessageResponse,
+    status_code=201,
+    dependencies=[rate_limit("report")],
+)
+async def report_job(
+    job_id: uuid.UUID,
+    body: JobReportCreate,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> MessageResponse:
+    """Tell the administrators about a problem. One report per person and job."""
+    await ReportService(session).report_job(
+        user=current_user, job_id=job_id, reason=body.reason, details=body.details
+    )
+    return MessageResponse(message="Thank you. Our team will look at this job")
+
+
 @router.put("/{job_id}", response_model=JobResponse)
 async def update_job(
     job_id: uuid.UUID,
@@ -207,5 +230,5 @@ async def publish_job(
     service = _get_job_service(session)
     job, first_time = await service.publish_job(user=current_user, job_id=job_id)
     if first_time:
-        background_tasks.add_task(send_new_job_alerts_push, job_id=job.id)
+        background_tasks.add_task(announce_new_job, job.id)
     return JobResponse.model_validate(job)

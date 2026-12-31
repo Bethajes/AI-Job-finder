@@ -35,6 +35,7 @@ from app.schemas.application import (
     ApplicationSeekerDetail,
     ApplicationSeekerView,
     ApplicationStatusUpdate,
+    ApplicationSubmitted,
     ApplicationWithdraw,
     CompanyApplicationsListResponse,
     MyApplicationsListResponse,
@@ -42,12 +43,9 @@ from app.schemas.application import (
 )
 from app.services.application_service import ApplicationService
 from app.services.notification_service import (
-    send_application_confirmation,
-    send_application_confirmation_push,
-    send_employer_new_application_notification,
-    send_status_update_notification,
-    send_status_update_push,
-    send_withdrawal_confirmation,
+    announce_application,
+    announce_application_status,
+    announce_withdrawal,
 )
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -62,7 +60,7 @@ def _get_application_service(session: AsyncSession) -> ApplicationService:
 # ── Submission ──────────────────────────────────────────────────────
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, response_model=ApplicationSubmitted)
 async def apply_to_job(
     background_tasks: BackgroundTasks,
     request: Request,
@@ -73,7 +71,7 @@ async def apply_to_job(
     resume_id: uuid.UUID | None = Form(None),
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> Any:
+) -> ApplicationSubmitted:
     """Submit a job application (multipart/form-data).
 
     Send a new CV as `resume` (PDF or Word, 5 MB), or the `resume_id` of a saved
@@ -98,37 +96,9 @@ async def apply_to_job(
         ip_address=get_client_ip(request),
     )
 
-    job = application.job
-    company = job.company
-    applicant = application.applicant
-    if company is not None and company.owner is not None:
-        background_tasks.add_task(
-            send_application_confirmation,
-            applicant_email=applicant.email,
-            applicant_first_name=applicant.first_name,
-            job_title=job.title,
-            company_name=company.name,
-        )
-        background_tasks.add_task(
-            send_employer_new_application_notification,
-            employer_email=company.owner.email,
-            employer_first_name=company.owner.first_name,
-            applicant_full_name=f"{applicant.first_name} {applicant.last_name}".strip(),
-            job_title=job.title,
-        )
-        # Week 7: push notification to applicant
-        background_tasks.add_task(
-            send_application_confirmation_push,
-            applicant_id=applicant.id,
-            application_id=application.id,
-            job_id=job.id,
-            job_title=job.title,
-            company_name=company.name,
-        )
-
-    data = ApplicationSeekerView.model_validate(application).model_dump(mode="json")
-    data["message"] = "Application submitted successfully"
-    return data
+    background_tasks.add_task(announce_application, application.id)
+    view = ApplicationSeekerView.model_validate(application)
+    return ApplicationSubmitted(**view.model_dump(), message="Application submitted successfully")
 
 
 # ── Listings (keep above /{application_id} routes) ──────────────────
@@ -308,29 +278,9 @@ async def update_application_status(
         data=body.model_dump(exclude_unset=True),
     )
 
-    job = application.job
-    applicant = application.applicant
     background_tasks.add_task(
-        send_status_update_notification,
-        applicant_email=applicant.email,
-        applicant_first_name=applicant.first_name,
-        job_title=job.title,
-        company_name=(
-            job.company.name if job.company is not None else "the employer"
-        ),
-        new_status=ApplicationStatus(application.status),
+        announce_application_status, application.id, ApplicationStatus(application.status)
     )
-    # Week 7: push notification to applicant on status change
-    background_tasks.add_task(
-        send_status_update_push,
-        applicant_id=applicant.id,
-        application_id=application.id,
-        job_id=job.id,
-        job_title=job.title,
-        company_name=job.company.name if job.company is not None else "the employer",
-        new_status=ApplicationStatus(application.status).value,
-    )
-
     return ApplicationEmployerView.model_validate(application)
 
 
@@ -365,17 +315,7 @@ async def withdraw_application(
         user=current_user, application_id=application_id
     )
 
-    job = application.job
-    background_tasks.add_task(
-        send_withdrawal_confirmation,
-        applicant_email=current_user.email,
-        applicant_first_name=current_user.first_name,
-        job_title=job.title,
-        company_name=(
-            job.company.name if job.company is not None else "the employer"
-        ),
-    )
-
+    background_tasks.add_task(announce_withdrawal, application.id)
     return ApplicationActionResponse(
         id=application.id,
         status=application.status,

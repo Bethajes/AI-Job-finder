@@ -119,15 +119,19 @@ class JobService:
     async def get_job_detail(
         self, job_id: uuid.UUID, *, viewer: User | None = None, include_related: bool = False
     ) -> tuple[Job, Sequence[Job]]:
-        job = await self.repository.get_by_id(job_id)
-        if job is None or not await self._can_view(viewer, job):
-            raise NotFoundException(detail="Job not found")
+        job = await self.get_visible_job(job_id, viewer)
         if viewer is None or viewer.role == UserRole.job_seeker:
             await self.repository.increment_views(job.id)
             await self.session.commit()
             job = await self._reload(job.id)
         related = await self.repository.find_related(job) if include_related else []
         return job, related
+
+    async def get_visible_job(self, job_id: uuid.UUID, viewer: User | None) -> Job:
+        job = await self.repository.get_by_id(job_id)
+        if job is None or not await self._can_view(viewer, job):
+            raise NotFoundException(detail="Job not found")
+        return job
 
     async def search_jobs(
         self, filters: JobSearchFilters

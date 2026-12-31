@@ -4,6 +4,7 @@ from app.api.v1.endpoints import (
     admin_audit,
     admin_companies,
     admin_jobs,
+    admin_reports,
     admin_stats,
     admin_users,
     applications,
@@ -38,3 +39,4 @@ api_router.include_router(admin_companies.router)
 api_router.include_router(admin_jobs.router)
 api_router.include_router(admin_stats.router)
 api_router.include_router(admin_audit.router)
+api_router.include_router(admin_reports.router)
