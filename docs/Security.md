@@ -72,6 +72,13 @@ send these headers, so set only the one that your host overwrites:
 - Emails and notifications say who wrote and about which job, not what.
 - Messages are not encrypted end to end: whoever can read the database can read them.
 
+## Personal data
+
+Job seekers and employers can download what is kept about them (`GET /users/me/data`) and delete their account, in the apps.
+The file has no password, no data of other people except what they wrote to the person or did with their
+application, and no private notes of employers or administrators. A test fails when a new table refers to a
+user and nobody decided whether it belongs in the file.
+
 ## Logs
 
 Production logs are JSON, one line for each request, with an id that the answer repeats in

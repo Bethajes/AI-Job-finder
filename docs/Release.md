@@ -1,8 +1,9 @@
-# Release check: V1
+# Release check: V1 and V2
 
-Date: 31 December 2026. The criteria are those of the project brief.
+Date: 31 December 2026. The criteria of V1 are those of the project brief. V2 is the list of features in
+[Roadmap.md](Roadmap.md).
 
-**Result: the code is complete, and V1 can go to staging. It is not yet proven ready for the
+**Result: the code of V1 and V2 is complete, and can go to staging. It is not yet proven ready for the
 public**, because the outside services, the hosting and physical phones need accounts and devices that were
 not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
 
@@ -28,6 +29,32 @@ not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
 | Documentation is updated | Yes | |
 | No critical blocking bug is known | None known | |
 | Deployment instructions are verified | Own server: yes, including a restored backup. Render, Railway, Vercel, EAS: no. | CI |
+
+## V2
+
+| Checked | Result |
+| --- | --- |
+| Every feature in the roadmap works against the real API | Yes. Each has API tests, and the end-to-end test uses most of them. |
+| Roles and ownership for every new endpoint | Yes: `test_access.py` finds new endpoints by itself |
+| Both languages are complete | Yes: a missing text fails the build. A native speaker has not read the Amharic. |
+| Known problems in packages | See [Security.md](Security.md#dependencies) |
+| People can take their data with them, and delete their account | Yes, in the apps |
+| Speed with much data | See below |
+
+**Speed**, measured on 31 December 2026 inside the API, without a network, on the development machine with
+20,000 jobs, 20,000 job seekers, 100,000 applications and one employer with 5,000 applicants:
+
+| What | Time |
+| --- | --- |
+| Newest jobs, a job, a company | under 50 ms |
+| Search by words; with a typing mistake | 45 ms; 160 ms |
+| Recommended jobs | 80 ms |
+| Applicants of one employer; searched; in the order of matching skills | 55 ms; 210 ms; 300 ms |
+| The same 5,000 applicants as an Excel file | 0.9 s |
+| Every page of the administrators | under 160 ms |
+| 30 visitors at once, one process | 135 answers a second, 19 of 20 within 330 ms |
+
+A small hosted server is slower than this machine. Measure again on staging.
 
 ## Known limits
 

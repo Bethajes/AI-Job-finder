@@ -14,7 +14,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 ## What it does
 
 **Job seekers** (mobile app)
-- Register, confirm the email address, reset the password, delete the account
+- Register, confirm the email address, reset the password, download their data, delete the account
 - Build a profile with photo, skills, languages, education, experience and several CVs, and see
   what is still missing
 - Get a CV as a PDF made from the profile, for people who have no file

@@ -461,6 +461,14 @@ test('an administrator acts on a report', async ({ browser, request }) => {
   await expect(employer.getByRole('row', { name: new RegExp(JOB) })).toContainText('Taken down');
 });
 
+test('the job seeker downloads their data', async () => {
+  await openTab('Profile');
+  await tap('Settings');
+  const [file] = await Promise.all([seeker.waitForEvent('download'), tap('Download my data')]);
+  expect(file.suggestedFilename()).toBe('jobfinder-my-data.zip');
+  await tap('Go back');
+});
+
 test('the job seeker withdraws, signs out and signs in again', async () => {
   await openTab('Applications');
   await tap(`${JOB}, ${COMPANY}`);

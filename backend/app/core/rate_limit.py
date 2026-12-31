@@ -49,6 +49,8 @@ _LIMITS = {
     "login": "LOGIN_RATE_LIMIT_REQUESTS",
     # Invitations send email to addresses that the sender chooses.
     "invite": "LOGIN_RATE_LIMIT_REQUESTS",
+    # Reads much at once.
+    "personal_data": "LOGIN_RATE_LIMIT_REQUESTS",
     "message": "MESSAGE_RATE_LIMIT_REQUESTS",
 }
 

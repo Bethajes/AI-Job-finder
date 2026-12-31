@@ -2,12 +2,13 @@
 
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user, get_session_id
+from app.api.v1.responses import download
 from app.core.database import get_db
-from app.core.rate_limit import rate_limit
+from app.core.rate_limit import enforce_rate_limit, rate_limit
 from app.models.user import User
 from app.schemas.auth import MessageResponse
 from app.schemas.user import (
@@ -18,6 +19,7 @@ from app.schemas.user import (
 )
 from app.services.auth_service import AuthService
 from app.services.email_service import EmailService
+from app.services.personal_data_service import pack_personal_data
 from app.utils.email_templates import password_changed_html
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -39,6 +41,21 @@ async def update_my_account(
     """Update name, phone or language. Only the fields that are sent change."""
     return await AuthService(session).update_account(
         current_user, body.model_dump(exclude_unset=True)
+    )
+
+
+@router.get("/me/data")
+async def download_my_data(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    """Everything that is kept about the user, with their CVs, as a ZIP file."""
+    await enforce_rate_limit(request, "personal_data", caller=str(current_user.id))
+    return download(
+        await pack_personal_data(session, current_user),
+        file_name="jobfinder-my-data.zip",
+        content_type="application/zip",
     )
 
 

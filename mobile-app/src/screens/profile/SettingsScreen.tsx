@@ -27,6 +27,7 @@ import {
   useUpdateNotificationPreferences,
 } from '../../hooks/useNotifications';
 import { t, Text as Phrase } from '../../i18n';
+import { openMyData } from '../../services/openFile';
 import { useAuthStore } from '../../store';
 import { NotificationPreferences } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
@@ -45,6 +46,19 @@ const PREFERENCES: { name: keyof NotificationPreferences; label: Phrase; detail:
 export function SettingsScreen() {
   const endSession = useAuthStore((state) => state.endSession);
   const [sheet, setSheet] = useState<'password' | 'delete' | null>(null);
+
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const downloadMyData = async () => {
+    setIsDownloading(true);
+    try {
+      await openMyData();
+    } catch (failure) {
+      showError(extractErrorMessage(failure));
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   const signOutEverywhere = async () => {
     const confirmed = await confirm({
@@ -75,6 +89,17 @@ export function SettingsScreen() {
         title={t('Sign out everywhere')}
         variant="outline"
         onPress={() => void signOutEverywhere()}
+      />
+
+      <SectionTitle>{t('Your data')}</SectionTitle>
+      <Text style={styles.note}>
+        {t('Get a file with everything that JobFinder keeps about you, and your CVs.')}
+      </Text>
+      <Button
+        title={t('Download my data')}
+        variant="outline"
+        loading={isDownloading}
+        onPress={() => void downloadMyData()}
       />
       <Button title={t('Delete account')} variant="danger" onPress={() => setSheet('delete')} />
       <Text style={styles.version}>JobFinder {Constants.expoConfig?.version}</Text>
@@ -218,5 +243,6 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   warning: { marginBottom: spacing.md, fontSize: fontSize.md, lineHeight: 22, color: colors.text },
+  note: { fontSize: fontSize.sm, lineHeight: 20, color: colors.textMuted },
   version: { textAlign: 'center', fontSize: fontSize.sm, color: colors.textMuted },
 });

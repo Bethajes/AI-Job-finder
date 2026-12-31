@@ -42,6 +42,7 @@ Who: – is anyone, "any" is every signed-in user.
 | POST | `/auth/forgot-password` | – | Email a reset link. The answer is the same for unknown addresses. |
 | POST | `/auth/reset-password` | – | Set a new password and end every session |
 | GET | `/users/me` | any | Own account |
+| GET | `/users/me/data` | any | Everything that is kept about the user, with their CVs, as a ZIP file |
 | DELETE | `/users/me` | any | Delete the account for good. Needs the password. |
 | PATCH | `/users/me` | any | Change name, phone or `language` |
 | POST | `/users/me/change-password` | any | Ends the other sessions |

@@ -477,4 +477,9 @@ export const am = {
   Oct: 'ኦክቶ',
   Nov: 'ኖቬም',
   Dec: 'ዲሴም',
+  // My data
+  'Your data': 'የእርስዎ መረጃ',
+  'Download my data': 'መረጃዬን አውርድ',
+  'Get a file with everything that JobFinder keeps about you, and your CVs.':
+    'JobFinder ስለ እርስዎ የያዘውን መረጃ ሁሉ እና ሲቪዎችዎን የያዘ ፋይል ያግኙ።',
 } as const satisfies Record<string, string>;

@@ -547,4 +547,10 @@ export const am = {
   "These are the newest {count} jobs.": "እነዚህ አዲሶቹ {count} ሥራዎች ናቸው።",
   "See the public page": "ለሁሉም የሚታየውን ገጽ ይመልከቱ",
   Featured: "ጎላ ብሎ የሚታይ",
+  // My data
+  "Your data": "የእርስዎ መረጃ",
+  "Download my data": "መረጃዬን አውርድ",
+  "Could not download your data": "መረጃዎን ማውረድ አልተቻለም",
+  "Get a file with everything that JobFinder keeps about you. It does not hold the data of applicants.":
+    "JobFinder ስለ እርስዎ የያዘውን መረጃ ሁሉ የያዘ ፋይል ያግኙ። የአመልካቾችን መረጃ አልያዘም።",
 } as const satisfies Record<string, string>;
