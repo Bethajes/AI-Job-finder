@@ -51,6 +51,10 @@ every ten seconds while a conversation is on the screen. That is simple, and eno
 server, because Telegram, WhatsApp and search engines read it without running scripts. It holds the data that
 Google's job search asks for.
 
+**CVs from the profile** are PDFs that `utils/cv_pdf.py` draws from what the person wrote, and are then stored
+like an uploaded file. The headings are in Amharic when most of the profile is. The font is Noto Sans Ethiopic,
+which has both alphabets. A new one replaces the old one, except where an employer already received it.
+
 **Search** uses PostgreSQL: full-text search with weights for title, description, requirements and place, and
 trigrams for parts of words and company names. When nothing
 matches, it looks for similar words, which forgives typing mistakes and other spellings.

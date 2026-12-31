@@ -77,6 +77,12 @@ export const profileApi = {
     return data;
   },
 
+  /** Replaces the one that was made before. */
+  async makeResume(): Promise<Resume> {
+    const { data } = await apiClient.post<Resume>('/profiles/me/resumes/from-profile');
+    return data;
+  },
+
   async setDefaultResume(id: string): Promise<void> {
     await apiClient.post(`/profiles/me/resumes/${id}/default`);
   },

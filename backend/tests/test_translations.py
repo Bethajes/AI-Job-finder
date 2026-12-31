@@ -17,7 +17,11 @@ from app.utils.translations import AMHARIC, interview_time
 from tests.factories import API, apply, create_company, create_job, register
 
 APP = Path(__file__).parent.parent / "app"
-SOURCES = [APP / "utils" / "email_templates.py", APP / "services" / "notification_service.py"]
+SOURCES = [
+    APP / "utils" / "email_templates.py",
+    APP / "utils" / "cv_pdf.py",
+    APP / "services" / "notification_service.py",
+]
 
 
 def _texts_in(path: Path) -> set[str]:

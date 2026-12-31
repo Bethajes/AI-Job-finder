@@ -93,6 +93,15 @@ async def upload_resume(
     return await resumes.upload(user, file)
 
 
+@router.post("/resumes/from-profile", response_model=ResumeResponse, status_code=201, dependencies=[rate_limit("upload")])
+async def make_resume_from_profile(
+    user: User = Depends(require_job_seeker),
+    resumes: ResumeService = Depends(get_resumes),
+):
+    """A PDF with what the profile says. It replaces the one that was made before."""
+    return await resumes.make_from_profile(user)
+
+
 @router.get("/resumes/{resume_id}/file")
 async def download_resume(
     resume_id: uuid.UUID,

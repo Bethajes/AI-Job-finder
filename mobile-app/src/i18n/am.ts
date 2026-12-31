@@ -367,9 +367,15 @@ export const am = {
   // CVs
   'Add a CV': 'ሲቪ አክል',
   'No CV yet': 'እስካሁን ሲቪ የለም',
-  'Add a PDF or Word file of up to 5 MB. You can then apply with one tap.':
-    'እስከ 5 MB የሆነ PDF ወይም Word ፋይል ያክሉ። ከዚያ በአንድ ንክኪ ማመልከት ይችላሉ።',
+  'Add a PDF or Word file of up to 5 MB, or make a CV from your profile. You can then apply with one tap.':
+    'እስከ 5 MB የሆነ PDF ወይም Word ፋይል ያክሉ፣ ወይም ከመገለጫዎ ሲቪ ያዘጋጁ። ከዚያ በአንድ ንክኪ ማመልከት ይችላሉ።',
   'Your CV was added.': 'ሲቪዎ ታክሏል።',
+  'Make a CV from my profile': 'ከመገለጫዬ ሲቪ አዘጋጅ',
+  'Update the CV from my profile': 'ሲቪውን ከመገለጫዬ አድስ',
+  'Your CV is ready. Open it to check it.': 'ሲቪዎ ዝግጁ ነው። ከፍተው ይመልከቱት።',
+  'Made from your profile': 'ከመገለጫዎ የተዘጋጀ',
+  'No file? The app can make a CV from your profile.':
+    'ፋይል የለዎትም? መተግበሪያው ከመገለጫዎ ሲቪ ማዘጋጀት ይችላል።',
   'Use by default': 'ዋና ሲቪ አድርግ',
   'Used by default': 'ዋና ሲቪ',
   'added {date}': 'የታከለው {date}',

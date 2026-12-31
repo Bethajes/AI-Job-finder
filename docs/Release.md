@@ -38,6 +38,8 @@ not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
 - Hosts that put an idle API to sleep delay reminders until it wakes up.
 - The link of a shared job opens a web page, and a button there opens the app. Opening the app straight from
   the link needs the final domain.
+- A CV made from the profile does not change with it: the person presses a button to update it. It has no photo,
+  and leaves out characters that the font lacks, such as emoji.
 - iPhones get no push messages. The list in the app and email still work.
 - The Amharic texts have not been reviewed by a native speaker. A notification
   stays in the language it was sent in. Dates use the Gregorian calendar in both languages.

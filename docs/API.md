@@ -59,6 +59,7 @@ Who: – is anyone, "any" is every signed-in user.
 | DELETE | `/profiles/me/job-seeker/photo` | seeker | Remove it |
 | GET | `/profiles/me/resumes` | seeker | Own CVs |
 | POST | `/profiles/me/resumes` | seeker | PDF or Word, up to 5 MB, as `file`. The first becomes the default. |
+| POST | `/profiles/me/resumes/from-profile` | seeker | Make a PDF from the profile. It replaces the one made before. |
 | GET | `/profiles/me/resumes/{resume_id}/file` | seeker | Download one |
 | POST | `/profiles/me/resumes/{resume_id}/default` | seeker | Make it the default |
 | DELETE | `/profiles/me/resumes/{resume_id}` | seeker | Remove it. Employers who received it keep it. |

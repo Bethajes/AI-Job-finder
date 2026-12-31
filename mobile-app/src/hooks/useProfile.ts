@@ -40,6 +40,7 @@ export const useUpdateProfile = () => useProfileMutation(profileApi.update);
 export const useUploadPhoto = () => useProfileMutation(profileApi.uploadPhoto);
 export const useRemovePhoto = () => useProfileMutation(() => profileApi.removePhoto());
 export const useUploadResume = () => useProfileMutation(profileApi.uploadResume);
+export const useMakeResume = () => useProfileMutation(() => profileApi.makeResume());
 export const useSetDefaultResume = () => useProfileMutation(profileApi.setDefaultResume);
 export const useRemoveResume = () => useProfileMutation(profileApi.removeResume);
 
