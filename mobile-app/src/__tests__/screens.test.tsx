@@ -153,6 +153,6 @@ describe('jobs that fit', () => {
     jest.spyOn(jobsApi, 'recommended').mockResolvedValue({ ...none, needs_profile: true });
     await show(RecommendedJobsScreen);
     expect(await screen.findByText('Which jobs fit you?')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Add your skills' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Go to my skills' })).toBeOnTheScreen();
   });
 });

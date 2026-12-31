@@ -12,7 +12,7 @@ export function NoRecommendations({ needsProfile }: { needsProfile: boolean }) {
       icon="sparkles-outline"
       title={t('Which jobs fit you?')}
       message={t('Add your skills and your profession, and we show the jobs that ask for them.')}
-      action={t('Add your skills')}
+      action={t('Go to my skills')}
       onAction={() => navigation.navigate('Skills')}
     />
   ) : (
@@ -20,7 +20,7 @@ export function NoRecommendations({ needsProfile }: { needsProfile: boolean }) {
       icon="briefcase-outline"
       title={t('No jobs fit your profile yet')}
       message={t('More skills in your profile find more jobs.')}
-      action={t('Add your skills')}
+      action={t('Go to my skills')}
       onAction={() => navigation.navigate('Skills')}
     />
   );

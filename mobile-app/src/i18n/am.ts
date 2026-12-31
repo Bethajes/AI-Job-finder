@@ -102,6 +102,7 @@ export const am = {
     'ክህሎቶችዎንና ሙያዎን ያክሉ፤ እነሱን የሚጠይቁ ሥራዎችን እናሳይዎታለን።',
   'No jobs fit your profile yet': 'ከመገለጫዎ ጋር የሚስማማ ሥራ እስካሁን የለም',
   'More skills in your profile find more jobs.': 'በመገለጫዎ ላይ ብዙ ክህሎት ሲኖር ብዙ ሥራዎች ይገኛሉ።',
+  'Go to my skills': 'ወደ ክህሎቶቼ ሂድ',
   'Your profession': 'የእርስዎ ሙያ',
   'In your city': 'በከተማዎ',
   'In your region': 'በክልልዎ',
