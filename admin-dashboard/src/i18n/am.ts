@@ -214,7 +214,6 @@ export const am = {
   Oct: "ኦክቶ",
   "Offer made": "የሥራ ቅጥር ጥሪ ቀርቧል",
   Open: "ክፈት",
-  "Open reports": "ክፍት ሪፖርቶች",
   Order: "ቅደም ተከተል",
   Overview: "አጠቃላይ እይታ",
   Owner: "ባለቤት",
@@ -345,4 +344,18 @@ export const am = {
   Yes: "አዎ",
   "Your account": "የእርስዎ መለያ",
   "Your name appears in the audit log.": "ስምዎ በተግባራት መዝገቡ ላይ ይታያል።",
+  // Reported messages
+  "Job reports": "ስለ ሥራዎች የቀረቡ ሪፖርቶች",
+  "Message reports": "ስለ መልእክቶች የቀረቡ ሪፖርቶች",
+  "Reported messages": "ሪፖርት የተደረጉ መልእክቶች",
+  "Message removed": "መልእክቱ ተነስቷል",
+  Message: "መልእክት",
+  Removed: "የተነሳ",
+  "Written by": "የጻፈው",
+  "Remove the message": "መልእክቱን አንሳ",
+  "Remove this message?": "ይህን መልእክት ያነሳሉ?",
+  "Both sides see that it was removed, and can no longer read it. To stop the person from writing, suspend their account on the Users page.": 
+    "ሁለቱም ወገኖች መልእክቱ እንደተነሳ ያያሉ፣ ከእንግዲህም ማንበብ አይችሉም። ሰውየው እንዳይጽፍ ለማድረግ በተጠቃሚዎች ገጽ ላይ መለያውን ያግዱ።",
+  "Use this when nothing is wrong with the message.": "በመልእክቱ ላይ ምንም ችግር ከሌለ ይህን ይጠቀሙ።",
+  "Insults or harassment": "ስድብ ወይም ትንኮሳ",
 } as const satisfies Record<string, string>;

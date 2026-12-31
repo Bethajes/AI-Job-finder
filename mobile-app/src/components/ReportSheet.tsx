@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { jobsApi } from '../../api';
-import { REPORT_REASONS } from '../../constants/labels';
-import { colors, fontSize, spacing } from '../../constants/theme';
-import { t } from '../../i18n';
-import { extractErrorMessage } from '../../utils/errors';
-import { Button } from '../common/Button';
-import { showMessage } from '../common/Dialogs';
-import { Input } from '../common/Input';
-import { Chip, Chips, FormError } from '../common/Layout';
-import { Sheet } from '../common/Sheet';
+import { colors, fontSize, spacing } from '../constants/theme';
+import { t } from '../i18n';
+import { extractErrorMessage } from '../utils/errors';
+import { Button, Chip, Chips, FormError, Input, Sheet, showMessage } from './common';
 
-export function ReportJobSheet({ jobId, onClose }: { jobId: string; onClose: () => void }) {
+interface ReportSheetProps {
+  title: string;
+  /** What the other side finds out. */
+  note: string;
+  thanks: string;
+  reasons: { value: string; label: string }[];
+  onSend: (reason: string, details: string) => Promise<void>;
+  onClose: () => void;
+}
+
+/** Tells the administrators about a job or a message. */
+export function ReportSheet({ title, note, thanks, reasons, onSend, onClose }: ReportSheetProps) {
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -25,9 +30,9 @@ export function ReportJobSheet({ jobId, onClose }: { jobId: string; onClose: () 
     }
     setIsSending(true);
     try {
-      await jobsApi.report(jobId, reason, details.trim());
+      await onSend(reason, details.trim());
       onClose();
-      showMessage(t('Thank you. Our team will look at this job.'));
+      showMessage(thanks);
     } catch (failure) {
       setError(extractErrorMessage(failure));
       setIsSending(false);
@@ -37,7 +42,7 @@ export function ReportJobSheet({ jobId, onClose }: { jobId: string; onClose: () 
   return (
     <Sheet
       visible
-      title={t('Report this job')}
+      title={title}
       onClose={onClose}
       footer={
         <Button
@@ -48,9 +53,9 @@ export function ReportJobSheet({ jobId, onClose }: { jobId: string; onClose: () 
         />
       }
     >
-      <Text style={styles.text}>{t('The employer does not see who sent a report.')}</Text>
+      <Text style={styles.text}>{note}</Text>
       <Chips>
-        {REPORT_REASONS.map(({ value, label }) => (
+        {reasons.map(({ value, label }) => (
           <Chip
             key={value}
             label={label}

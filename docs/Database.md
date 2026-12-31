@@ -6,7 +6,8 @@ in `backend/app/models`, and every change to them is an Alembic migration.
 ```text
 users ─┬─ 1:1 job_seeker_profiles
        ├─ 1:N resumes ──────────────┐
-       ├─ 1:N companies ─ 1:N jobs ─┴─ 1:N applications ─ 1:N application_status_changes
+       ├─ 1:N companies ─ 1:N jobs ─┴─ 1:N applications ─ 1:N application_status_changes,
+       │                                                              application_messages
        ├─ 1:N applications, saved_jobs, job_reports      (each also belongs to a job)
        ├─ 1:N auth_sessions, notifications, device_tokens
        └─ 1:N admin_logs             (kept when the administrator is deleted)
@@ -24,8 +25,11 @@ users ─┬─ 1:1 job_seeker_profiles
 | `jobs` | Everything about a job | `search_vector` is kept up to date for full-text search |
 | `applications` | Letter, CV, status, private notes | A partial unique index allows one active application for each person and job |
 | `application_status_changes` | The history that the applicant sees | |
+| `application_messages` | What the two sides write to each other | `read_at` is for the whole other side. Removed messages keep their text for administrators. Goes with the application. |
+| `message_reports` | Reported messages | One for each message |
 | `saved_jobs`, `job_reports` | | One for each person and job |
 | `notifications`, `device_tokens` | The list in the apps, and phones for push messages | |
+| `unsent_emails` | Emails waiting for another try, for a day | Never holds links that open an account |
 | `admin_logs` | What administrators changed, from which address | |
 
 Ids are UUIDs, and times are stored with their time zone. Deleting a user or a company deletes

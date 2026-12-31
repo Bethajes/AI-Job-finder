@@ -50,7 +50,7 @@ export async function unregisterPush(): Promise<void> {
   if (token) await notificationsApi.removeDevice(token).catch(() => undefined);
 }
 
-export type PushData = Partial<Record<'job_id' | 'application_id', string>>;
+export type PushData = Partial<Record<'type' | 'job_id' | 'application_id', string>>;
 
 /** Calls back when the person taps a push message, also one that opened the app. */
 export function onPushOpened(callback: (data: PushData) => void): () => void {

@@ -104,6 +104,16 @@ AMHARIC = {
     "Application sent": "ማመልከቻዎ ተልኳል",
     "You applied for {job} at {company}.": "በ{company} ለ{job} ሥራ አመልክተዋል።",
     "New applicant": "አዲስ አመልካች",
+    # Messages
+    "New message: {job}": "አዲስ መልእክት፦ {job}",
+    "New message": "አዲስ መልእክት",
+    "{name} wrote to you about {job}.": "{name} ስለ {job} ሥራ ጽፈውልዎታል።",
+    "Open the applicant in your employer dashboard to read and answer it.":
+        "መልእክቱን ለማንበብና ለመመለስ በአሠሪ ገጽዎ ላይ አመልካቹን ይክፈቱ።",
+    "Open the application in the JobFinder app to read and answer it.":
+        "መልእክቱን ለማንበብና ለመመለስ በJobFinder መተግበሪያ ውስጥ ማመልከቻውን ይክፈቱ።",
+    "Never pay money to get a job. If a message asks for it, report the message.":
+        "ሥራ ለማግኘት ገንዘብ በፍጹም አይክፈሉ። መልእክቱ ገንዘብ ከጠየቀ ሪፖርት ያድርጉት።",
     # Jobs and companies
     "New job for you": "ለእርስዎ የሚሆን አዲስ ሥራ",
     "{job} at {company}": "{job}፣ {company}",

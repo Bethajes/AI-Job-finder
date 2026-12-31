@@ -166,6 +166,8 @@ class _ApplicationFields(BaseModel):
     updated_at: datetime
     viewed_at: datetime | None = None
     interview_date: datetime | None = None
+    # What the other side wrote and nobody on your side has seen.
+    unread_messages: int = 0
     job: ApplicationJobBrief
     applicant: ApplicantSummary
 

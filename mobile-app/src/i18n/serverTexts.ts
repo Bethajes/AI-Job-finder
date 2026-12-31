@@ -134,6 +134,10 @@ export const serverTexts: Record<string, string> = {
   'Verification email sent': 'የማረጋገጫ ኢሜይል ተልኳል',
   'You can keep 5 CVs. Remove one before adding another':
     '5 ሲቪዎች ብቻ ማስቀመጥ ይቻላል። ሌላ ከማከልዎ በፊት አንዱን ያስወግዱ',
+  'This conversation is closed': 'ይህ ውይይት ተዘግቷል',
+  'This message was already removed': 'ይህ መልእክት አስቀድሞ ተነስቷል',
+  'This message was already reported': 'ይህ መልእክት አስቀድሞ ሪፖርት ተደርጓል',
+  'Tell us what is wrong with this message': 'በዚህ መልእክት ላይ ያለውን ችግር ይንገሩን',
   'You cannot report your own job': 'የራስዎን ሥራ ሪፖርት ማድረግ አይችሉም',
   'You have already applied to this job': 'ለዚህ ሥራ አስቀድመው አመልክተዋል',
   'You have already reported this job': 'ይህን ሥራ አስቀድመው ሪፖርት አድርገዋል',

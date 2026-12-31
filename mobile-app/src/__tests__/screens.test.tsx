@@ -5,14 +5,15 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { applicationsApi, authApi, jobsApi, profileApi } from '../api';
+import { applicationsApi, authApi, jobsApi, messagesApi, profileApi } from '../api';
 import { Dialogs } from '../components/common';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
+import { MessagesScreen } from '../screens/main/MessagesScreen';
 import { RecommendedJobsScreen } from '../screens/main/RecommendedJobsScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { SkillsScreen } from '../screens/profile/SkillsScreen';
 import { queryClient } from '../services/queryClient';
-import { ApplicationDetail, RecommendedJobsResponse, SeekerProfile } from '../types';
+import { ApplicationDetail, ChatMessage, MessagesResponse, RecommendedJobsResponse, SeekerProfile } from '../types';
 
 const Stack = createNativeStackNavigator();
 const metrics = {
@@ -97,6 +98,78 @@ describe('an application', () => {
     await show(ApplicationDetailScreen, { applicationId: 'a1' });
     expect(await screen.findByText('Not selected')).toBeOnTheScreen();
     expect(screen.queryByText('Withdraw application')).toBeNull();
+  });
+});
+
+describe('messages', () => {
+  const fromEmployer: ChatMessage = {
+    id: 'm1',
+    body: 'Can you come on Monday?',
+    is_removed: false,
+    from_applicant: false,
+    sender_name: 'Dawit Bekele',
+    read_at: null,
+    created_at: '2026-12-02T07:00:00Z',
+    is_reported: false,
+  };
+  const conversation: MessagesResponse = {
+    items: [fromEmployer],
+    can_write: true,
+    page: 1,
+    has_next: false,
+  };
+
+  beforeEach(() => {
+    jest
+      .spyOn(applicationsApi, 'getById')
+      .mockResolvedValue({ id: 'a1', job: { company_name: 'Abay' } } as ApplicationDetail);
+  });
+
+  it('are marked as seen, and answered', async () => {
+    jest.spyOn(messagesApi, 'list').mockResolvedValue(conversation);
+    const markRead = jest.spyOn(messagesApi, 'markRead').mockImplementation(async () => {
+      jest.spyOn(messagesApi, 'list').mockResolvedValue({
+        ...conversation,
+        items: [{ ...fromEmployer, read_at: '2026-12-02T08:00:00Z' }],
+      });
+    });
+    const send = jest.spyOn(messagesApi, 'send').mockRejectedValue(new Error('No connection'));
+    await show(MessagesScreen, { applicationId: 'a1' });
+    expect(await screen.findByText('Can you come on Monday?')).toBeOnTheScreen();
+    await waitFor(() => expect(markRead).toHaveBeenCalledTimes(1));
+
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Your message'), ' Yes ');
+    await press('Send');
+    expect(await screen.findByText('No connection')).toBeOnTheScreen();
+    expect(send).toHaveBeenCalledWith('a1', 'Yes');
+    // Nothing that was written is lost.
+    expect(screen.getByLabelText('Your message')).toHaveProp('value', ' Yes ');
+  });
+
+  it('can be reported', async () => {
+    const seen = { ...fromEmployer, read_at: '2026-12-02T08:00:00Z' };
+    jest.spyOn(messagesApi, 'list').mockResolvedValue({ ...conversation, items: [seen] });
+    const report = jest.spyOn(messagesApi, 'report').mockResolvedValue();
+    await show(MessagesScreen, { applicationId: 'a1' });
+    await press('Report');
+    await press('Send report');
+    expect(await screen.findByText('Choose what is wrong.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Asks for money' }));
+    await press('Send report');
+    await waitFor(() => expect(report).toHaveBeenCalledWith('a1', 'm1', 'asks-for-money', ''));
+  });
+
+  it('cannot be written when the conversation is closed', async () => {
+    const removed = { ...fromEmployer, body: null, is_removed: true, read_at: 'x' };
+    jest
+      .spyOn(messagesApi, 'list')
+      .mockResolvedValue({ ...conversation, items: [removed], can_write: false });
+    await show(MessagesScreen, { applicationId: 'a1' });
+    expect(await screen.findByText('This conversation is closed.')).toBeOnTheScreen();
+    expect(screen.getByText('Removed by JobFinder')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Report' })).toBeNull();
   });
 });
 

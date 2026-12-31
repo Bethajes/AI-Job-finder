@@ -166,6 +166,9 @@ export const serverTexts: Record<string, string> = {
   "This person is not in the team": "ይህ ሰው በቡድኑ ውስጥ የለም",
   "You already have a company with this name": "በዚህ ስም የተመዘገበ ድርጅት አለዎት",
   "You do not have permission to manage jobs for this company": "የዚህን ድርጅት ሥራዎች የማስተዳደር ፈቃድ የለዎትም",
+  "This conversation is closed": "ይህ ውይይት ተዘግቷል",
+  "This message was already removed": "ይህ መልእክት አስቀድሞ ተነስቷል",
+  "This message was already reported": "ይህ መልእክት አስቀድሞ ሪፖርት ተደርጓል",
   "interview_date must be in the future": "የቃለ መጠይቁ ሰዓት ወደፊት መሆን አለበት",
   "application_deadline must be in the future": "የማመልከቻው ማብቂያ ቀን ወደፊት መሆን አለበት",
 };

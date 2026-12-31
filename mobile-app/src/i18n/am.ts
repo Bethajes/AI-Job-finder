@@ -228,6 +228,27 @@ export const am = {
   'Send report': 'ሪፖርት ላክ',
   'Thank you. Our team will look at this job.': 'እናመሰግናለን። ቡድናችን ይህን ሥራ ይመረምራል።',
 
+  // Messages
+  Messages: 'መልእክቶች',
+  'Messages ({count} new)': 'መልእክቶች ({count} አዲስ)',
+  'New messages: {count}': 'አዲስ መልእክቶች፦ {count}',
+  'No messages yet': 'እስካሁን መልእክት የለም',
+  'Only you and the people who hire for this job can read what you write here.':
+    'እዚህ የሚጽፉትን ማንበብ የሚችሉት እርስዎና ለዚህ ሥራ የሚቀጥሩት ሰዎች ብቻ ናቸው።',
+  'This conversation is closed.': 'ይህ ውይይት ተዘግቷል።',
+  'Your message': 'መልእክትዎ',
+  Send: 'ላክ',
+  Seen: 'ታይቷል',
+  'Never pay money to get a job.': 'ሥራ ለማግኘት ገንዘብ በፍጹም አይክፈሉ።',
+  'Removed by JobFinder': 'በJobFinder ተነስቷል',
+  Report: 'ሪፖርት አድርግ',
+  Reported: 'ሪፖርት ተደርጓል',
+  'Report this message': 'ይህን መልእክት ሪፖርት አድርግ',
+  'Our team sees only this message. The employer is not told that you reported it.':
+    'ቡድናችን የሚያየው ይህን መልእክት ብቻ ነው። ሪፖርት ማድረግዎ ለአሠሪው አይነገርም።',
+  'Insults or harassment': 'ስድብ ወይም ትንኮሳ',
+  'Thank you. Our team will look at this message.': 'እናመሰግናለን። ቡድናችን ይህን መልእክት ይመረምራል።',
+
   // Applying
   'Apply to {name}': 'ለ{name} ያመልክቱ',
   'Your CV': 'ሲቪዎ',

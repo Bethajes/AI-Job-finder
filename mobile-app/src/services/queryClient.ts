@@ -1,9 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, focusManager } from '@tanstack/react-query';
 import { PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
+import { AppState, Platform } from 'react-native';
 
 const ONE_DAY = 24 * 60 * 60 * 1000;
+
+// Nothing is loaded again and again while the app is in the background.
+if (Platform.OS !== 'web') {
+  AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
+}
 
 export const queryClient = new QueryClient({
   defaultOptions: {

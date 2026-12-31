@@ -8,7 +8,7 @@ import {
 import { notificationsApi } from '../api';
 import { NotificationPreferences } from '../types';
 
-const notificationsKeys = {
+export const notificationsKeys = {
   all: ['notifications'] as const,
   list: ['notifications', 'list'] as const,
   unread: ['notifications', 'unread'] as const,

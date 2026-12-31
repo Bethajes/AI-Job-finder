@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     # LOGIN_RATE_LIMIT_REQUESTS protects each account.
     AUTH_RATE_LIMIT_REQUESTS: int = 60
     LOGIN_RATE_LIMIT_REQUESTS: int = 10
+    # Messages that one person can send, to all applicants or employers together.
+    MESSAGE_RATE_LIMIT_REQUESTS: int = 20
     # Where the caller's address comes from. Name a header only if the host
     # writes it itself: "cf-connecting-ip" on Render, "x-real-ip" on Railway.
     CLIENT_IP_HEADER: str = ""

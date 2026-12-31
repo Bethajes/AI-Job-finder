@@ -77,6 +77,14 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
           fullWidth={false}
           onPress={() => navigation.navigate('JobDetail', { jobId: data.job_id })}
         />
+        <Button
+          title={
+            data.unread_messages
+              ? t('Messages ({count} new)', { count: data.unread_messages })
+              : t('Messages')
+          }
+          onPress={() => navigation.navigate('Messages', { applicationId: data.id })}
+        />
       </Card>
 
       <SectionTitle>{t('History')}</SectionTitle>

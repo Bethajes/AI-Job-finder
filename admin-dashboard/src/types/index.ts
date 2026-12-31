@@ -57,12 +57,21 @@ export const REPORT_STATUS_LABELS = translated<ReportStatus>({
   resolved: "Resolved",
   dismissed: "Dismissed",
 });
+export const REPORT_TONES = { open: "waiting", resolved: "good", dismissed: "neutral" } as const;
 export const REPORT_REASONS = translated<string>({
   scam: "Looks like a scam",
   "asks-for-money": "Asks for money",
   misleading: "Misleading",
   discrimination: "Discrimination",
   "not-available": "Job is not available",
+  other: "Something else",
+});
+
+export const MESSAGE_REPORT_REASONS = translated<string>({
+  scam: "Looks like a scam",
+  "asks-for-money": "Asks for money",
+  harassment: "Insults or harassment",
+  discrimination: "Discrimination",
   other: "Something else",
 });
 
@@ -118,6 +127,7 @@ export interface DashboardStats {
   total_companies: number;
   companies_by_verification: Partial<Record<VerificationStatus, number>>;
   open_reports: number;
+  open_message_reports: number;
   new_users_7d: number;
   new_users_30d: number;
   new_jobs_7d: number;
@@ -255,6 +265,24 @@ export interface JobReport {
   job_is_hidden: boolean;
   company_name: string;
   reporter_email: string | null;
+}
+
+export interface MessageReport {
+  id: string;
+  reason: string;
+  details: string | null;
+  status: ReportStatus;
+  admin_notes: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  message: string;
+  message_sent_at: string;
+  message_is_removed: boolean;
+  from_applicant: boolean;
+  sender_email: string | null;
+  reporter_email: string | null;
+  job_title: string;
+  company_name: string;
 }
 
 export interface ApplicationRow {

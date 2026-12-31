@@ -228,6 +228,31 @@ test('the job seeker sees the new status, and not the notes', async ({ request }
   }
 });
 
+test('the two sides write to each other', async () => {
+  await tap('Messages');
+  await expect(seeker.getByText('No messages yet')).toBeVisible();
+  await field('Your message').fill('Is the interview in your office?');
+  await tap('Send');
+  await expect(seeker.getByText('Is the interview in your office?')).toBeVisible();
+
+  await employer.goto(`${EMPLOYER_APP}/applicants`);
+  await expect(employer.getByRole('row', { name: /Sara Tesfaye/ })).toContainText('New messages: 1');
+  await employer.goto(`${EMPLOYER_APP}/notifications`);
+  await employer.getByText(/Sara Tesfaye wrote to you/).click();
+  await expect(employer.getByText('Is the interview in your office?')).toBeVisible();
+  await employer.getByLabel('Your message').fill('Yes. Bring 500 birr.');
+  await employer.getByRole('button', { name: 'Send message' }).click();
+
+  await expect(seeker.getByText('Yes. Bring 500 birr.')).toBeVisible({ timeout: 15_000 });
+  await expect(seeker.getByText(/ · Seen$/)).toBeVisible();
+  await tap('Report');
+  await seeker.getByRole('checkbox', { name: 'Asks for money' }).click();
+  await tap('Send report');
+  await expect(seeker.getByText('Our team will look at this message')).toBeVisible();
+  await expect(seeker.getByText('Reported', { exact: true })).toBeVisible();
+  await tap('Go back');
+});
+
 test('an administrator acts on a report', async ({ browser, request }) => {
   await tap('See the job');
   await tap('Report this job');
@@ -255,6 +280,16 @@ test('an administrator acts on a report', async ({ browser, request }) => {
   await admin.getByLabel('Reason, sent to the employer').fill('Employers may not charge applicants');
   await confirm.click();
   await expect(row).toBeHidden();
+
+  await admin.getByRole('link', { name: 'Reported messages' }).click();
+  const message = admin.getByRole('row', { name: new RegExp(`Bring 500 birr.*${JOB}`) });
+  await expect(message).not.toContainText('Is the interview');
+  await message.getByRole('button', { name: /Actions/ }).click();
+  await admin.getByRole('menuitem', { name: 'Remove the message' }).click();
+  await admin.getByRole('dialog').getByRole('button', { name: 'Remove the message' }).click();
+  await expect(message).toBeHidden();
+  await employer.reload();
+  await expect(employer.getByText('Removed by JobFinder')).toBeVisible();
 
   await admin.getByRole('link', { name: 'Audit log' }).click();
   await expect(admin.getByRole('row', { name: /Job moderated/ }).first()).toContainText(email);

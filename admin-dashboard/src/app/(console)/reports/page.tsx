@@ -15,12 +15,11 @@ import { formatDate } from '@/lib/format';
 import {
   REPORT_REASONS,
   REPORT_STATUS_LABELS,
+  REPORT_TONES,
   optionsOf,
   type JobReport,
   type ReportStatus,
 } from '@/types';
-
-const TONES = { open: 'waiting', resolved: 'good', dismissed: 'neutral' } as const;
 
 export default function ReportsPage() {
   const [filters, setFilters] = useState({ status: 'open', page: 1 });
@@ -101,7 +100,7 @@ export default function ReportsPage() {
           {
             header: t('Status'),
             cell: ({ status }) => (
-              <StatusPill tone={TONES[status]}>{REPORT_STATUS_LABELS[status]}</StatusPill>
+              <StatusPill tone={REPORT_TONES[status]}>{REPORT_STATUS_LABELS[status]}</StatusPill>
             ),
           },
           {

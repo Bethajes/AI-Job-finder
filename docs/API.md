@@ -118,6 +118,12 @@ Who: – is anyone, "any" is every signed-in user.
 | PATCH | `/applications/{application_id}/status` | employer | Move to one of `next_statuses` |
 | PATCH | `/applications/{application_id}/notes` | employer | Private notes |
 | PATCH | `/applications/{application_id}/withdraw` | seeker | Withdraw |
+| GET | `/applications/{application_id}/messages` | its two sides | The conversation, newest first. `can_write` is false after a rejection or a withdrawal. Filters: `page`, `limit` |
+| POST | `/applications/{application_id}/messages` | its two sides | Send `body`, up to 2,000 characters |
+| POST | `/applications/{application_id}/messages/read` | its two sides | The messages of the other side were seen |
+| POST | `/applications/{application_id}/messages/{message_id}/report` | its two sides | Report a message of the other side, once |
+
+`unread_messages` in the lists and details counts what your side has not seen yet.
 
 ## Notifications
 
@@ -155,6 +161,8 @@ Who: – is anyone, "any" is every signed-in user.
 | GET | `/admin/audit-logs` | admin | What administrators changed. Filters: `page`, `limit`, `admin_id`, `action_type`, `resource_type`, `resource_id`, `start_date`, `end_date` |
 | GET | `/admin/job-reports` | admin | Reported jobs. Filters: `status`, `page`, `limit` |
 | PATCH | `/admin/job-reports/{report_id}` | admin | Resolve or dismiss a report |
+| GET | `/admin/message-reports` | admin | Reported messages, without the rest of the conversation. Filters: `status`, `page`, `limit` |
+| PATCH | `/admin/message-reports/{report_id}` | admin | Resolve or dismiss a report. `remove_message` takes the text away from both sides. |
 | GET | `/admin/applications` | admin | Follow applications, without personal documents. Filters: `status`, `search`, `page`, `limit` |
 
 ## Other

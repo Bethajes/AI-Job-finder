@@ -17,6 +17,7 @@ class NotificationType(str, enum.Enum):
     company_verification = "company_verification"
     job_moderated = "job_moderated"
     company_invitation = "company_invitation"
+    new_message = "new_message"
 
 
 class Notification(Base):

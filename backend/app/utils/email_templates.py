@@ -189,6 +189,34 @@ def new_application_employer_html(
     )
 
 
+def new_message_html(
+    language: str, first_name: str, sender: str, job_title: str, *, to_employer: bool
+) -> tuple[str, str]:
+    paragraphs = [
+        t(
+            language,
+            "{name} wrote to you about {job}.",
+            name=_bold(sender),
+            job=_bold(job_title),
+        )
+    ]
+    if to_employer:
+        paragraphs.append(
+            t(language, "Open the applicant in your employer dashboard to read and answer it.")
+        )
+    else:
+        paragraphs += [
+            t(language, "Open the application in the JobFinder app to read and answer it."),
+            t(
+                language,
+                "Never pay money to get a job. If a message asks for it, report the message.",
+            ),
+        ]
+    return t(language, "New message: {job}", job=job_title), _layout(
+        language, t(language, "New message"), first_name, paragraphs
+    )
+
+
 def application_status_update_html(
     language: str,
     first_name: str,

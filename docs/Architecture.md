@@ -36,11 +36,16 @@ A request goes from route to service to repository. Routes do not query, and rep
 that another company's data looks as if it did not exist.
 
 **After the answer**: emails and push messages are sent in background tasks, so that a slow outside
-service does not slow down an application. They are not repeated after a restart. The list of notifications is
+service does not slow down an application. An email that the
+provider does not take is kept and tried again for a day, except when it holds a link that opens an account.
+The list of notifications is
 written in the same transaction and is complete.
 
 **Recurring work**: every ten minutes each process closes jobs whose deadline has passed and
-removes old sessions. Doing it twice does no harm, so no scheduler is needed.
+removes old sessions, and sends the emails that wait for another try. Doing it twice does no harm, so no scheduler is needed.
+
+**Messages** belong to an application, and the same rule decides who can read both. The apps ask for new ones
+every ten seconds while a conversation is on the screen. That is simple, and enough for a few messages a day.
 
 **Search** uses PostgreSQL: full-text search with weights for title, description, requirements and place, and
 trigrams for parts of words and company names. When nothing

@@ -1,4 +1,4 @@
-"""Reported jobs and application monitoring."""
+"""Reported jobs, reported messages and application monitoring."""
 
 import uuid
 
@@ -13,6 +13,7 @@ from app.core.rate_limit import rate_limit
 from app.dependencies.admin import require_admin
 from app.models.job_report import ReportStatus
 from app.models.user import User
+from app.schemas.message import MessageReportList, MessageReportReview, MessageReportView
 from app.schemas.report import (
     AdminApplicationItem,
     AdminApplicationList,
@@ -20,6 +21,7 @@ from app.schemas.report import (
     JobReportReview,
     JobReportView,
 )
+from app.services.message_service import MessageService
 from app.services.report_service import ReportService
 
 router = APIRouter(
@@ -61,6 +63,44 @@ async def review_job_report(
         user_agent=request.headers.get("user-agent"),
     )
     return JobReportView.model_validate(report)
+
+
+@router.get("/message-reports", response_model=MessageReportList)
+async def list_message_reports(
+    status: ReportStatus | None = None,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    session: AsyncSession = Depends(get_db),
+) -> MessageReportList:
+    """Reported messages. Administrators cannot open the conversation around them."""
+    reports, total = await MessageService(session).list_reports(
+        status=status, page=page, limit=limit
+    )
+    return MessageReportList(
+        items=[MessageReportView.model_validate(report) for report in reports],
+        **compute_pagination(total=total, page=page, limit=limit),
+    )
+
+
+@router.patch("/message-reports/{report_id}", response_model=MessageReportView)
+async def review_message_report(
+    report_id: uuid.UUID,
+    body: MessageReportReview,
+    request: Request,
+    admin: User = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+) -> MessageReportView:
+    """Close a report and, with `remove_message`, take the text away from both sides."""
+    report = await MessageService(session).review(
+        admin=admin,
+        report_id=report_id,
+        status=body.status,
+        admin_notes=body.admin_notes,
+        remove_message=body.remove_message,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+    return MessageReportView.model_validate(report)
 
 
 @router.get("/applications", response_model=AdminApplicationList)

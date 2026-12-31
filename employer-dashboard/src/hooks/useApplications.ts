@@ -10,7 +10,7 @@ import type {
   RecruitmentStatistics,
 } from "@/types";
 
-const APPLICATIONS_QUERY_KEY = ["applications"];
+export const APPLICATIONS_QUERY_KEY = ["applications"];
 
 export interface ApplicationFilters {
   status?: string;
