@@ -6,6 +6,7 @@ from typing import Any
 
 from fastapi import UploadFile
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -21,6 +22,7 @@ from app.core.exceptions import (
     ForbiddenException,
     NotFoundException,
 )
+from app.core.storage import delete_quietly
 from app.models.application import Application
 from app.models.company import Company
 from app.models.job import Job, JobStatus
@@ -58,7 +60,6 @@ class ApplicationService:
         cover_letter: str | None = None,
         source: ApplicationSource = ApplicationSource.WEB,
         ip_address: str | None = None,
-        additional_documents: list[dict[str, str]] | None = None,
     ) -> Application:
         """Record an application with a new CV, a saved one, or the default one."""
         if user.role != UserRole.job_seeker:
@@ -90,26 +91,29 @@ class ApplicationService:
             resume = await resumes.repository.get_default(user.id)
             if resume is None:
                 raise BadRequestException(detail="Add a CV to apply for this job")
+        uploaded_key = resume.storage_key if resume_file is not None else None
 
-        application = await self.repository.create(
-            job_id=job.id,
-            applicant_id=user.id,
-            status=ApplicationStatus.APPLIED,
-            cover_letter=(cover_letter or "").strip() or None,
-            resume_id=resume.id,
-            additional_documents=additional_documents or [],
-            source=source,
-            ip_address=ip_address,
-        )
-        await self.repository.increment_job_applications_count(job.id)
-        await self.session.commit()
-        logger.info(
-            "Application %s created for job=%s by applicant=%s",
-            application.id,
-            job.id,
-            user.id,
-        )
-        return await self._refetch(application.id)
+        try:
+            application = await self.repository.create(
+                job_id=job.id,
+                applicant_id=user.id,
+                status=ApplicationStatus.APPLIED,
+                cover_letter=(cover_letter or "").strip() or None,
+                resume_id=resume.id,
+                source=source,
+                ip_address=ip_address,
+            )
+            application_id = application.id
+            await self.repository.record_status(application_id, ApplicationStatus.APPLIED)
+            await self.repository.change_job_applications_count(job.id, 1)
+            await self.session.commit()
+        except IntegrityError as exc:  # two requests at once: the index lets one through
+            await self.session.rollback()
+            if uploaded_key:
+                await delete_quietly(private=[uploaded_key])
+            raise ConflictException(detail="You have already applied to this job") from exc
+        logger.info("Application %s created for job=%s", application_id, job_id)
+        return await self._refetch(application_id)
 
     async def update_application_status(
         self,
@@ -162,6 +166,7 @@ class ApplicationService:
             fields["employer_notes"] = data["employer_notes"]
 
         updated = await self.repository.update(application, **fields)
+        await self.repository.record_status(application.id, new_status)
         await self.session.commit()
 
         # Audit trail: log every status change with a timestamp.
@@ -198,6 +203,8 @@ class ApplicationService:
             status=ApplicationStatus.WITHDRAWN,
             status_change_count=application.status_change_count + 1,
         )
+        await self.repository.record_status(application.id, ApplicationStatus.WITHDRAWN)
+        await self.repository.change_job_applications_count(application.job_id, -1)
         await self.session.commit()
         logger.info(
             "APPLICATION_WITHDRAWN application=%s at=%s by_applicant=%s",
@@ -271,8 +278,10 @@ class ApplicationService:
         self,
         *,
         user: User,
+        company_id: uuid.UUID | None = None,
         job_id: uuid.UUID | None = None,
         status: ApplicationStatus | None = None,
+        applicant: str | None = None,
         applied_after: datetime | None = None,
         applied_before: datetime | None = None,
         sort_by: str = "applied_at",
@@ -280,12 +289,14 @@ class ApplicationService:
         page: int = 1,
         limit: int = 20,
     ) -> tuple[Sequence[Application], int]:
-        company_id = await self._get_user_company_id(user)
+        """Applications to every company of this employer."""
         self._validate_date_range(applied_after, applied_before)
-        return await self.repository.list_for_company(
+        return await self.repository.list_for_owner(
+            owner_id=user.id,
             company_id=company_id,
             job_id=job_id,
             status=status,
+            applicant=applicant,
             applied_after=_ensure_aware(applied_after),
             applied_before=_ensure_aware(applied_before),
             sort_by=sort_by,
@@ -293,6 +304,23 @@ class ApplicationService:
             offset=(page - 1) * limit,
             limit=limit,
         )
+
+    async def update_notes(
+        self, *, user: User, application_id: uuid.UUID, notes: str | None
+    ) -> Application:
+        """Private notes of the employer. The applicant is not told."""
+        application = await self._get_application_managed_by(user, application_id)
+        await self.repository.update(application, employer_notes=notes or None)
+        await self.session.commit()
+        return await self._refetch(application_id)
+
+    async def summary_for_applicant(self, user: User) -> dict[str, int]:
+        return await self.repository.count_by_status(Application.applicant_id == user.id)
+
+    async def statistics_for_owner(
+        self, user: User, company_id: uuid.UUID | None = None
+    ) -> dict[str, Any]:
+        return await self.repository.statistics_for_owner(user.id, company_id)
 
     # ── Helpers ─────────────────────────────────────────────────────────
 
@@ -305,26 +333,19 @@ class ApplicationService:
         job = result.scalar_one_or_none()
         if job is None:
             raise NotFoundException(detail="Job not found")
-        if job.status != JobStatus.published:
-            raise BadRequestException(
-                detail="This job is not open for applications"
-            )
-        deadline = _ensure_aware(job.application_deadline)
-        if deadline is not None and deadline <= _utcnow():
-            raise BadRequestException(
-                detail="The application deadline for this job has passed"
-            )
+        if job.is_hidden or not job.company.is_active:
+            raise NotFoundException(detail="Job not found")
+        if job.status == JobStatus.published and not job.is_open:
+            raise BadRequestException(detail="The application deadline for this job has passed")
+        if not job.is_open:
+            raise BadRequestException(detail="This job is not open for applications")
         return job
 
     @staticmethod
     def _user_manages_job(user: User, application: Application) -> bool:
         if user.role != UserRole.employer:
             return False
-        company = application.job.company
-        return (
-            application.job.posted_by_id == user.id
-            or (company is not None and company.owner_id == user.id)
-        )
+        return application.job.company.owner_id == user.id
 
     async def _get_application_managed_by(
         self, user: User, application_id: uuid.UUID
@@ -343,19 +364,6 @@ class ApplicationService:
         if application is None or application.applicant_id != user.id:
             raise NotFoundException(detail="Application not found")
         return application
-
-    async def _get_user_company_id(self, user: User) -> uuid.UUID:
-        if user.role != UserRole.employer:
-            raise ForbiddenException(
-                detail="Only employers can view company applications"
-            )
-        result = await self.session.execute(
-            select(Company.id).where(Company.owner_id == user.id).limit(1)
-        )
-        company_id = result.scalar_one_or_none()
-        if company_id is None:
-            raise NotFoundException(detail="No company found for this employer")
-        return company_id
 
     @staticmethod
     def _validate_date_range(

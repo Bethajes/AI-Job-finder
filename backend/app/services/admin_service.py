@@ -388,13 +388,14 @@ class AdminService:
         ip_address: str | None = None,
         user_agent: str | None = None,
     ) -> Job:
-        """Approve / reject / flag / unflag / hide / unhide a posting."""
+        """Approve / reject / flag / unflag / hide / unhide / feature / unfeature a posting."""
         job = await self._get_job(job_id)
 
         before = {
             "status": job.status.value if hasattr(job.status, "value") else str(job.status),
             "is_hidden": job.is_hidden,
             "is_flagged": job.is_flagged,
+            "is_featured": job.is_featured,
         }
         now = datetime.now(UTC)
         updates: dict[str, Any] = {}
@@ -402,10 +403,15 @@ class AdminService:
         if action == "approve":
             # Approval restores full visibility (clears flag and hide).
             updates["status"] = JobStatus.published
+            updates["posted_date"] = job.posted_date or now
             updates["is_flagged"] = False
             updates["is_hidden"] = False
         elif action == "reject":
+            # Hidden as well, or the employer could simply publish it again.
             updates["status"] = JobStatus.closed
+            updates["is_hidden"] = True
+        elif action in ("feature", "unfeature"):
+            updates["is_featured"] = action == "feature"
         elif action == "flag":
             updates["is_flagged"] = True
             updates["flagged_at"] = now

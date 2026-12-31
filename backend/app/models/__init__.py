@@ -1,5 +1,5 @@
 from app.models.admin_log import AdminLog
-from app.models.application import Application
+from app.models.application import Application, ApplicationStatusChange
 from app.models.auth_session import AuthSession
 from app.models.company import Company
 from app.models.device_token import DeviceToken, DeviceType, _hash_token
@@ -21,6 +21,7 @@ __all__ = [
     "EmploymentType",
     "ExperienceLevel",
     "Application",
+    "ApplicationStatusChange",
     "Resume",
     "SavedJob",
     "DeviceToken",

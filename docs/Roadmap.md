@@ -9,9 +9,9 @@ See [Audit.md](Audit.md) for the starting point and the reasons behind each item
 | 2 | Authentication and authorization | Done |
 | 3 | Database and user profiles | Done |
 | 4 | Company and employer management | Done |
-| 5 | Job creation and management | Partly in place |
-| 6 | Job discovery and search | Partly in place |
-| 7 | Application management | Partly in place |
+| 5 | Job creation and management | Done |
+| 6 | Job discovery and search | Done |
+| 7 | Application management | Done |
 | 8 | Mobile application integration | Partly in place |
 | 9 | Employer dashboard integration | Partly in place |
 | 10 | Admin dashboard integration | Partly in place |

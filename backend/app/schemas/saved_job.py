@@ -23,6 +23,9 @@ class SavedJobJobBrief(BaseModel):
     salary_max: float | None = None
     currency: str = "ETB"
     company_name: str = ""
+    company_logo_url: str | None = None
+    application_deadline: datetime | None = None
+    is_open: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -37,7 +40,10 @@ class SavedJobJobBrief(BaseModel):
                 "salary_min": float(data.salary_min) if data.salary_min else None,
                 "salary_max": float(data.salary_max) if data.salary_max else None,
                 "currency": data.currency,
-                "company_name": data.company.name if data.company else "",
+                "company_name": data.company.name,
+                "company_logo_url": data.company.logo_url,
+                "application_deadline": data.application_deadline,
+                "is_open": data.is_open,
             }
         return data
 

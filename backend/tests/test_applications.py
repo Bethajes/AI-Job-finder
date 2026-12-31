@@ -543,7 +543,7 @@ async def test_detail_permissions_between_roles(client: AsyncClient):
     assert resp.status_code == 200
     employer_view = resp.json()
     assert employer_view["employer_notes"] == "Private note."
-    assert employer_view["ip_address"] is not None
+    assert "ip_address" not in employer_view
 
     # Another employer cannot see it at all.
     resp = await client.get(

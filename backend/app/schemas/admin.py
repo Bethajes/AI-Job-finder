@@ -11,7 +11,7 @@ VerificationStatusLiteral = Literal["pending", "approved", "rejected"]
 JobStatusLiteral = Literal["draft", "published", "closed", "expired"]
 
 JobModerationActionLiteral = Literal[
-    "approve", "reject", "flag", "unflag", "hide", "unhide"
+    "approve", "reject", "flag", "unflag", "hide", "unhide", "feature", "unfeature"
 ]
 
 
@@ -186,6 +186,7 @@ class AdminJobListItem(BaseModel):
     views_count: int
     applications_count: int
     is_hidden: bool
+    is_featured: bool = False
     is_flagged: bool
     flagged_at: datetime | None = None
     posted_date: datetime | None = None

@@ -110,7 +110,7 @@ async def moderate_job(
     admin: User = Depends(require_admin),
     session: AsyncSession = Depends(get_db),
 ) -> AdminJobDetail:
-    """Moderate a posting: approve / reject / flag / unflag / hide / unhide."""
+    """Moderate a posting: approve / reject / flag / unflag / hide / unhide / feature / unfeature."""
     service = _get_service(session)
     ctx = _request_context(request)
     job = await service.moderate_job(

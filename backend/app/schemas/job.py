@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import (
     BaseModel,
@@ -16,6 +16,10 @@ EmploymentTypeLiteral = Literal[
     "full-time", "part-time", "contract", "internship", "remote"
 ]
 ExperienceLevelLiteral = Literal["entry", "mid", "senior", "lead"]
+WorkArrangementLiteral = Literal["on-site", "hybrid", "remote"]
+EducationLevelLiteral = Literal[
+    "none", "high-school", "tvet", "diploma", "bachelor", "master", "doctorate"
+]
 JobStatusLiteral = Literal["draft", "published", "closed", "expired"]
 
 
@@ -37,24 +41,31 @@ def _clean_string_list(values: list[str]) -> list[str]:
 
 class JobCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
-    description: str = Field(min_length=10)
+    description: str = Field(min_length=10, max_length=20_000)
     requirements: list[str] = Field(default_factory=list, max_length=50)
     responsibilities: list[str] = Field(default_factory=list, max_length=50)
 
     company_id: uuid.UUID
     employment_type: EmploymentTypeLiteral
     experience_level: ExperienceLevelLiteral = "entry"
+    education_level: EducationLevelLiteral | None = None
+    vacancies: int = Field(1, ge=1, le=10_000)
 
+    # Before tax, per month.
     salary_min: Decimal | None = Field(None, ge=0, le=999_999_999_999)
     salary_max: Decimal | None = Field(None, ge=0, le=999_999_999_999)
     currency: str = Field("ETB", min_length=3, max_length=3)
 
     location: str | None = Field(None, max_length=255)
-    is_remote: bool = False
+    region: str | None = Field(None, max_length=100)
+    work_arrangement: WorkArrangementLiteral | None = None
+    is_remote: bool = Field(False, deprecated="Use work_arrangement")
 
     application_deadline: datetime | None = None
 
-    is_featured: bool = False
+    industry: str | None = Field(
+        None, max_length=100, description="Defaults to the industry of the company"
+    )
     category: str | None = Field(None, max_length=100)
     tags: list[str] = Field(default_factory=list, max_length=30)
 
@@ -88,23 +99,33 @@ class JobCreate(BaseModel):
 
 
 class JobUpdate(BaseModel):
+    _CLEARABLE: ClassVar[set[str]] = {
+        "education_level", "salary_min", "salary_max", "location", "region",
+        "application_deadline", "industry", "category",
+    }
+
     title: str | None = Field(None, min_length=3, max_length=200)
-    description: str | None = Field(None, min_length=10)
+    description: str | None = Field(None, min_length=10, max_length=20_000)
     requirements: list[str] | None = Field(None, max_length=50)
     responsibilities: list[str] | None = Field(None, max_length=50)
 
     employment_type: EmploymentTypeLiteral | None = None
     experience_level: ExperienceLevelLiteral | None = None
+    education_level: EducationLevelLiteral | None = None
+    vacancies: int | None = Field(None, ge=1, le=10_000)
 
     salary_min: Decimal | None = Field(None, ge=0, le=999_999_999_999)
     salary_max: Decimal | None = Field(None, ge=0, le=999_999_999_999)
     currency: str | None = Field(None, min_length=3, max_length=3)
 
     location: str | None = Field(None, max_length=255)
-    is_remote: bool | None = None
+    region: str | None = Field(None, max_length=100)
+    work_arrangement: WorkArrangementLiteral | None = None
+    is_remote: bool | None = Field(None, deprecated="Use work_arrangement")
 
     application_deadline: datetime | None = None
 
+    industry: str | None = Field(None, max_length=100)
     category: str | None = Field(None, max_length=100)
     tags: list[str] | None = Field(None, max_length=30)
 
@@ -122,6 +143,13 @@ class JobUpdate(BaseModel):
     @classmethod
     def deadline_must_be_future(cls, v: datetime | None) -> datetime | None:
         return _validate_deadline_is_future(v)
+
+    @model_validator(mode="after")
+    def required_fields_cannot_be_cleared(self) -> "JobUpdate":
+        for name in self.model_fields_set - self._CLEARABLE:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be empty")
+        return self
 
     @model_validator(mode="after")
     def validate_salary_range(self) -> "JobUpdate":
@@ -163,7 +191,12 @@ class JobResponse(BaseModel):
     salary_max: Decimal | None = None
     currency: str
 
+    education_level: EducationLevelLiteral | None = None
+    vacancies: int = 1
+
     location: str | None = None
+    region: str | None = None
+    work_arrangement: WorkArrangementLiteral
     is_remote: bool
 
     company_id: uuid.UUID
@@ -171,6 +204,7 @@ class JobResponse(BaseModel):
     company: CompanyBrief
 
     status: JobStatusLiteral
+    is_open: bool = Field(description="Accepts applications right now")
     application_deadline: datetime | None = None
     posted_date: datetime | None = None
     closing_date: datetime | None = None
@@ -179,6 +213,7 @@ class JobResponse(BaseModel):
     applications_count: int
 
     is_featured: bool
+    industry: str | None = None
     category: str | None = None
     tags: list[str]
 
@@ -211,21 +246,32 @@ SortOrderLiteral = Literal["asc", "desc"]
 
 
 class JobSearchFilters(BaseModel):
-    """Validated search + filter parameters for GET /jobs/search."""
+    """Query parameters of GET /jobs/search. Parameters that name a choice can be
+    repeated: `employment_type=contract&employment_type=internship`."""
 
-    q: str | None = Field(None, max_length=200)
-    employment_type: EmploymentTypeLiteral | None = None
-    experience_level: ExperienceLevelLiteral | None = None
+    q: str | None = Field(None, max_length=200, description="Words in the job or company name")
+    title: str | None = Field(None, max_length=200)
+    company: str | None = Field(None, max_length=255, description="Part of the company name")
+    company_id: uuid.UUID | None = None
+    employment_type: list[EmploymentTypeLiteral] = []
+    experience_level: list[ExperienceLevelLiteral] = []
+    education_level: list[EducationLevelLiteral] = []
+    work_arrangement: list[WorkArrangementLiteral] = []
+    industry: str | None = Field(None, max_length=100)
+    category: str | None = Field(None, max_length=100)
+    location: str | None = Field(None, max_length=255, description="City or region")
     salary_min: Decimal | None = Field(None, ge=0, le=999_999_999_999)
     salary_max: Decimal | None = Field(None, ge=0, le=999_999_999_999)
-    location: str | None = Field(None, max_length=255)
+    currency: Annotated[str, Field(pattern="^[A-Z]{3}$")] = "ETB"
     is_remote: bool | None = None
-    days_ago: int | None = Field(None, ge=1, le=365)
-    company_id: uuid.UUID | None = None
+    is_featured: bool | None = None
+    days_ago: int | None = Field(None, ge=1, le=365, description="Published in the last N days")
     sort_by: SortByLiteral = "relevance"
     sort_order: SortOrderLiteral = "desc"
+    page: int = Field(1, ge=1, le=10_000)
+    limit: int = Field(20, ge=1, le=100)
 
-    @field_validator("q")
+    @field_validator("q", "title", "company", "industry", "category", "location")
     @classmethod
     def strip_query(cls, v: str | None) -> str | None:
         if v is None:
@@ -244,6 +290,32 @@ class JobSearchFilters(BaseModel):
         return self
 
 
+class OwnJobFilters(BaseModel):
+    """Query parameters of GET /jobs/mine."""
+
+    company_id: uuid.UUID | None = None
+    status: JobStatusLiteral | None = None
+    q: str | None = Field(None, max_length=200)
+    page: int = Field(1, ge=1, le=10_000)
+    limit: int = Field(20, ge=1, le=100)
+
+
+class OwnJob(JobResponse):
+    """The employer sees when a moderator has taken a job down."""
+
+    is_hidden: bool
+
+
+class OwnJobListResponse(BaseModel):
+    items: list[OwnJob]
+    total: int
+    page: int
+    limit: int
+    pages: int
+    has_next: bool
+    has_previous: bool
+
+
 class JobSearchItem(BaseModel):
     """Slim job card used in search results."""
 
@@ -257,7 +329,11 @@ class JobSearchItem(BaseModel):
     salary_max: Decimal | None = None
     currency: str
     location: str | None = None
+    region: str | None = None
+    work_arrangement: WorkArrangementLiteral
     is_remote: bool
+    is_featured: bool = False
+    industry: str | None = None
     company_id: uuid.UUID
     company: CompanyBrief
     posted_date: datetime | None = None
