@@ -104,6 +104,16 @@ AMHARIC = {
     "Application sent": "ማመልከቻዎ ተልኳል",
     "You applied for {job} at {company}.": "በ{company} ለ{job} ሥራ አመልክተዋል።",
     "New applicant": "አዲስ አመልካች",
+    # Reminders
+    "Interview soon: {job}": "ቃለ መጠይቁ ደርሷል፦ {job}",
+    "Interview soon": "ቃለ መጠይቁ ደርሷል",
+    "Your interview for {job} at {company}: {time}.": "በ{company} ለ{job} ሥራ ያለዎት ቃለ መጠይቅ፦ {time}።",
+    "Interview with {name} for {job}: {time}.": "ለ{job} ሥራ ከ{name} ጋር ያለዎት ቃለ መጠይቅ፦ {time}።",
+    "If the time no longer suits you, write a message in the application.":
+        "ሰዓቱ የማይመችዎ ከሆነ በማመልከቻው ውስጥ መልእክት ይጻፉ።",
+    "A saved job closes soon": "ያስቀመጡት ሥራ በቅርቡ ይዘጋል",
+    "{job} at {company} takes applications until {time}.":
+        "በ{company} ለ{job} ሥራ ማመልከት የሚቻለው እስከ {time} ነው።",
     # Messages
     "New message: {job}": "አዲስ መልእክት፦ {job}",
     "New message": "አዲስ መልእክት",

@@ -217,6 +217,43 @@ def new_message_html(
     )
 
 
+def interview_reminder_html(
+    language: str,
+    first_name: str,
+    job_title: str,
+    time: str,
+    *,
+    company: str | None,
+    applicant: str,
+) -> tuple[str, str]:
+    """For the applicant when `company` is given, and otherwise for the employer."""
+    if company:
+        paragraph = t(
+            language,
+            "Your interview for {job} at {company}: {time}.",
+            job=_bold(job_title),
+            company=_bold(company),
+            time=_bold(time),
+        )
+    else:
+        paragraph = t(
+            language,
+            "Interview with {name} for {job}: {time}.",
+            name=_bold(applicant),
+            job=_bold(job_title),
+            time=_bold(time),
+        )
+    return t(language, "Interview soon: {job}", job=job_title), _layout(
+        language,
+        t(language, "Interview soon"),
+        first_name,
+        [
+            paragraph,
+            t(language, "If the time no longer suits you, write a message in the application."),
+        ],
+    )
+
+
 def application_status_update_html(
     language: str,
     first_name: str,

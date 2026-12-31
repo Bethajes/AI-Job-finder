@@ -15,6 +15,7 @@ from app.core.database import AsyncSessionLocal
 from app.repositories.auth_session_repository import AuthSessionRepository
 from app.repositories.job_repository import JobRepository
 from app.services.email_service import EmailService
+from app.services.reminder_service import send_reminders
 
 logger = logging.getLogger(__name__)
 
@@ -28,11 +29,13 @@ async def run_maintenance() -> None:
         expired_jobs = await JobRepository(session).expire_overdue_jobs()
         old_sessions = await AuthSessionRepository(session).delete_all_expired()
         await session.commit()
+        reminders = await send_reminders(session)
         late_emails = await email_service.send_waiting(session)
-    if expired_jobs or old_sessions or late_emails:
+    if expired_jobs or old_sessions or late_emails or reminders:
         logger.info(
-            "Maintenance: %d jobs expired, %d sessions removed, %d late emails sent",
-            expired_jobs, old_sessions, late_emails,
+            "Maintenance: %d jobs expired, %d sessions removed, %d late emails sent, "
+            "%d reminders",
+            expired_jobs, old_sessions, late_emails, reminders,
         )
 
 

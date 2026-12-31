@@ -22,6 +22,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - See the open jobs that fit their skills, profession, city and experience, with the reasons
 - Save jobs, apply with a CV and a letter, follow each step, withdraw
 - Be told about status changes and jobs that match their skills, and choose what to hear about
+- Be reminded the day before an interview, and when a saved job closes within two days
 - Write to the employer inside an application, and read their answers
 - Report a suspicious job or message
 

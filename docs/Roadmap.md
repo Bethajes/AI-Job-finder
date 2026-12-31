@@ -31,6 +31,7 @@ V2 has started:
 | Job matching by skills, place and experience, without AI | Done |
 | Failed emails are tried again | Done |
 | Messages between employers and applicants, with reports | Done |
+| Reminders before interviews and before saved jobs close | Done |
 
 ## Before a launch
 

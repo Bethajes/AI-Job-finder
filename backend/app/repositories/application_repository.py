@@ -70,6 +70,35 @@ class ApplicationRepository:
         await self.session.flush()
         return application
 
+    async def claim_interview_reminders(self) -> Sequence[uuid.UUID]:
+        """Interviews within a day, once each. Someone who was invited in the last
+        twelve hours still knows, so they are reminded later or not at all."""
+        now = datetime.now(UTC)
+        invited_recently = (
+            select(ApplicationStatusChange.id)
+            .where(
+                ApplicationStatusChange.application_id == Application.id,
+                ApplicationStatusChange.status == ApplicationStatus.INTERVIEWED,
+                ApplicationStatusChange.changed_at > now - timedelta(hours=12),
+            )
+            .exists()
+        )
+        result = await self.session.execute(
+            update(Application)
+            .where(
+                Application.status == ApplicationStatus.INTERVIEWED,
+                Application.interview_date > now,
+                Application.interview_date <= now + timedelta(days=1),
+                Application.interview_reminded_at.is_(None),
+                ~invited_recently,
+            )
+            # Nothing changed for the people who look at the application.
+            .values(interview_reminded_at=now, updated_at=Application.updated_at)
+            .returning(Application.id)
+            .execution_options(synchronize_session=False)
+        )
+        return result.scalars().all()
+
     # ── Listings ────────────────────────────────────────────────────────
 
     async def list_for_applicant(

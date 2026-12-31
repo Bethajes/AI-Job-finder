@@ -49,6 +49,9 @@ class SavedJob(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
+    # Told that the deadline is near.
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     job: Mapped["Job"] = relationship("Job", viewonly=True)
     user: Mapped["User"] = relationship("User", viewonly=True)
 

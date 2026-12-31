@@ -110,6 +110,8 @@ class Application(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    interview_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     # Counters denormalized for quick analytics (e.g. re-application rules)
     status_change_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
