@@ -1,5 +1,7 @@
 
-from pydantic import model_validator
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PLACEHOLDER_SECRETS = {"", "change-me", "changeme", "secret"}
@@ -61,8 +63,11 @@ class Settings(BaseSettings):
     # LOGIN_RATE_LIMIT_REQUESTS protects each account.
     AUTH_RATE_LIMIT_REQUESTS: int = 60
     LOGIN_RATE_LIMIT_REQUESTS: int = 10
-    # How many reverse proxies sit in front of the API and append to
-    # X-Forwarded-For (1 on Railway, Render or behind a single Caddy/Nginx).
+    # Where the caller's address comes from. Name a header only if the host
+    # writes it itself: "cf-connecting-ip" on Render, "x-real-ip" on Railway.
+    CLIENT_IP_HEADER: str = ""
+    # Or, behind proxies of your own that append to X-Forwarded-For, how many
+    # there are (1 for a single Caddy or Nginx).
     TRUSTED_PROXY_COUNT: int = 0
     # Force-enable rate limiting outside production (auto-enabled in prod).
     ENABLE_RATE_LIMIT: bool = False
@@ -91,6 +96,36 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.APP_ENV == "production"
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _use_async_driver(cls, value: str) -> str:
+        """Accept the address as managed PostgreSQL services show it.
+
+        They write postgres:// and libpq options, which asyncpg does not know.
+        """
+        parts = urlsplit(value)
+        if parts.scheme not in {"postgres", "postgresql", "postgresql+asyncpg"}:
+            return value
+        query = dict(parse_qsl(parts.query))
+        query.pop("channel_binding", None)
+        if ssl_mode := query.pop("sslmode", None):
+            query.setdefault("ssl", ssl_mode)
+        return urlunsplit(parts._replace(scheme="postgresql+asyncpg", query=urlencode(query)))
+
+    @property
+    def missing_services(self) -> list[str]:
+        """What production does not do until its account is configured."""
+        missing = []
+        if not self.RESEND_API_KEY:
+            missing.append("RESEND_API_KEY: emails are not sent")
+        if not (self.CLOUDINARY_CLOUD_NAME and self.CLOUDINARY_API_KEY and self.CLOUDINARY_API_SECRET):
+            missing.append("CLOUDINARY_*: files stay on this server's disk")
+        if not (self.FIREBASE_CREDENTIALS_JSON or self.FIREBASE_CREDENTIALS_PATH):
+            missing.append("FIREBASE_CREDENTIALS_JSON: no push messages")
+        if not (self.CLIENT_IP_HEADER or self.TRUSTED_PROXY_COUNT):
+            missing.append("CLIENT_IP_HEADER: behind a proxy, rate limits count everyone together")
+        return missing
 
     @model_validator(mode="after")
     def _refuse_unsafe_production_config(self) -> "Settings":

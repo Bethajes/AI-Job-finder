@@ -1,18 +1,59 @@
-# JobFinder Product Requirements
+# Product requirements: V1
 
-> Status: **Draft — not yet written.**
+## Why
 
-The V1 product focuses on connecting job seekers with employers in the
-Ethiopian market through:
+People looking for work in Ethiopia, and companies looking for them, need one place where jobs
+are real, applications get an answer, and everything works on a phone with a slow connection.
 
-- A mobile application for job seekers
-- Employer and admin web dashboards
+## Who
 
-Roles:
+- **Job seekers**, from interns and new graduates to experienced people, on a phone
+- **Employers**, who run one or more companies, on a computer or a phone
+- **Administrators**, JobFinder's own team
 
-- `JOB_SEEKER`
-- `EMPLOYER`
-- `ADMIN`
+## What V1 does
 
-Detailed product requirements are not yet documented. They will be added
-before feature development starts.
+**Job seekers** (mobile app)
+- Register, confirm the email address, reset the password, delete the account
+- Build a profile with photo, skills, languages, education, experience and several CVs, and see
+  what is still missing
+- Search and filter by place, work arrangement, type, experience, education, salary, industry,
+  company and date
+- Save jobs, apply with a CV and a letter, follow each step, withdraw
+- Be told about status changes and jobs that match their skills, and choose what to hear about
+- Report a suspicious job
+
+**Employers** (web)
+- Create companies and ask for verification
+- Draft, publish, edit, close and reopen jobs, with a deadline after which a job closes itself
+- Read applications, download CVs, keep private notes, and move people through
+  the steps up to an interview, an offer and a hire
+- See how many people view and apply
+
+**Administrators** (web)
+- Verify and suspend companies, moderate jobs, answer reports, manage users
+- See statistics, follow applications without personal documents, and read a log of every
+  administrator's changes
+
+## Rules
+
+- A person has one active application for each job. After a rejection or a withdrawal they can apply again.
+- Every step of an application is told to the applicant and cannot be undone.
+- A CV can be read only by its owner and by employers who received it.
+- A job that was public is closed and never deleted by its employer, so applicants keep their history.
+- Jobs of suspended companies, and jobs that were taken down, are not visible to anyone else.
+
+## For this market
+
+- Ethiopian regions and cities are suggestions. Any other place can be typed.
+- Salaries are in birr (ETB) by default. Phone numbers are accepted as `09…`, `07…` or `+251…`.
+- Internships, TVET certificates and entry-level work can be searched for.
+- Pictures are made small, answers are compressed, and jobs that were opened stay readable offline.
+- The apps are in English. Labels of statuses and types are kept in one file for each app; other
+  texts are still inside the screens and must be moved out before Amharic can be added.
+
+The product makes no promise about legal, tax or labour rules.
+
+## Not in V1
+
+Signing in with Google, matching or reading CVs with AI, chat, payments and subscriptions.

@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
+if (process.env.VERCEL && !process.env.NEXT_PUBLIC_API_URL) {
+  throw new Error("Set NEXT_PUBLIC_API_URL in the Vercel project: it is built into the pages.");
+}
+
 const api = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1").origin;
 const isDevelopment = process.env.NODE_ENV === "development";
 

@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator
 
 from fastapi import FastAPI
 
+from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.repositories.auth_session_repository import AuthSessionRepository
 from app.repositories.job_repository import JobRepository
@@ -39,6 +40,9 @@ async def _loop() -> None:
 
 @contextlib.asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    if settings.is_production:
+        for missing in settings.missing_services:
+            logger.warning("Not configured: %s", missing)
     task = asyncio.create_task(_loop())
     yield
     task.cancel()

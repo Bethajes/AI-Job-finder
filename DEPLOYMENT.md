@@ -1,184 +1,137 @@
-# Ethiopian Job Platform — Deployment Guide
+# Deployment
 
-Production deployment for the Week 12 release: FastAPI backend, Next.js
-employer/admin dashboard, and Expo mobile app.
+| Part | Where | Configuration |
+| --- | --- | --- |
+| API | Render or Railway, or your own server with Docker | `render.yaml`, `backend/railway.json`, `docker-compose.prod.yml` |
+| Database | Managed PostgreSQL 16 of the same service, or Neon | |
+| Two dashboards | Two Vercel projects | |
+| Mobile app | Expo EAS, then the stores | `mobile-app/eas.json` |
 
-## Architecture Overview
+Nothing here has been deployed yet. The files follow the providers' documentation of December
+2026, and the first run may show something to adjust. Start with a staging copy.
+[docs/Environment.md](docs/Environment.md) explains every variable.
 
-| Component          | Location                  | Hosting                |
-| ------------------ | ------------------------- | ---------------------- |
-| Backend API        | `backend/` (FastAPI)      | Docker on a VPS/VM     |
-| PostgreSQL 14      | docker-compose service    | Same VM (managed volume)|
-| Redis 6            | docker-compose service    | Same VM                |
-| Employer/Admin web | `employer-dashboard/`     | Vercel                 |
-| Mobile app         | `mobile-app/`  | Google Play / App Store|
+## 1. Accounts
 
-## Prerequisites
+| Account | Needed for | Get |
+| --- | --- | --- |
+| Resend, with your domain confirmed | Confirming addresses and resetting passwords | API key |
+| Cloudinary | Photos, logos and CVs. Without it Render and Railway lose them at each deploy. | Cloud name, key, secret |
+| Firebase, with an Android app `com.jobfinder.mobile` | Push messages (optional) | Service account key, `google-services.json` |
+| Sentry | Hearing about errors (optional) | DSN |
 
-- Docker & Docker Compose v2
-- Node.js 18+ (for Vercel CLI / local builds)
-- PostgreSQL 14+ (containerized here; managed RDS also works)
-- Redis 6+
-- A domain with DNS control (e.g. `api.yourdomain.com`, dashboard on Vercel)
+> The first commit of this repository contained two secret keys. Never use them. If something
+> that is running uses them, replace them now.
 
-## 1. Backend Deployment (Docker)
+## 2. The API
 
-### 1.1 Prepare environment
+### Render
+
+1. **New > Blueprint**, choose the repository and the branch with `render.yaml`.
+2. Fill in the values it asks for. `CORS_ORIGINS` and `SUPER_ADMIN_EMAILS` are JSON lists. The
+   addresses of the dashboards can follow later.
+3. Apply. It creates the API, a database and a cache, migrates, and waits for
+   `/api/v1/health/ready`. This uses paid plans: check the prices that Render shows.
+
+Later deploys are started by hand (`autoDeployTrigger: "off"`).
+
+### Railway
+
+1. Create a project with PostgreSQL and Redis, and a service from the repository.
+2. Set the root directory of the service to `/backend`, and the config file to `/backend/railway.json`.
+3. Set the variables of `.env.production.example`, with `APP_ENV=production`,
+   `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `REDIS_URL=${{Redis.REDIS_URL}}` and
+   `CLIENT_IP_HEADER=x-real-ip`. `DB_*` and `TRUSTED_PROXY_COUNT` are not needed.
+
+### Your own server
 
 ```bash
-cp .env.production.example .env.production
-# Edit .env.production – generate secrets with:
-openssl rand -hex 32   # once for SECRET_KEY, once for JWT_SECRET_KEY
-```
-
-### 1.2 Build & start
-
-```bash
+cp .env.production.example .env.production      # fill it in
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 ```
 
-This starts:
+PostgreSQL and Redis are included, and migrations run at each start. The API listens on
+`127.0.0.1:8000` only. Put Caddy in front of it, which gets the certificate by itself:
 
-- **db** – postgres:14 with a named volume (`postgres_data`)
-- **redis** – redis:6 with AOF persistence (admin stats cache)
-- **api** – FastAPI behind uvicorn; runs `alembic upgrade head` on every boot,
-  so database migrations are applied automatically
-
-Verify the rollout:
-
-```bash
-curl http://localhost:8000/api/v1/health       # → {"status": "ok"}
-docker compose -f docker-compose.prod.yml logs -f api
-```
-
-### 1.3 Create the first admin user
-
-```bash
-docker compose -f docker-compose.prod.yml --env-file .env.production exec api \
-  python scripts/create_admin.py admin@yourdomain.com First Last
-```
-
-Then add the email to `SUPER_ADMIN_EMAILS` in `.env.production` and restart the API.
-
-### 1.4 Reverse proxy & TLS
-
-Terminate TLS in front of the API (Caddy example):
-
-```
-api.yourdomain.com {
-    reverse_proxy localhost:8000
-    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-    header X-Content-Type-Options "nosniff"
-    header X-Frame-Options "DENY"
-    header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+```text
+api.example.com {
+    reverse_proxy 127.0.0.1:8000
 }
 ```
 
-Nginx + certbot works equally well; always redirect HTTP→HTTPS.
+### Neon or another database
 
-## 2. Web Dashboard Deployment (Vercel)
+Paste its **direct** address, not the pooled one: the API has its own pool, and prepared
+statements can fail behind PgBouncer. `sslmode` in the address is understood.
 
-The Next.js app in `employer-dashboard/` serves both the employer dashboard
-and the admin console (`/admin`, gated server-side by `requireAdmin`).
+### The first administrator
 
-1. Push the repository to GitHub.
-2. In Vercel: **Add New Project → Import** the repo.
-3. Set **Root Directory** to `employer-dashboard`.
-4. Configure environment variables:
+In the shell of the service (on your own server after
+`docker compose -f docker-compose.prod.yml --env-file .env.production exec api`):
 
-   | Variable              | Value                              |
-   | --------------------- | ---------------------------------- |
-   | `NEXT_PUBLIC_API_URL` | `https://api.yourdomain.com/api/v1` |
+```bash
+python scripts/create_admin.py you@example.com First Last
+```
 
-5. Deploy the production branch. Every push to it auto-deploys.
-6. Add the deployed URL to `CORS_ORIGINS` on the backend and restart the API.
+## 3. The dashboards
 
-> Note: admin access requires a user with role `admin`; the login screen
-> routes admins straight to `/admin`.
+Import the repository into Vercel twice:
 
-## 3. Mobile App Deployment
+| | Employer | Admin |
+| --- | --- | --- |
+| Root directory | `employer-dashboard` | `admin-dashboard` |
+| `NEXT_PUBLIC_API_URL` | `https://api.example.com/api/v1` | the same |
 
-1. Update the API endpoint in the Expo config
-   (`mobile-app/`) to point at `https://api.yourdomain.com/api/v1`.
-2. Build native binaries with [EAS](https://docs.expo.dev/build/introduction/):
+Then put both addresses in `CORS_ORIGINS` of the API, the employer one in `WEB_APP_URL`, and
+restart it. The build stops when `NEXT_PUBLIC_API_URL` is missing. Preview deployments have
+addresses of their own that CORS refuses, unless you add them.
 
-   ```bash
-   eas build --platform android
-   eas build --platform ios
-   ```
+## 4. The mobile app
 
-3. Submit to stores:
+```bash
+cd mobile-app
+npx eas-cli@latest login
+npx eas-cli@latest init
+```
 
-   ```bash
-   eas submit --platform android
-   eas submit --platform ios
-   ```
+`init` connects the app to your account. It cannot edit `app.config.js`, so put the project id
+that it prints into `app.json`, as `"extra": { "eas": { "projectId": "…" } }`.
 
-## 4. Monitoring Setup
+On expo.dev, set `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_EMPLOYER_APP_URL` for the preview and
+production environments, and `GOOGLE_SERVICES_JSON` as a file.
 
-- **Error tracking** – create a Sentry project, paste its DSN into
-  `SENTRY_DSN` in `.env.production`, and restart the API. Unhandled
-  exceptions are already logged server-side with stack traces suppressed
-  from responses.
-- **Centralized logging** – the API container uses json-file rotation
-  (10 MB × 3). Ship with:
+```bash
+npx eas-cli@latest build --profile preview --platform android      # an APK to try
+npx eas-cli@latest build --profile production --platform all
+npx eas-cli@latest submit --profile production --platform android  # internal test track
+```
+
+The stores ask for a privacy policy and for a way to delete an account. The app has the second.
+
+## 5. After each deploy
+
+- `https://api.example.com/api/v1/health/ready` answers `{"status":"ok"}`.
+- The log has no `Not configured` line that you did not expect.
+- Before a launch, go through [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md).
+
+**Going back**: redeploy the previous version. Migrations are made so that the previous
+version keeps working. Undo one with `alembic downgrade -1` only if you must, after a
+backup, because it drops what the migration added.
+
+**The upgrade to this version** signs everyone out once, because sessions are now kept in the
+database.
+
+## 6. Running it
+
+- **Watch** `/api/v1/health/ready` from outside, every minute.
+- **Logs** are JSON. Every answer has an `X-Request-ID` that finds its line.
+- **Backups**: turn on the daily backups of the managed database. On your own server:
+
   ```bash
-  docker compose -f docker-compose.prod.yml logs -f api | your-log-collector
+  docker compose -f docker-compose.prod.yml --env-file .env.production exec -T db \
+    sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > db-$(date +%F).sql.gz
   ```
-- **Uptime monitoring** – point an external checker (UptimeRobot,
-  Better Stack, etc.) at `https://api.yourdomain.com/api/v1/health`
-  every 60s; alert when non-200 or slower than 2s.
 
-## 5. Backups
-
-Nightly logical backup of Postgres (add to cron on the host):
-
-```bash
-0 2 * * * docker compose -f /srv/jobplatform/docker-compose.prod.yml \
-  --env-file /srv/jobplatform/.env.production exec -T db \
-  pg_dump -U jobplatform jobplatform | gzip > /backups/db-$(date +\%F).sql.gz
-```
-
-Retain ≥ 14 days and test restores quarterly:
-
-```bash
-gunzip -c db-2026-01-01.sql.gz | \
-  docker compose ... exec -T db psql -U jobplatform jobplatform
-```
-
-Redis holds only cache data – no backup required.
-
-## 6. Security Notes
-
-- All traffic over HTTPS; HSTS enabled at the proxy.
-- Rate limiting is automatically enforced in production on `/auth/*` and
-  every `/admin/*` endpoint (100 req / 60 s / IP by default; tune via
-  `RATE_LIMIT_REQUESTS` / `RATE_LIMIT_PERIOD`).
-- Admin endpoints are double-gated: JWT role check (`require_admin`) plus
-  super-admin allow-list for privileged operations.
-- Every admin mutation writes an audit log row atomically with the change.
-- Secrets live only in `.env.production` (never committed) and Vercel env vars.
-- Static assets are served through Vercel's CDN.
-
-## 7. Launch Checklist
-
-### Pre-launch
-
-- [ ] All environment variables configured (`.env.production`, Vercel)
-- [ ] Database migrations applied (automatic via `alembic upgrade head`)
-- [ ] SSL certificates installed and HTTP→HTTPS redirect verified
-- [ ] Security headers configured (CSP, HSTS) at reverse proxy
-- [ ] Rate limiting implemented on auth + admin endpoints
-- [ ] Backup strategy documented (§5) and first restore tested
-- [ ] Monitoring & alerting set up (uptime check + Sentry)
-- [ ] Error tracking integrated (Sentry DSN)
-- [ ] Load testing performed (see QA-CHECKLIST.md)
-- [ ] Documentation complete (this guide + docs/QA-CHECKLIST.md)
-
-### Post-launch monitoring
-
-- [ ] Check `docker compose logs api` daily for errors during week one
-- [ ] Monitor server resources (`docker stats`, CPU/memory alerts)
-- [ ] Track key metrics from the Admin Dashboard (registrations, applications)
-- [ ] Alert on 5xx rate > 1% and health-check failures
-- [ ] Collect user feedback (in-app channel + store reviews)
+  Also copy the `uploads` volume when Cloudinary is not used. Try a restore before you need one.
+- **Changing a secret**: a new `JWT_SECRET_KEY` signs everyone out, and nothing else happens.
+- **Growing**: start more workers or instances. Redis must be set, so that they count limits together.

@@ -55,8 +55,9 @@ src/
 ## Push messages
 
 They need a Firebase project and a development or store build; Expo Go cannot
-receive them. Put `google-services.json` here (it is ignored by git), and set
-`expo.android.googleServicesFile` in `app.json`. iPhones do not receive push messages yet: the API sends
+receive them. Put `google-services.json` here (it is ignored by git) and
+`app.config.js` picks it up. On EAS, upload it as the file variable
+`GOOGLE_SERVICES_JSON`. iPhones do not receive push messages yet: the API sends
 through Firebase, and that needs the Firebase iOS SDK in the app. People still see
 everything in the notification list and by email.
 

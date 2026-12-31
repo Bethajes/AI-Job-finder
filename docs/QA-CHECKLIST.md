@@ -1,84 +1,38 @@
-# Ethiopian Job Platform — Week 12 QA & Final Testing Checklist
+# Checks by hand before a launch
 
-End-to-end verification across web (employer/admin), mobile, and API.
-Run against a staging deployment before go-live; record the date and
-result of each item.
+The automated tests cover the workflows (see [Testing.md](Testing.md)). These things they cannot
+see. Use a staging deployment with real accounts, and write down the date and result.
 
-## 1. Authentication
+## Outside services
 
-- [ ] Register employer via web dashboard (`/register`)
-- [ ] Login as job seeker on mobile
-- [ ] Login as admin on web → redirected to `/admin`
-- [ ] Job seeker login attempt on web is rejected with clear message
-- [ ] Invalid credentials show validation error (no stack traces)
-- [ ] Access token refresh works after expiry (no forced logout)
-- [ ] Logout clears tokens and redirects to `/login`
+- [ ] A verification email and a reset email arrive, also at Gmail, and their links open
+- [ ] A photo, a logo and a CV survive a new deploy (they are in Cloudinary)
+- [ ] The Cloudinary address of a CV does not open without signing in
+- [ ] A status change reaches an Android phone as a push message, and a tap opens the application
+- [ ] A forced error appears in Sentry without personal data
 
-## 2. Employer flows (web)
+## On phones
 
-- [ ] Create company profile (`/profile`)
-- [ ] Post a new job (`/jobs/new`) with requirements, salary, deadline
-- [ ] Edit and publish a draft job
-- [ ] Close a published job
-- [ ] View applicants for a job (`/applicants`), change status
-  (viewed → shortlisted → interviewed → offered → hired / rejected)
-- [ ] Resume file uploads render/download correctly
+- [ ] A cheap Android phone and an iPhone: register, complete the profile, search, apply
+- [ ] The same on a slow mobile connection
+- [ ] Aeroplane mode in the middle: a clear message, and nobody is signed out
+- [ ] Large text and a screen reader
 
-## 3. Job seeker flows (mobile)
+## Dashboards
 
-- [ ] Browse/search jobs with keyword + filters (location, type, category)
-- [ ] Pagination / infinite scroll returns more results
-- [ ] Save a job, view saved list
-- [ ] Apply with resume upload + cover letter
-- [ ] Application status reflects employer updates
-- [ ] Push notification received when application status changes
-      (if FCM configured)
+- [ ] Current Chrome, Firefox and Safari, and a phone
+- [ ] Pages and dialogs with the keyboard only
 
-## 4. Admin console (web `/admin`)
+## Operations
 
-- [ ] Non-admin users are redirected away from `/admin`
-      (server-side `requireAdmin`)
-- [ ] **Overview**: stats cards show plausible totals; user-growth and
-      job-trend charts render; stats auto-refresh every 60 s
-- [ ] **Users**: search by email/name, filters by role/status/verification,
-      sorting works; view details dialog shows role-specific data;
-      block/unblock toggles immediately; change role updates row;
-      manual email verify marks verified; soft delete deactivates
-- [ ] **Companies**: pending companies listed; approve with optional note;
-      reject requires reason; owner receives outcome email;
-      suspend deactivates company
-- [ ] **Jobs moderation**: filter by status/flagged/hidden/search;
-      approve publishes; reject with required reason closes job;
-      flag/unflag/hide/unhide reflect instantly; detail dialog shows
-      application stats and prior admin notes
-- [ ] **Reports**: activity metrics (DAU/WAU/MAU, applications) populate;
-      top jobs table and industry chart render; range switcher works
-- [ ] **Audit logs**: every admin action from this session appears with
-      admin email, action badge, resource ID, IP, timestamp; detail dialog
-      shows before→after diff; action/resource/date filters work
+- [ ] `/api/v1/health/ready` answers, and an outside monitor watches it
+- [ ] Two people on different networks appear with different addresses in the audit log
+- [ ] The eleventh sign-in to one account within a minute gets 429
+- [ ] The dashboards work, and another website is refused by CORS
+- [ ] A database backup was restored into an empty database
+- [ ] A deploy was rolled back once, for practice
 
-## 5. Error handling & resilience
+## People
 
-- [ ] Global error boundary renders "Something went wrong" with Try again
-      (simulate by stopping API and loading any page)
-- [ ] `not-found.tsx` renders for unknown routes
-- [ ] Network failures surface toast errors, never blank screens
-- [ ] Form validation errors display inline (zod + react-hook-form)
-- [ ] Rate limiting returns HTTP 429 with Retry-After in production mode
-- [ ] API returns clean JSON errors (no internal details leaked)
-- [ ] Empty states show guidance (no jobs, no applicants, no audit entries)
-
-## 6. Performance checks
-
-- [ ] Admin stats served from Redis cache on repeat requests
-      (TTL 300 s; check `admin:stats:*` keys in redis-cli)
-- [ ] Job search p95 < 500 ms with seeded dataset (≥ 1k jobs)
-- [ ] Dashboard lists paginate server-side (page size ≤ 100)
-- [ ] Lighthouse ≥ 80 performance on `/dashboard` and `/admin`
-
-## 7. Security spot-checks
-
-- [ ] `/api/v1/admin/*` returns 403 for authenticated non-admins
-- [ ] Expired JWT returns 401 and client refreshes or redirects to login
-- [ ] Passwords are bcrypt-hashed in DB; no tokens in localStorage logs
-- [ ] CORS only allows configured origins
+- [ ] Privacy policy and terms, written or checked by somebody who knows Ethiopian law
+- [ ] Somebody answers reports, verification requests and email
