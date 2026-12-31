@@ -21,6 +21,7 @@ from app.schemas.admin import (
     JobModerationRequest,
 )
 from app.services.admin_service import AdminService
+from app.services.notification_service import announce_job_taken_down
 
 router = APIRouter(
     prefix="/admin/jobs",
@@ -121,6 +122,8 @@ async def moderate_job(
         ip_address=ctx["ip_address"],
         user_agent=ctx["user_agent"],
     )
+    if body.action in ("reject", "hide"):
+        background_tasks.add_task(announce_job_taken_down, job.id, body.admin_notes)
     return AdminJobDetail.model_validate(job)
 
 

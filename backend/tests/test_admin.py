@@ -329,11 +329,9 @@ async def test_admin_can_list_and_verify_companies_and_owner_notified(
 
     async def fake_email(**kwargs):
         sent.append(kwargs)
+        return True
 
-    monkeypatch.setattr(
-        "app.api.v1.endpoints.admin_companies.send_company_verification_email",
-        fake_email,
-    )
+    monkeypatch.setattr("app.services.notification_service.email_service.send_email", fake_email)
 
     # A new company appears in unverified filter
     resp = await client.get(
@@ -359,8 +357,8 @@ async def test_admin_can_list_and_verify_companies_and_owner_notified(
 
     # Owner notified
     assert len(sent) == 1
-    assert sent[0]["owner_email"] == EMPLOYER["email"]
-    assert sent[0]["status"] == "approved"
+    assert sent[0]["to"] == EMPLOYER["email"]
+    assert "Documents check out" in sent[0]["html"]
 
     # Reject flow keeps is_verified False
     resp = await client.patch(

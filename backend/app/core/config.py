@@ -63,8 +63,10 @@ class Settings(BaseSettings):
     # Sentry
     SENTRY_DSN: str = ""
 
-    # Firebase Cloud Messaging (empty string disables push notifications)
+    # Firebase Cloud Messaging: a path to the service account file, or its
+    # content for hosts without secret files. Both empty disables push.
     FIREBASE_CREDENTIALS_PATH: str = ""
+    FIREBASE_CREDENTIALS_JSON: str = ""
 
     # Week 8: admin
     # Emails allowed to use super-admin-only operations (require_super_admin).

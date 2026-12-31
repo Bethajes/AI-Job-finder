@@ -182,6 +182,10 @@ class ApplicationSeekerView(_ApplicationFields):
     """What the applicant sees. Never the employer's notes."""
 
 
+class ApplicationSubmitted(ApplicationSeekerView):
+    message: str
+
+
 class StatusChange(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

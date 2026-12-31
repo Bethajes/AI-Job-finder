@@ -339,6 +339,30 @@ class AdminService:
         )
         return {"id": company_id, "detail": detail_msg}
 
+    async def reactivate_company(
+        self,
+        *,
+        admin: User,
+        company_id: uuid.UUID,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
+    ) -> Company:
+        company = await self._get_company(company_id)
+        if company.is_active:
+            raise BadRequestException(detail="This company is not suspended")
+        company.is_active = True
+        await self.audit.log(
+            admin_id=admin.id,
+            action_type=AdminActionType.COMPANY_REACTIVATE,
+            resource_type=AdminResourceType.COMPANY,
+            resource_id=company_id,
+            changes={"is_active": [False, True]},
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+        await self.session.commit()
+        return await self.get_company_detail(company_id)
+
     # ── Job moderation ──────────────────────────────────────────────────
 
     async def list_jobs(

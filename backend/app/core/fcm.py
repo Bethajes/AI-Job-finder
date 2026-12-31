@@ -9,6 +9,7 @@ All functions here are **safe to call from background tasks**: errors are caught
 and logged, never propagated.
 """
 
+import json
 import logging
 import threading
 from typing import Any
@@ -39,9 +40,8 @@ def _ensure_initialized() -> bool:
     if _initialized:
         return True
 
-    cred_path = settings.FIREBASE_CREDENTIALS_PATH
-    if not cred_path:
-        logger.info("FIREBASE_CREDENTIALS_PATH is empty – push notifications disabled")
+    if not settings.FIREBASE_CREDENTIALS_JSON and not settings.FIREBASE_CREDENTIALS_PATH:
+        logger.info("No Firebase credentials: push notifications are disabled")
         return False
 
     if not _fcm_available:
@@ -53,7 +53,11 @@ def _ensure_initialized() -> bool:
             return True
         try:
             if not firebase_admin._apps:
-                cred = credentials.Certificate(cred_path)
+                cred = credentials.Certificate(
+                    json.loads(settings.FIREBASE_CREDENTIALS_JSON)
+                    if settings.FIREBASE_CREDENTIALS_JSON
+                    else settings.FIREBASE_CREDENTIALS_PATH
+                )
                 firebase_admin.initialize_app(cred)
             _initialized = True
             logger.info("Firebase Admin SDK initialised")
@@ -136,7 +140,9 @@ def _is_unregistered_error(exc: Exception) -> bool:
     """Return True if *exc* indicates a permanently invalid device token."""
     # The exception class path changed across firebase-admin versions.
     exc_name = type(exc).__name__
-    if exc_name in ("UnregisteredError", "ThirdPartyAuthError"):
+    # ThirdPartyAuthError is not one: it means that our own Apple certificate is
+    # wrong, and must not cost users their registration.
+    if exc_name in ("UnregisteredError", "SenderIdMismatchError"):
         return True
     # Also catch the common messaging error message pattern.
     msg = str(exc).lower()

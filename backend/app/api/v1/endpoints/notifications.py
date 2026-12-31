@@ -1,25 +1,78 @@
-"""Week 7: Device-token management and notification-preference endpoints."""
+"""Notification list, devices for push, and preferences."""
 
-from fastapi import APIRouter, Depends
+import uuid
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user
 from app.core.database import get_db
+from app.core.pagination import compute_pagination
 from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User
+from app.repositories.notification_repository import NotificationRepository
+from app.schemas.auth import MessageResponse
 from app.schemas.notification import (
     DeviceTokenActionResponse,
     DeviceTokenCreate,
     DeviceTokenRemove,
+    NotificationListResponse,
     NotificationPreferences,
     NotificationPreferencesUpdate,
+    NotificationView,
+    UnreadCount,
 )
-from app.services.notification_service import PushNotificationService
+from app.services.notification_service import NotificationService
 
 router = APIRouter(tags=["notifications"])
 
 
-def _get_push_service(session: AsyncSession) -> PushNotificationService:
-    return PushNotificationService(session)
+def _get_service(session: AsyncSession) -> NotificationService:
+    return NotificationService(session)
+
+
+# ── Notification list ──────────────────────────────────────────────
+
+
+@router.get("/notifications", response_model=NotificationListResponse)
+async def list_notifications(
+    unread_only: bool = False,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> NotificationListResponse:
+    """The user's notifications, newest first."""
+    repository = NotificationRepository(session)
+    items, total = await repository.list_for_user(
+        current_user.id, unread_only=unread_only, offset=(page - 1) * limit, limit=limit
+    )
+    return NotificationListResponse(
+        items=[NotificationView.model_validate(item) for item in items],
+        unread=await repository.count_unread(current_user.id),
+        **compute_pagination(total=total, page=page, limit=limit),
+    )
+
+
+@router.post("/notifications/read-all", response_model=UnreadCount)
+async def mark_all_read(
+    current_user: User = Depends(get_current_user), session: AsyncSession = Depends(get_db)
+) -> UnreadCount:
+    await NotificationRepository(session).mark_read(current_user.id)
+    await session.commit()
+    return UnreadCount(unread=0)
+
+
+@router.post("/notifications/{notification_id}/read", response_model=UnreadCount)
+async def mark_read(
+    notification_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> UnreadCount:
+    """Safe to repeat. An id that is not the user's own changes nothing."""
+    repository = NotificationRepository(session)
+    await repository.mark_read(current_user.id, notification_id)
+    await session.commit()
+    return UnreadCount(unread=await repository.count_unread(current_user.id))
 
 
 # ── Device tokens ───────────────────────────────────────────────────────
@@ -32,7 +85,7 @@ async def register_device_token(
     session: AsyncSession = Depends(get_db),
 ) -> DeviceTokenActionResponse:
     """Register (or update) a device token for push notifications."""
-    svc = _get_push_service(session)
+    svc = _get_service(session)
     device_token = await svc.save_device_token(
         user_id=current_user.id,
         token=body.device_token,
@@ -46,25 +99,21 @@ async def register_device_token(
     )
 
 
-@router.delete("/device-tokens", response_model=DeviceTokenActionResponse)
+@router.delete("/device-tokens", response_model=MessageResponse)
 async def remove_device_token(
     body: DeviceTokenRemove,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-) -> DeviceTokenActionResponse:
+) -> MessageResponse:
     """Remove a device token (e.g. on logout or app uninstall)."""
-    import uuid as _uuid
-
-    svc = _get_push_service(session)
+    svc = _get_service(session)
     removed = await svc.remove_device_token(
         user_id=current_user.id,
         token=body.device_token,
     )
     await session.commit()
-    return DeviceTokenActionResponse(
-        id=_uuid.uuid4() if not removed else _uuid.uuid4(),
-        device_type="",
-        message="Device token removed" if removed else "Device token not found",
+    return MessageResponse(
+        message="Device token removed" if removed else "Device token not found"
     )
 
 

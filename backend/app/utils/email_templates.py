@@ -179,3 +179,10 @@ def company_verification_result_html(
     if admin_notes:
         paragraphs.append(f"Note from the reviewer: {escape(admin_notes)}")
     return f"{heading}: {company_name}", _layout(heading, first_name, paragraphs)
+
+
+def job_taken_down_html(first_name: str, job_title: str, note: str | None) -> tuple[str, str]:
+    paragraphs = [f"A moderator took down {_bold(job_title)}. Job seekers no longer see it."]
+    if note:
+        paragraphs.append(f"Note from the moderator: {escape(note)}")
+    return f"Job taken down: {job_title}", _layout("Job taken down", first_name, paragraphs)
