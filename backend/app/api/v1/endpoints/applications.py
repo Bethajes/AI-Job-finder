@@ -23,7 +23,7 @@ from app.core.client_ip import get_client_ip
 from app.core.database import get_db
 from app.core.enums import TERMINAL_STATUSES, ApplicationSource, ApplicationStatus
 from app.core.pagination import compute_pagination
-from app.core.rate_limit import rate_limit
+from app.core.rate_limit import enforce_rate_limit, rate_limit
 from app.dependencies.company import require_employer
 from app.models.user import User
 from app.schemas.application import (
@@ -41,6 +41,8 @@ from app.schemas.application import (
     ApplicationSubmitted,
     ApplicationWithdraw,
     CompanyApplicationsListResponse,
+    InterviewConfirm,
+    InterviewUpdate,
     MyApplicationsListResponse,
     RecruitmentStatistics,
 )
@@ -48,6 +50,8 @@ from app.services.application_service import ApplicationService
 from app.services.notification_service import (
     announce_application,
     announce_application_status,
+    announce_interview,
+    announce_interview_confirmed,
     announce_withdrawal,
 )
 
@@ -163,7 +167,10 @@ async def list_company_applications(
     min_experience: int | None = Query(None, ge=0, le=60, description="Years"),
     applied_from: datetime | None = None,
     applied_to: datetime | None = None,
-    sort_by: str = Query("applied_at", pattern="^(applied_at|status|matching_skills)$"),
+    upcoming_interviews: bool = Query(False, description="Only interviews that are to come"),
+    sort_by: str = Query(
+        "applied_at", pattern="^(applied_at|status|matching_skills|interview_date)$"
+    ),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
 ) -> CompanyApplicationsListResponse:
     """Applications to the jobs of every company of this employer."""
@@ -179,6 +186,7 @@ async def list_company_applications(
         min_experience=min_experience,
         applied_after=applied_from,
         applied_before=applied_to,
+        upcoming_interviews=upcoming_interviews,
         sort_by=sort_by,
         sort_order=sort_order,
         page=page,
@@ -196,6 +204,7 @@ async def list_company_applications(
             "status": status.value if status else None,
             "applied_from": applied_from.isoformat() if applied_from else None,
             "applied_to": applied_to.isoformat() if applied_to else None,
+            "upcoming_interviews": upcoming_interviews or None,
             "sort_by": sort_by,
             "sort_order": sort_order,
         }.items()
@@ -316,6 +325,44 @@ async def update_application_status(
         announce_application_status, application.id, ApplicationStatus(application.status)
     )
     return ApplicationEmployerView.model_validate(application)
+
+
+@router.put("/{application_id}/interview", response_model=ApplicationEmployerDetail)
+async def set_interview(
+    application_id: uuid.UUID,
+    body: InterviewUpdate,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(require_employer),
+    session: AsyncSession = Depends(get_db),
+) -> ApplicationEmployerDetail:
+    """Set or change the time and place of an interview.
+
+    The applicant is told, and is asked to confirm again."""
+    await enforce_rate_limit(request, "message", caller=str(current_user.id))
+    application, before, is_new = await _get_application_service(session).set_interview(
+        user=current_user, application_id=application_id, **body.model_dump()
+    )
+    if is_new:
+        background_tasks.add_task(announce_interview, application.id, before is not None)
+    return ApplicationEmployerDetail.from_application(application)
+
+
+@router.post("/{application_id}/interview/confirm", response_model=ApplicationSeekerDetail)
+async def confirm_interview(
+    application_id: uuid.UUID,
+    body: InterviewConfirm,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> ApplicationSeekerDetail:
+    """The applicant will come. A 409 means that the time has changed."""
+    application, is_new = await _get_application_service(session).confirm_interview(
+        user=current_user, application_id=application_id, interview_date=body.interview_date
+    )
+    if is_new:
+        background_tasks.add_task(announce_interview_confirmed, application.id)
+    return ApplicationSeekerDetail.model_validate(application)
 
 
 @router.patch("/{application_id}/notes", response_model=ApplicationEmployerDetail)

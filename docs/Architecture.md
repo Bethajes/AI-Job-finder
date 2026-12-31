@@ -63,6 +63,10 @@ rejected by it, and applicants are not told a score.
 colleague can have changed them just before. A change of status locks the application first, so two people who press
 at the same time tell the applicant once. Interviews and offers are made one by one.
 
+**Interviews** have a time and a place: an address, a phone number or a link, in one field. A change empties the
+confirmation and the applicant is told. The applicant sends the time that was on the screen, so nobody confirms
+a time that was changed a moment before. A reminder goes out again after a change.
+
 **Saved searches** are compared with a job when it is first published. That is the search the other way round,
 in one query over all saved searches. A test runs the same filters both ways, so a new filter needs both.
 People who follow the company hear about it as well, then people whose profile it suits. Nobody is told twice.

@@ -15,6 +15,7 @@ see. Use a staging deployment with real accounts, and write down the date and re
 
 - [ ] A cheap Android phone and an iPhone: register, complete the profile, search, apply
 - [ ] The same on a slow mobile connection
+- [ ] The button "Add to Google Calendar" opens the event with the right time and place
 - [ ] A message from the employer reaches the phone, a tap opens the conversation, and the keyboard does not hide the text field
 - [ ] A job shared on Telegram and WhatsApp shows its title, and the button on the page opens the app
 - [ ] Make a CV from the profile in English and in Amharic, open it on the phone, and send it

@@ -349,7 +349,6 @@ export const am = {
   "Taken down": "ከገጹ የተነሳ",
   Team: "ቡድን",
   "The applicant never sees these.": "አመልካቹ ይህን ፈጽሞ አያይም።",
-  "The applicant sees this time.": "አመልካቹ ይህን ሰዓት ያያል።",
   "The CV is not available because the applicant withdrew.": "አመልካቹ ማመልከቻውን ስለሰረዘ ሲቪው የለም።",
   "The description is too long": "መግለጫው በጣም ረጅም ነው",
   "The draft is removed for good.": "ረቂቁ እስከመጨረሻው ይሰረዛል።",
@@ -489,4 +488,26 @@ export const am = {
   "Each of them is told about this right away, and it cannot be undone.":
     "ይህ ለእያንዳንዳቸው ወዲያውኑ ይነገራል፣ መመለስም አይቻልም።",
   "Selected, but not ready for this step: {count}": "የተመረጡ፣ ግን ለዚህ እርምጃ ያልደረሱ፦ {count}",
+  // Interviews
+  "Interview plan": "የቃለ መጠይቁ ቀጠሮ",
+  "Next interviews": "ቀጣይ ቃለ መጠይቆች",
+  "All applicants at the interview stage": "ቃለ መጠይቅ ደረጃ ላይ ያሉ ሁሉም አመልካቾች",
+  Confirmed: "ተረጋግጧል",
+  "Not confirmed yet": "ገና አልተረጋገጠም",
+  Place: "ቦታ",
+  "Choose a day and a time": "ቀንና ሰዓት ይምረጡ",
+  "Choose a time in the future": "ወደፊት የሆነ ሰዓት ይምረጡ",
+  "You can also set or change it later.": "በኋላም መወሰን ወይም መቀየር ይችላሉ።",
+  "An address, the number that you will call, or a link to a video call.":
+    "አድራሻ፣ የሚደውሉበት ስልክ ቁጥር ወይም የቪዲዮ ጥሪ ሊንክ።",
+  "{full_name} does not know yet when the interview is.": "{full_name} ቃለ መጠይቁ መቼ እንደሆነ ገና አያውቁም።",
+  "Set time and place": "ሰዓትና ቦታ ይወስኑ",
+  "Change time or place": "ሰዓት ወይም ቦታ ይቀይሩ",
+  "Interview with {full_name}: {job}": "ከ{full_name} ጋር ቃለ መጠይቅ፦ {job}",
+  "Add to Google Calendar": "ወደ Google ካላንደር ያስገቡ",
+  "The interview is planned": "የቃለ መጠይቁ ቀጠሮ ተይዟል",
+  "Could not save the interview": "ቃለ መጠይቁን ማስቀመጥ አልተቻለም",
+  "{full_name} is told right away, and is asked to confirm.":
+    "{full_name} ወዲያውኑ ይነገራቸዋል፣ እንደሚገኙ እንዲያረጋግጡም ይጠየቃሉ።",
+  "Save and tell the applicant": "አስቀምጥና ለአመልካቹ አሳውቅ",
 } as const satisfies Record<string, string>;

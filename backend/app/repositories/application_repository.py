@@ -164,18 +164,9 @@ class ApplicationRepository:
         return result.scalars().all()
 
     async def claim_interview_reminders(self) -> Sequence[uuid.UUID]:
-        """Interviews within a day, once each. Someone who was invited in the last
+        """Interviews within a day, once each. Someone who was told in the last
         twelve hours still knows, so they are reminded later or not at all."""
         now = datetime.now(UTC)
-        invited_recently = (
-            select(ApplicationStatusChange.id)
-            .where(
-                ApplicationStatusChange.application_id == Application.id,
-                ApplicationStatusChange.status == ApplicationStatus.INTERVIEWED,
-                ApplicationStatusChange.changed_at > now - timedelta(hours=12),
-            )
-            .exists()
-        )
         result = await self.session.execute(
             update(Application)
             .where(
@@ -183,7 +174,10 @@ class ApplicationRepository:
                 Application.interview_date > now,
                 Application.interview_date <= now + timedelta(days=1),
                 Application.interview_reminded_at.is_(None),
-                ~invited_recently,
+                or_(
+                    Application.interview_set_at.is_(None),
+                    Application.interview_set_at <= now - timedelta(hours=12),
+                ),
             )
             # Nothing changed for the people who look at the application.
             .values(interview_reminded_at=now, updated_at=Application.updated_at)
@@ -242,6 +236,7 @@ class ApplicationRepository:
         min_experience: int | None = None,
         applied_after: datetime | None = None,
         applied_before: datetime | None = None,
+        upcoming_interviews: bool = False,
         sort_by: str = "applied_at",
         sort_order: str = "desc",
         offset: int = 0,
@@ -273,9 +268,17 @@ class ApplicationRepository:
                 status=status, applied_after=applied_after, applied_before=applied_before
             )
         )
+        if upcoming_interviews:
+            # The one that is going on now is still of interest.
+            since = datetime.now(UTC) - timedelta(hours=1)
+            conditions += [
+                Application.status == ApplicationStatus.INTERVIEWED,
+                Application.interview_date > since,
+            ]
         total = await self._count(*conditions)
         key: Any = {
             "status": Application.status,
+            "interview_date": Application.interview_date,
             "matching_skills": func.coalesce(func.cardinality(_matching_skills()), 0),
         }.get(sort_by, Application.applied_at)
         result = await self.session.execute(

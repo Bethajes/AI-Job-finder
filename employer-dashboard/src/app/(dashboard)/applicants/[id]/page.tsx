@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { ArrowLeft, Mail, MapPin, Phone } from 'lucide-react';
+import { InterviewCard } from '@/components/applicants/InterviewCard';
 import { MessagesCard } from '@/components/applicants/MessagesCard';
 import { NotesCard } from '@/components/applicants/NotesCard';
 import { ResumeButton } from '@/components/applicants/ResumeButton';
@@ -115,6 +116,7 @@ function Details({ application }: { application: ApplicationDetail }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {application.status === 'interviewed' && <InterviewCard application={application} />}
           <Section title={t('Cover letter')}>
             <p className="whitespace-pre-wrap text-sm">
               {application.cover_letter || t('No cover letter.')}
@@ -211,7 +213,7 @@ function Details({ application }: { application: ApplicationDetail }) {
                 </li>
               ))}
             </ol>
-            {application.interview_date && (
+            {application.status !== 'interviewed' && application.interview_date && (
               <p className="mt-3 border-t pt-3 text-sm">{t('Interview: {date}', { date: formatInterview(application.interview_date) })}</p>
             )}
           </Section>

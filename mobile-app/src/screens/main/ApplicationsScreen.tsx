@@ -94,6 +94,12 @@ export function ApplicationsScreen() {
                   ? t('Interview on {interview_date}', { interview_date: formatInterview(item.interview_date) })
                   : t('Sent on {applied_at}', { applied_at: formatDate(item.applied_at) })}
               </Text>
+              {item.status === 'interviewed' &&
+              item.interview_date &&
+              !item.interview_confirmed_at &&
+              new Date(item.interview_date) > new Date() ? (
+                <Text style={styles.unread}>{t('Say whether you will come')}</Text>
+              ) : null}
             </View>
           </Pressable>
         )}

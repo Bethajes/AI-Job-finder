@@ -19,6 +19,8 @@ class NotificationType(str, enum.Enum):
     company_invitation = "company_invitation"
     new_message = "new_message"
     interview_reminder = "interview_reminder"
+    interview_changed = "interview_changed"
+    interview_confirmed = "interview_confirmed"
     saved_job_closing = "saved_job_closing"
 
 

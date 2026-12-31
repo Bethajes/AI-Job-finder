@@ -107,7 +107,12 @@ AMHARIC = {
         "በ{company} ለ{job} ሥራ ያቀረቡት ማመልከቻ አሁን ያለበት ሁኔታ፦ {status}።",
     "Your application for {job} at {company} is now {status}. Interview: {time}.":
         "በ{company} ለ{job} ሥራ ያቀረቡት ማመልከቻ አሁን ያለበት ሁኔታ፦ {status}። ቃለ መጠይቅ፦ {time}።",
+    "Your application for {job} at {company} is now {status}. Interview: {time}. Place: {place}":
+        "በ{company} ለ{job} ሥራ ያቀረቡት ማመልከቻ አሁን ያለበት ሁኔታ፦ {status}። ቃለ መጠይቅ፦ {time}። ቦታ፦ {place}",
     "Interview: {time}.": "ቃለ መጠይቅ፦ {time}።",
+    "Place: {place}": "ቦታ፦ {place}",
+    "Open the application in the JobFinder app to confirm that you will come.":
+        "እንደሚገኙ ለማረጋገጥ በJobFinder መተግበሪያ ውስጥ ማመልከቻውን ይክፈቱ።",
     "submitted": "ተልኳል",
     "under review": "በመታየት ላይ",
     "shortlisted": "ለቀጣዩ ዙር ተመርጠዋል",
@@ -123,6 +128,16 @@ AMHARIC = {
     "Application sent": "ማመልከቻዎ ተልኳል",
     "You applied for {job} at {company}.": "በ{company} ለ{job} ሥራ አመልክተዋል።",
     "New applicant": "አዲስ አመልካች",
+    # Interviews
+    "Your interview is planned": "የቃለ መጠይቅዎ ቀጠሮ ተይዟል",
+    "Your interview has changed": "የቃለ መጠይቅዎ ቀጠሮ ተቀይሯል",
+    "Your interview for {job} at {company}: {time}. Place: {place}":
+        "በ{company} ለ{job} ሥራ ያለዎት ቃለ መጠይቅ፦ {time}። ቦታ፦ {place}",
+    "Interview confirmed": "ቃለ መጠይቁ ተረጋግጧል",
+    "{name} will come to the interview for {job}: {time}.":
+        "{name} ለ{job} ሥራ በሚደረገው ቃለ መጠይቅ ላይ እንደሚገኙ አረጋግጠዋል፦ {time}።",
+    "{name} has confirmed.": "{name} እንደሚገኙ አረጋግጠዋል።",
+    "{name} has not confirmed yet.": "{name} እንደሚገኙ ገና አላረጋገጡም።",
     # Reminders
     "Interview soon: {job}": "ቃለ መጠይቁ ደርሷል፦ {job}",
     "Interview soon": "ቃለ መጠይቁ ደርሷል",

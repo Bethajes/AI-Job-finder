@@ -219,6 +219,10 @@ export interface Application {
   updated_at: string;
   viewed_at: string | null;
   interview_date: string | null;
+  /** An address, a phone number or a link. */
+  interview_place: string | null;
+  /** When the applicant said that they will come. */
+  interview_confirmed_at: string | null;
   /** From the employer, and not seen yet. */
   unread_messages: number;
   job: ApplicationJobBrief;

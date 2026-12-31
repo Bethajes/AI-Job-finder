@@ -3,12 +3,14 @@
 import datetime as dt
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
     computed_field,
     field_validator,
     model_validator,
@@ -56,12 +58,21 @@ class ApplicationCreate(BaseModel):
 # ── Update ──────────────────────────────────────────────────────────
 
 
+InterviewPlace = Annotated[
+    str | None,
+    StringConstraints(strip_whitespace=True, max_length=300),
+    AfterValidator(lambda place: place or None),
+    Field(description="An address, a phone number or a link"),
+]
+
+
 class ApplicationStatusUpdate(BaseModel):
-    """Employer-driven status change (+ optional notes / interview date)."""
+    """Employer-driven status change (+ optional notes / interview)."""
 
     status: ApplicationStatusLiteral
     employer_notes: str | None = Field(None, max_length=5000)
     interview_date: datetime | None = None
+    interview_place: InterviewPlace = None
 
     @model_validator(mode="after")
     def validate_interview_date(self) -> "ApplicationStatusUpdate":
@@ -69,7 +80,20 @@ class ApplicationStatusUpdate(BaseModel):
             raise ValueError(
                 "interview_date can only be set when moving to 'interviewed'"
             )
+        if self.interview_place is not None and self.interview_date is None:
+            raise ValueError("interview_place needs an interview_date")
         return self
+
+
+class InterviewUpdate(BaseModel):
+    """The new time and place. Both replace what was there."""
+
+    interview_date: datetime
+    interview_place: InterviewPlace = None
+
+
+class InterviewConfirm(BaseModel):
+    interview_date: datetime = Field(description="The time that the applicant saw")
 
 
 class ApplicationsMove(BaseModel):
@@ -180,6 +204,9 @@ class _ApplicationFields(BaseModel):
     updated_at: datetime
     viewed_at: datetime | None = None
     interview_date: datetime | None = None
+    interview_place: str | None = None
+    # When the applicant said that they will come.
+    interview_confirmed_at: datetime | None = None
     # What the other side wrote and nobody on your side has seen.
     unread_messages: int = 0
     job: ApplicationJobBrief

@@ -117,12 +117,14 @@ Who: – is anyone, "any" is every signed-in user.
 | --- | --- | --- | --- |
 | POST | `/applications` | seeker | Form data: `job_id`, `cover_letter`, and `resume` (a file) or `resume_id`. With neither, the default CV. |
 | GET | `/applications/me` | seeker | Own applications. Filters: `page`, `limit`, `status`, `applied_from`, `applied_to`, `job_title` |
-| GET | `/applications/company` | employer | Applications to own jobs. Filters: `page`, `limit`, `company_id`, `job_id`, `status`, `applicant` (name or email), `search` (name, email or profile), `city`, `min_experience`, `applied_from`, `applied_to`, `sort_by` (`applied_at`, `status`, `matching_skills`), `sort_order` |
+| GET | `/applications/company` | employer | Applications to own jobs. Filters: `page`, `limit`, `company_id`, `job_id`, `status`, `applicant` (name or email), `search` (name, email or profile), `city`, `min_experience`, `applied_from`, `applied_to`, `upcoming_interviews`, `sort_by` (`applied_at`, `status`, `matching_skills`, `interview_date`), `sort_order` |
 | GET | `/applications/me/summary` | seeker | Own numbers |
 | GET | `/applications/company/statistics` | employer | Numbers for the dashboard. Filters: `company_id` |
 | GET | `/applications/{application_id}` | its two sides | Details, history and `next_statuses` |
 | GET | `/applications/{application_id}/resume` | its two sides | The CV that was sent |
-| PATCH | `/applications/{application_id}/status` | employer | Move to one of `next_statuses` |
+| PATCH | `/applications/{application_id}/status` | employer | Move to one of `next_statuses`. With `interviewed`, also `interview_date` and `interview_place` if they are known |
+| PUT | `/applications/{application_id}/interview` | employer | Set or change `interview_date` and `interview_place`. The applicant is told, and must confirm again |
+| POST | `/applications/{application_id}/interview/confirm` | seeker | The applicant will come. Send the `interview_date` that was on the screen: 409 means that it has changed |
 | PATCH | `/applications/status` | employer | Move up to 100 `application_ids` to `viewed`, `shortlisted` or `rejected`. Returns the ids that `changed` and those `skipped` because their status does not allow it |
 | PATCH | `/applications/{application_id}/notes` | employer | Private notes |
 | PATCH | `/applications/{application_id}/withdraw` | seeker | Withdraw |

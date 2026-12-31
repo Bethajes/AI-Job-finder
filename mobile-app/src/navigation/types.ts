@@ -20,7 +20,8 @@ export type RootStackParamList = {
   Company: { slug: string };
   FollowedCompanies: undefined;
   ApplicationDetail: { applicationId: string };
-  Messages: { applicationId: string };
+  /** The draft is only typed in. The person sends it. */
+  Messages: { applicationId: string; draft?: string };
   Notifications: undefined;
   SavedJobs: undefined;
   SavedSearches: undefined;

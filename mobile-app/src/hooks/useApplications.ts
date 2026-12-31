@@ -56,6 +56,15 @@ export function useApplyToJob() {
   });
 }
 
+export function useConfirmInterview(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (seen: string) => applicationsApi.confirmInterview(id, seen),
+    // Also after a refusal: then there is a new time to show.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: applicationsKeys.all }),
+  });
+}
+
 export function useWithdrawApplication() {
   const queryClient = useQueryClient();
   return useMutation({

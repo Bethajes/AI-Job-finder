@@ -13,7 +13,7 @@ import {
   showError,
   showMessage,
 } from '../../components/common';
-import { ApplicationStatusBadge } from '../../components/jobs';
+import { ApplicationStatusBadge, InterviewCard } from '../../components/jobs';
 import { statusLabel } from '../../constants/labels';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { useApplication, useWithdrawApplication } from '../../hooks/useApplications';
@@ -21,7 +21,7 @@ import { t } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
 import { ApplicationStatus } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
-import { formatDateTime, formatInterview } from '../../utils/format';
+import { formatDateTime } from '../../utils/format';
 
 /** After these, nothing changes any more. */
 const FINISHED: ApplicationStatus[] = ['hired', 'rejected', 'withdrawn'];
@@ -68,9 +68,6 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
         </Text>
         <Text style={styles.muted}>{data.job.company_name}</Text>
         <ApplicationStatusBadge status={data.status} />
-        {data.status === 'interviewed' && data.interview_date ? (
-          <Text style={styles.interview}>{t('Interview: {interview_date}', { interview_date: formatInterview(data.interview_date) })}</Text>
-        ) : null}
         <Button
           title={t('See the job')}
           variant="outline"
@@ -86,6 +83,18 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
           onPress={() => navigation.navigate('Messages', { applicationId: data.id })}
         />
       </Card>
+
+      {data.status === 'interviewed' ? (
+        <InterviewCard
+          application={data}
+          onAskForAnotherTime={() =>
+            navigation.navigate('Messages', {
+              applicationId: data.id,
+              draft: t('Could we do the interview at another time?'),
+            })
+          }
+        />
+      ) : null}
 
       <SectionTitle>{t('History')}</SectionTitle>
       <Card style={styles.card}>
@@ -120,7 +129,6 @@ const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   title: { fontSize: fontSize.lg, fontFamily: fontFamily.bold, color: colors.text },
   muted: { fontSize: fontSize.sm, color: colors.textMuted },
-  interview: { fontSize: fontSize.md, fontFamily: fontFamily.medium, color: colors.warning },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 28 },
   dot: { width: 8, height: 8, borderRadius: radius.pill, backgroundColor: colors.primary },
   stepText: { flex: 1, fontSize: fontSize.md, color: colors.text },

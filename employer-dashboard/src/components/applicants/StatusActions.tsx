@@ -3,9 +3,8 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { FormField } from '@/components/FormField';
+import { InterviewFields, useInterviewForm } from '@/components/applicants/InterviewFields';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useUpdateApplicationStatus } from '@/hooks/useApplications';
 import { t, type Text } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
@@ -28,20 +27,16 @@ export function actionLabel(status: ApplicationStatus): string {
 /** One button for each status that the application can move to. */
 export function StatusActions({ application }: { application: ApplicationDetail }) {
   const [next, setNext] = useState<ApplicationStatus | null>(null);
-  const [interviewTime, setInterviewTime] = useState('');
+  const interview = useInterviewForm();
   const update = useUpdateApplicationStatus(application.id);
 
   if (!application.next_statuses.length) return null;
 
   async function confirm() {
     if (!next) return;
+    const plan = next === 'interviewed' ? interview.read(false) : {};
     try {
-      await update.mutateAsync({
-        status: next,
-        ...(next === 'interviewed' && interviewTime
-          ? { interview_date: new Date(interviewTime).toISOString() }
-          : {}),
-      });
+      await update.mutateAsync({ status: next, ...plan });
       toast.success(t('Moved to {value}', { value: APPLICATION_STATUS_LABELS[next].toLowerCase() }));
     } catch (error) {
       toast.error(getApiErrorMessage(error, t('Could not change the status')));
@@ -70,20 +65,7 @@ export function StatusActions({ application }: { application: ApplicationDetail 
           destructive={next === 'rejected'}
           onConfirm={confirm}
         >
-          {next === 'interviewed' && (
-            <FormField
-              id="interview_date"
-              label={t('Interview time')}
-              optional
-              hint={t('The applicant sees this time.')}
-            >
-              <Input
-                type="datetime-local"
-                value={interviewTime}
-                onChange={(event) => setInterviewTime(event.target.value)}
-              />
-            </FormField>
-          )}
+          {next === 'interviewed' && <InterviewFields form={interview} optional />}
         </ConfirmDialog>
       )}
     </div>

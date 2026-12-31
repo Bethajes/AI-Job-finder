@@ -18,7 +18,9 @@ export interface ApplicationFilters {
   search?: string;
   city?: string;
   min_experience?: string;
-  sort_by?: "applied_at" | "matching_skills";
+  upcoming_interviews?: boolean;
+  sort_by?: "applied_at" | "matching_skills" | "interview_date";
+  sort_order?: "asc" | "desc";
   page?: number;
   limit?: number;
 }
@@ -54,8 +56,21 @@ export function useRecruitmentStatistics() {
 export function useUpdateApplicationStatus(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { status: ApplicationStatus; interview_date?: string }) =>
+    mutationFn: async (data: { status: ApplicationStatus } & InterviewPlan) =>
       (await api.patch<Application>(`/applications/${id}/status`, data)).data,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY }),
+  });
+}
+
+interface InterviewPlan {
+  interview_date?: string;
+  interview_place?: string | null;
+}
+
+export function useSetInterview(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (plan: InterviewPlan) => api.put(`/applications/${id}/interview`, plan),
     onSettled: () => queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY }),
   });
 }
