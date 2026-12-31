@@ -49,6 +49,7 @@ export function JobsScreen() {
     [jobsQuery.data],
   );
 
+  const isSimilar = jobsQuery.data?.pages[0]?.is_similar ?? false;
   const activeFilterCount = Object.keys(filters).length;
 
   const loadMore = useCallback(() => {
@@ -115,6 +116,13 @@ export function JobsScreen() {
               onRefresh={() => void refetch()}
               tintColor={colors.primary}
             />
+          }
+          ListHeaderComponent={
+            isSimilar ? (
+              <Text style={styles.similar}>
+                Nothing matches “{searchQuery}” exactly. These jobs are similar.
+              </Text>
+            ) : null
           }
           ListEmptyComponent={
             <StateCard
@@ -207,6 +215,11 @@ const styles = StyleSheet.create({
   },
   clearFiltersText: {
     fontSize: fontSize.sm - 1,
+    color: colors.textMuted,
+  },
+  similar: {
+    marginBottom: spacing.md,
+    fontSize: fontSize.sm,
     color: colors.textMuted,
   },
   footerLoading: {

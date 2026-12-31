@@ -87,7 +87,7 @@ Who: – is anyone, "any" is every signed-in user.
 | --- | --- | --- | --- |
 | GET | `/jobs` | – | Older list, kept for existing clients. Use `/jobs/search`. Filters: `page`, `page_size`, `company_id`, `status`, `employment_type`, `experience_level`, `location`, `category`, `is_remote`, `search` |
 | POST | `/jobs` | employer | Create a draft |
-| GET | `/jobs/search` | – | Search open jobs. Without `q`, the newest come first. Filters: `q`, `title`, `company`, `company_id`, `employment_type`, `experience_level`, `education_level`, `work_arrangement`, `industry`, `category`, `location`, `salary_min`, `salary_max`, `currency`, `is_remote`, `is_featured`, `days_ago`, `sort_by`, `sort_order`, `page`, `limit` |
+| GET | `/jobs/search` | – | Search open jobs. Without `q`, the newest come first. `is_similar` marks results that only resemble `q`. Filters: `q`, `title`, `company`, `company_id`, `employment_type`, `experience_level`, `education_level`, `work_arrangement`, `industry`, `category`, `location`, `salary_min`, `salary_max`, `currency`, `is_remote`, `is_featured`, `days_ago`, `sort_by`, `sort_order`, `page`, `limit` |
 | GET | `/jobs/mine` | employer | Own jobs in every status. Filters: `company_id`, `status`, `q`, `page`, `limit` |
 | GET | `/jobs/{job_id}` | – | One job. Only its employer sees drafts and closed jobs. Filters: `include_related` |
 | PUT | `/jobs/{job_id}` | employer | Change the fields that are sent |

@@ -31,7 +31,6 @@ the starting point and [PRD.md](PRD.md) for what it does.
 - Amharic: move the texts of the three apps into language files
 - Push messages on iPhones (needs the Firebase SDK in the iOS app)
 - Several people for one company
-- Search that forgives typing mistakes
 - Sessions in `HttpOnly` cookies for the dashboards, once everything has its own domain
 
 ## Later, if approved
