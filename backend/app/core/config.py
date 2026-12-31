@@ -39,7 +39,11 @@ class Settings(BaseSettings):
     WEB_APP_URL: str = "http://localhost:3000"
 
     # CORS
-    CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:8081"]
+    CORS_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "http://localhost:8081",
+    ]
 
     # Cloudinary
     CLOUDINARY_CLOUD_NAME: str = ""

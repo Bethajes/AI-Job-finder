@@ -1,8 +1,7 @@
-'use client';
-
-import { ApplicantRow } from '@/components/applicants/ApplicantRow';
+import Link from 'next/link';
+import { format } from 'date-fns';
+import { StatusBadge } from '@/components/applicants/StatusBadge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -11,59 +10,45 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { Application, ApplicationStatus } from '@/types';
+import type { Application } from '@/types';
 
-export function ApplicantTable({
-  applications,
-  isLoading,
-  onStatusChange,
-  pendingId,
-}: {
-  applications?: Application[];
-  isLoading: boolean;
-  onStatusChange: (applicationId: string, newStatus: ApplicationStatus) => void;
-  pendingId?: string | null;
-}) {
-  if (isLoading) {
-    return (
-      <div className="space-y-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-14 w-full" />
-        ))}
-      </div>
-    );
-  }
-
+export function ApplicantTable({ applications }: { applications: Application[] }) {
   return (
-    <Card>
+    <Card className="py-0">
       <CardContent className="p-0">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Applicant</TableHead>
-              <TableHead>Applied For</TableHead>
+              <TableHead>Job</TableHead>
               <TableHead>Applied</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {applications?.length ? (
-              applications.map((application) => (
-                <ApplicantRow
-                  key={application.id}
-                  application={application}
-                  onStatusChange={onStatusChange}
-                  isUpdating={pendingId === application.id}
-                />
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
-                  No applications found.
+            {applications.map(({ id, applicant, job, applied_at, status }) => (
+              <TableRow key={id}>
+                <TableCell className="max-w-64">
+                  <Link
+                    href={`/applicants/${id}`}
+                    className="block truncate font-medium hover:underline"
+                  >
+                    {applicant.full_name}
+                  </Link>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {[applicant.headline, applicant.location].filter(Boolean).join(' · ') ||
+                      applicant.email}
+                  </p>
+                </TableCell>
+                <TableCell className="max-w-56 truncate">{job.title}</TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {format(new Date(applied_at), 'd MMM yyyy')}
+                </TableCell>
+                <TableCell>
+                  <StatusBadge status={status} />
                 </TableCell>
               </TableRow>
-            )}
+            ))}
           </TableBody>
         </Table>
       </CardContent>

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { SESSION_COOKIE } from "@/lib/navigation";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
@@ -20,23 +21,29 @@ export function resolveFileUrl(url: string): string {
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
+  // Repeats a parameter for each value: status=a&status=b
+  paramsSerializer: { indexes: null },
 });
 
-function setAuthCookie(token: string) {
+/**
+ * Tells the server that someone is signed in, so that it can redirect. It is
+ * only a marker: the token itself is never sent to this site.
+ */
+function setSessionMarker() {
   const secure = window.location.protocol === "https:" ? "; secure" : "";
-  document.cookie = `accessToken=${token}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax${secure}`;
+  document.cookie = `${SESSION_COOKIE}=1; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax${secure}`;
 }
 
 export function storeTokens(tokens: { access_token: string; refresh_token: string }) {
   localStorage.setItem(ACCESS_TOKEN_KEY, tokens.access_token);
   localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refresh_token);
-  setAuthCookie(tokens.access_token);
+  setSessionMarker();
 }
 
 export function clearTokens() {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
-  document.cookie = "accessToken=; path=/; max-age=0";
+  document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0`;
 }
 
 let refreshPromise: Promise<string | null> | null = null;

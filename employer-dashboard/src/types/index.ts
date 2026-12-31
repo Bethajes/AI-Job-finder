@@ -22,36 +22,65 @@ export type ApplicationStatus =
   | "withdrawn";
 
 export const EMPLOYMENT_TYPES: { value: EmploymentType; label: string }[] = [
-  { value: "full-time", label: "Full Time" },
-  { value: "part-time", label: "Part Time" },
+  { value: "full-time", label: "Full time" },
+  { value: "part-time", label: "Part time" },
   { value: "contract", label: "Contract" },
   { value: "internship", label: "Internship" },
+];
+
+export type WorkArrangement = "on-site" | "hybrid" | "remote";
+export const WORK_ARRANGEMENTS: { value: WorkArrangement; label: string }[] = [
+  { value: "on-site", label: "On site" },
+  { value: "hybrid", label: "Hybrid" },
   { value: "remote", label: "Remote" },
 ];
 
+export type EducationLevel =
+  | "none"
+  | "high-school"
+  | "tvet"
+  | "diploma"
+  | "bachelor"
+  | "master"
+  | "doctorate";
+export const EDUCATION_LEVELS: { value: EducationLevel; label: string }[] = [
+  { value: "none", label: "No formal education needed" },
+  { value: "high-school", label: "High school" },
+  { value: "tvet", label: "TVET certificate" },
+  { value: "diploma", label: "Diploma" },
+  { value: "bachelor", label: "Bachelor's degree" },
+  { value: "master", label: "Master's degree" },
+  { value: "doctorate", label: "Doctorate" },
+];
+
 export const EXPERIENCE_LEVELS: { value: ExperienceLevel; label: string }[] = [
-  { value: "entry", label: "Entry Level" },
-  { value: "mid", label: "Mid Level" },
+  { value: "entry", label: "Entry level or graduate" },
+  { value: "mid", label: "Mid level" },
   { value: "senior", label: "Senior" },
   { value: "lead", label: "Lead" },
 ];
 
-export const JOB_STATUSES: JobStatus[] = [
-  "draft",
-  "published",
-  "closed",
-  "expired",
-];
+export const JOB_STATUSES: JobStatus[] = ["draft", "published", "closed", "expired"];
 
-export const APPLICATION_STATUSES: ApplicationStatus[] = [
-  "applied",
-  "viewed",
-  "shortlisted",
-  "interviewed",
-  "offered",
-  "hired",
-  "rejected",
-];
+/** What people see for each status. The API keeps the short names. */
+export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
+  applied: "New",
+  viewed: "Under review",
+  shortlisted: "Shortlisted",
+  interviewed: "Interview",
+  offered: "Offer made",
+  hired: "Accepted",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
+};
+export const APPLICATION_STATUSES = Object.keys(APPLICATION_STATUS_LABELS) as ApplicationStatus[];
+
+export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
+  draft: "Draft",
+  published: "Published",
+  closed: "Closed",
+  expired: "Expired",
+};
 
 export interface User {
   id: string;
@@ -93,7 +122,13 @@ export interface Job {
   salary_max?: number | null;
   currency: string;
   location?: string | null;
+  region?: string | null;
+  work_arrangement: WorkArrangement;
+  education_level?: EducationLevel | null;
+  vacancies: number;
+  industry?: string | null;
   is_remote: boolean;
+  is_open: boolean;
   company_id: string;
   posted_by_id: string;
   company: CompanyBrief;
@@ -110,13 +145,20 @@ export interface Job {
   updated_at: string;
 }
 
-/** GET /jobs pagination shape */
-export interface JobListResponse {
-  items: Job[];
+export interface Page<T> {
+  items: T[];
   total: number;
   page: number;
-  page_size: number;
-  total_pages: number;
+  limit: number;
+  pages: number;
+  has_next: boolean;
+  has_previous: boolean;
+}
+
+/** GET /jobs/mine */
+export interface OwnJob extends Job {
+  /** Taken down by a moderator. */
+  is_hidden: boolean;
 }
 
 export interface ApplicationJobBrief {
@@ -135,6 +177,7 @@ export interface ApplicantSummary {
   headline?: string | null;
   location?: string | null;
   experience_years?: number | null;
+  photo_url?: string | null;
 }
 
 export interface Application {
@@ -153,7 +196,6 @@ export interface Application {
   job: ApplicationJobBrief;
   applicant: ApplicantSummary;
   employer_notes?: string | null;
-  ip_address?: string | null;
 }
 
 export type VerificationStatus = "unverified" | "pending" | "approved" | "rejected";
@@ -188,16 +230,39 @@ export interface ReferenceData {
   languages: string[];
 }
 
-/** GET /applications/company pagination shape */
-export interface CompanyApplicationsListResponse {
-  items: Application[];
-  total: number;
-  page: number;
-  limit: number;
-  pages: number;
-  has_next: boolean;
-  has_previous: boolean;
-  filters: Record<string, unknown>;
+/** GET /applications/{id} for the employer */
+export interface ApplicationDetail extends Application {
+  status_changes: { status: ApplicationStatus; changed_at: string }[];
+  applicant_phone: string | null;
+  applicant_profile: {
+    bio: string | null;
+    skills: string[] | null;
+    languages: { name: string; proficiency: string }[] | null;
+    education: EducationEntry[] | null;
+    work_experience: WorkEntry[] | null;
+  } | null;
+  next_statuses: ApplicationStatus[];
+}
+
+/** GET /applications/company/statistics */
+export interface RecruitmentStatistics {
+  total_jobs: number;
+  jobs_by_status: Partial<Record<JobStatus, number>>;
+  total_views: number;
+  total_applications: number;
+  applications_by_status: Partial<Record<ApplicationStatus, number>>;
+  applications_last_30_days: { date: string; count: number }[];
+  top_jobs: { id: string; title: string; views_count: number; applications_count: number }[];
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, string>;
+  read_at: string | null;
+  created_at: string;
 }
 
 export function formatSalary(job: Pick<Job, "salary_min" | "salary_max" | "currency">): string {
@@ -208,4 +273,22 @@ export function formatSalary(job: Pick<Job, "salary_min" | "salary_max" | "curre
   if (job.salary_min) return `From ${fmt(job.salary_min)} ${job.currency}`;
   if (job.salary_max) return `Up to ${fmt(job.salary_max)} ${job.currency}`;
   return "Negotiable";
+}
+
+export interface EducationEntry {
+  institution: string;
+  degree: string;
+  field_of_study?: string | null;
+  start_year?: number | null;
+  end_year?: number | null;
+}
+
+/** Dates are months: 2024-09. */
+export interface WorkEntry {
+  job_title: string;
+  company: string;
+  location?: string | null;
+  start_date: string;
+  end_date?: string | null;
+  description?: string | null;
 }

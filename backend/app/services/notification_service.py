@@ -9,6 +9,7 @@ import functools
 import logging
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
+from datetime import timedelta, timezone
 from typing import Any
 
 from sqlalchemy import String, func, literal, or_, select
@@ -36,6 +37,9 @@ logger = logging.getLogger(__name__)
 email_service = EmailService()
 
 MAX_ALERTS_PER_JOB = 500
+# Ethiopia is three hours ahead of UTC all year. Its 12-hour local clock is not
+# used, because times from a computer would then be ambiguous.
+ETHIOPIA_TIME = timezone(timedelta(hours=3))
 
 
 def preferences_of(user: User) -> dict[str, Any]:
@@ -206,6 +210,10 @@ async def announce_application_status(application_id: uuid.UUID, status: Applica
         if application is None:
             return
         applicant, job = application.applicant, application.job
+        interview_time = None
+        if status == ApplicationStatus.INTERVIEWED and application.interview_date:
+            local = application.interview_date.astimezone(ETHIOPIA_TIME)
+            interview_time = f"{local:%A} {local.day} {local:%B %Y, %H:%M} (Addis Ababa time)"
         await NotificationService(session).notify(
             [applicant],
             type=NotificationType.application_status,
@@ -213,6 +221,7 @@ async def announce_application_status(application_id: uuid.UUID, status: Applica
             body=(
                 f"Your application for {job.title} at {job.company.name} "
                 f"is now {STATUS_LABELS[status.value]}."
+                + (f" Interview: {interview_time}." if interview_time else "")
             ),
             data={"application_id": application.id, "job_id": job.id, "status": status.value},
             push_preference="application_updates",
@@ -221,7 +230,11 @@ async def announce_application_status(application_id: uuid.UUID, status: Applica
             await _email(
                 applicant,
                 email_templates.application_status_update_html(
-                    applicant.first_name, job.title, job.company.name, status.value
+                    applicant.first_name,
+                    job.title,
+                    job.company.name,
+                    status.value,
+                    interview_time,
                 ),
             )
 

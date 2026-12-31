@@ -1,81 +1,67 @@
 "use client";
 
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
-import type { Application, ApplicationStatus, CompanyApplicationsListResponse } from "@/types";
+import type {
+  Application,
+  ApplicationDetail,
+  ApplicationStatus,
+  Page,
+  RecruitmentStatistics,
+} from "@/types";
 
-export const APPLICATIONS_QUERY_KEY = ["applications"];
+const APPLICATIONS_QUERY_KEY = ["applications"];
 
 export interface ApplicationFilters {
   status?: string;
   job_id?: string;
-  sort_by?: "applied_at" | "status";
-  sort_order?: "asc" | "desc";
   page?: number;
+  limit?: number;
 }
 
 export function useApplications(filters: ApplicationFilters = {}) {
   return useQuery({
-    queryKey: [...APPLICATIONS_QUERY_KEY, "company", filters],
-    queryFn: async () => {
-      const res = await api.get<CompanyApplicationsListResponse>(
-        "/applications/company",
-        { params: { page_size: undefined, ...cleanParams(filters), limit: 20 } }
-      );
-      return res.data;
-    },
+    queryKey: [...APPLICATIONS_QUERY_KEY, "list", filters],
+    queryFn: async () =>
+      (
+        await api.get<Page<Application>>("/applications/company", {
+          params: { limit: 20, sort_by: "applied_at", sort_order: "desc", ...filters },
+        })
+      ).data,
     placeholderData: (previous) => previous,
   });
 }
 
-function cleanParams(filters: ApplicationFilters) {
-  return Object.fromEntries(
-    Object.entries(filters).filter(([, value]) => value !== undefined && value !== "")
-  );
+export function useApplication(id: string) {
+  return useQuery({
+    queryKey: [...APPLICATIONS_QUERY_KEY, "detail", id],
+    queryFn: async () => (await api.get<ApplicationDetail>(`/applications/${id}`)).data,
+  });
 }
 
-export function useUpdateApplicationStatus() {
+export function useRecruitmentStatistics() {
+  return useQuery({
+    queryKey: [...APPLICATIONS_QUERY_KEY, "statistics"],
+    queryFn: async () =>
+      (await api.get<RecruitmentStatistics>("/applications/company/statistics")).data,
+  });
+}
+
+export function useUpdateApplicationStatus(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      applicationId,
-      status,
-    }: {
-      applicationId: string;
-      status: ApplicationStatus;
-    }) => {
-      const res = await api.patch<Application>(
-        `/applications/${applicationId}/status`,
-        { status }
-      );
-      return res.data;
-    },
-    onMutate: async ({ applicationId, status }) => {
-      // Optimistic update so the dropdown reflects the change instantly.
-      await queryClient.cancelQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-      const previousLists = queryClient.getQueriesData<CompanyApplicationsListResponse>({
-        queryKey: [...APPLICATIONS_QUERY_KEY, "company"],
-      });
-      for (const [key, data] of previousLists) {
-        if (!data) continue;
-        queryClient.setQueryData<CompanyApplicationsListResponse>(key, {
-          ...data,
-          items: data.items.map((item) =>
-            item.id === applicationId ? { ...item, status } : item
-          ),
-        });
-      }
-      return { previousLists };
-    },
-    onError: (_error, _vars, context) => {
-      context?.previousLists.forEach(([key, data]) => queryClient.setQueryData(key, data));
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY });
-    },
+    mutationFn: async (data: { status: ApplicationStatus; interview_date?: string }) =>
+      (await api.patch<Application>(`/applications/${id}/status`, data)).data,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY }),
+  });
+}
+
+export function useUpdateNotes(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (employer_notes: string | null) =>
+      (await api.patch<ApplicationDetail>(`/applications/${id}/notes`, { employer_notes })).data,
+    onSuccess: (saved) =>
+      queryClient.setQueryData([...APPLICATIONS_QUERY_KEY, "detail", id], saved),
   });
 }

@@ -1,25 +1,30 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { Sidebar } from '@/components/dashboard/Sidebar';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { Header } from '@/components/dashboard/Header';
+import { BottomBar, Sidebar } from '@/components/dashboard/Sidebar';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 
-/**
- * Employer dashboard chrome. Admin routes (/admin/*) render their own
- * layout (see app/(dashboard)/admin/layout.tsx), so they bypass this shell.
- */
 export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
   const pathname = usePathname();
-  if (pathname.startsWith('/admin')) {
-    return <>{children}</>;
-  }
+
+  useEffect(() => {
+    if (!isLoading && !user) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [isLoading, user, router, pathname]);
 
   return (
-    <div className="flex h-screen">
+    <div className="flex h-dvh">
       <Sidebar />
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Header />
-        <main className="flex-1 overflow-y-auto p-6 bg-slate-50">{children}</main>
+        <main className="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-6">
+          {user ? children : <Skeleton className="h-96 w-full" />}
+        </main>
+        <BottomBar />
       </div>
     </div>
   );

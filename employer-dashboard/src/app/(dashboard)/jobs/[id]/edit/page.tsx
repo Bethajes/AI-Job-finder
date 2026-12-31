@@ -1,99 +1,66 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { JobForm, type JobFormDefaultValues } from '@/components/jobs/JobForm';
+import { ErrorState } from '@/components/ErrorState';
+import { JobForm } from '@/components/jobs/JobForm';
+import { JobStatusBadge } from '@/components/jobs/JobStatusBadge';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useJob, useUpdateJob, type JobPayload } from '@/hooks/useJobs';
-import { splitLines, type JobFormOutput } from '@/lib/validations';
+import { useJob, usePublishJob, useUpdateJob } from '@/hooks/useJobs';
 import { getApiErrorMessage } from '@/lib/api';
-
-function toDatetimeLocal(value?: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
-    date.getHours()
-  )}:${pad(date.getMinutes())}`;
-}
+import type { JobFormOutput } from '@/lib/validations';
 
 export default function EditJobPage() {
-  const params = useParams<{ id: string }>();
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const jobId = params?.id;
-  const { data: job, isLoading } = useJob(jobId);
-  const updateJob = useUpdateJob();
+  const { data: job, error, refetch } = useJob(id);
+  const updateJob = useUpdateJob(id);
+  const publishJob = usePublishJob();
 
-  async function onSubmit(values: JobFormOutput) {
-    if (!job) return;
-    // Only send a future deadline; the API rejects past dates.
-    const deadline = toDatetimeLocal(values.application_deadline);
-    const payload: Partial<JobPayload> = {
-      title: values.title,
-      description: values.description,
-      requirements: splitLines(values.requirements),
-      responsibilities: splitLines(values.responsibilities),
-      employment_type: values.employment_type,
-      experience_level: values.experience_level,
-      salary_min: values.salary_min,
-      salary_max: values.salary_max,
-      currency: values.currency,
-      location: values.location || undefined,
-      is_remote: values.is_remote,
-      application_deadline:
-        deadline && new Date(deadline).getTime() > Date.now()
-          ? new Date(deadline).toISOString()
-          : undefined,
-      category: values.category || undefined,
-      tags: splitLines(values.tags),
-    };
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!job) return <Skeleton className="mx-auto h-96 w-full max-w-3xl" />;
+
+  const isPublished = job.status === 'published';
+
+  async function save(values: JobFormOutput, publish: boolean) {
     try {
-      await updateJob.mutateAsync({ jobId: job.id, data: payload });
-      toast.success('Job updated');
+      await updateJob.mutateAsync(values);
+      if (publish) await publishJob.mutateAsync(id);
+      toast.success(publish ? 'Job published' : 'Changes saved');
       router.push('/jobs');
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not update job'));
+    } catch (saveError) {
+      toast.error(getApiErrorMessage(saveError, 'Could not save the job'));
     }
   }
 
-  if (isLoading || !job) {
-    return <Skeleton className="h-96 w-full" />;
-  }
-
-  const defaultValues: JobFormDefaultValues = {
-    title: job.title,
-    description: job.description,
-    requirements: job.requirements.join('\n'),
-    responsibilities: job.responsibilities.join('\n'),
-    employment_type: job.employment_type,
-    experience_level: job.experience_level,
-    salary_min: job.salary_min ?? '',
-    salary_max: job.salary_max ?? '',
-    currency: job.currency,
-    location: job.location ?? '',
-    is_remote: job.is_remote,
-    // Only prefill a still-future deadline; past ones cannot be re-saved.
-    application_deadline:
-      job.application_deadline &&
-      // eslint-disable-next-line react-hooks/purity -- mount-time default only; "now" comparison for prefill
-      new Date(job.application_deadline).getTime() > Date.now()
-        ? toDatetimeLocal(job.application_deadline)
-        : '',
-    category: job.category ?? '',
-    tags: job.tags.join(', '),
-  };
-
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Edit Job</h1>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold">Edit job</h1>
+        <JobStatusBadge status={job.status} />
+        <Button variant="outline" size="sm" className="ml-auto" asChild>
+          <Link href={`/applicants?job=${job.id}`}>
+            Applicants ({job.applications_count})
+          </Link>
+        </Button>
       </div>
       <JobForm
-        defaultValues={defaultValues}
-        isSubmitting={updateJob.isPending}
-        submitLabel="Save Changes"
-        onSubmit={onSubmit}
+        key={job.updated_at}
+        job={job}
+        companies={[job.company]}
+        actions={[
+          { label: 'Save changes', onSubmit: (values) => save(values, false) },
+          ...(isPublished
+            ? []
+            : [
+                {
+                  label: job.status === 'draft' ? 'Save and publish' : 'Save and reopen',
+                  onSubmit: (values: JobFormOutput) => save(values, true),
+                },
+              ]),
+        ]}
       />
     </div>
   );
