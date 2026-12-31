@@ -10,6 +10,7 @@ users ─┬─ 1:1 job_seeker_profiles
        │                                                              application_messages
        ├─ 1:N applications, saved_jobs, job_reports      (each also belongs to a job)
        ├─ 1:N saved_searches
+       ├─ N:M companies, through company_follows
        ├─ 1:N auth_sessions, notifications, device_tokens
        └─ 1:N admin_logs             (kept when the administrator is deleted)
 ```
@@ -30,6 +31,7 @@ users ─┬─ 1:1 job_seeker_profiles
 | `message_reports` | Reported messages | One for each message |
 | `saved_jobs`, `job_reports` | | One for each person and job |
 | `saved_searches` | The filters of a search | Compared with each job when it is first published |
+| `company_follows` | Who wants to hear about the new jobs of a company | One row per person and company |
 | `notifications`, `device_tokens` | The list in the apps, and phones for push messages | |
 | `unsent_emails` | Emails waiting for another try, for a day | Never holds links that open an account |
 | `admin_logs` | What administrators changed, from which address | |

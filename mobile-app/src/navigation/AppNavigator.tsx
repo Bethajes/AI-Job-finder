@@ -20,6 +20,8 @@ import { restoreLanguage, useLanguage } from '../i18n';
 import { SplashScreen } from '../screens/SplashScreen';
 import { EmployerScreen } from '../screens/main/EmployerScreen';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
+import { CompanyScreen } from '../screens/main/CompanyScreen';
+import { FollowedCompaniesScreen } from '../screens/main/FollowedCompaniesScreen';
 import { JobDetailScreen } from '../screens/main/JobDetailScreen';
 import { MessagesScreen } from '../screens/main/MessagesScreen';
 import { NotificationsScreen } from '../screens/main/NotificationsScreen';
@@ -65,6 +67,8 @@ const linking: LinkingOptions<RootStackParamList> = {
         screens: { Home: '', Jobs: 'jobs', Applications: 'applications', Profile: 'profile' },
       },
       JobDetail: 'jobs/:jobId',
+      Company: 'companies/:slug',
+      FollowedCompanies: 'companies',
       ApplicationDetail: 'applications/:applicationId',
       Messages: 'applications/:applicationId/messages',
       Notifications: 'notifications',
@@ -142,6 +146,8 @@ function SeekerStack() {
       <Stack.Screen name="ApplicationDetail" component={ApplicationDetailScreen} />
       <Stack.Screen name="Messages" component={MessagesScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
+      <Stack.Screen name="Company" component={CompanyScreen} />
+      <Stack.Screen name="FollowedCompanies" component={FollowedCompaniesScreen} />
       <Stack.Screen name="SavedJobs" component={SavedJobsScreen} />
       <Stack.Screen name="SavedSearches" component={SavedSearchesScreen} />
       <Stack.Screen name="RecommendedJobs" component={RecommendedJobsScreen} />

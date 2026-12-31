@@ -384,7 +384,7 @@ async def announce_withdrawal(application_id: uuid.UUID) -> None:
 @_background
 async def announce_new_job(job_id: uuid.UUID) -> None:
     """Alert the job seekers who saved a search that finds a newly published job,
-    and those whose profile it suits. Nobody is told twice."""
+    those who follow the company, and those whose profile it suits. Nobody is told twice."""
     async with AsyncSessionLocal() as session:
         result = await session.execute(
             select(Job).where(Job.id == job_id).options(selectinload(Job.company))
@@ -393,18 +393,29 @@ async def announce_new_job(job_id: uuid.UUID) -> None:
         if job is None or not job.is_open:
             return
         service = NotificationService(session)
-        searching = [
-            user
-            for user in await SavedSearchRepository(session).find_people_for(job.id)
-            if preferences_of(user)["new_jobs"]
-        ]
-        told = {user.id for user in searching}
-        suited = [user for user in await service.find_seekers_for(job) if user.id not in told]
-        for seekers in filter(None, (searching, suited)):
+        searching = await SavedSearchRepository(session).find_people_for(job.id)
+        following = await CompanyRepository(session).list_followers(job.company_id)
+        suited = await service.find_seekers_for(job)
+        told: set[uuid.UUID] = set()
+        for seekers in (searching, following, suited):
+            new = [
+                user
+                for user in seekers
+                if user.id not in told and preferences_of(user)["new_jobs"]
+            ]
+            told.update(user.id for user in new)
+            if not new:
+                continue
             await service.notify(
-                seekers,
+                new,
                 type=NotificationType.new_job,
-                title="New job for your search" if seekers is searching else "New job for you",
+                title=(
+                    "New job for your search"
+                    if seekers is searching
+                    else "New job at a company you follow"
+                    if seekers is following
+                    else "New job for you"
+                ),
                 body="{job} at {company}",
                 values={"job": job.title, "company": job.company.name},
                 data={"job_id": job.id},

@@ -11,11 +11,12 @@ import {
   Chip,
   Chips,
   ErrorCard,
+  Fact,
   Loading,
   Screen,
   SectionTitle,
 } from '../../components/common';
-import { ApplyModal, SearchJobCard } from '../../components/jobs';
+import { ApplyModal, SearchJobCard, VerifiedBadge } from '../../components/jobs';
 import { ReportSheet } from '../../components/ReportSheet';
 import { EMPLOYER_APP_URL } from '../../config';
 import { REPORT_REASONS, labelOf } from '../../constants/labels';
@@ -31,7 +32,7 @@ import { formatDate, formatSalaryRange, placeOf } from '../../utils/format';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'JobDetail'>;
 
-export function JobDetailScreen({ route }: Props) {
+export function JobDetailScreen({ navigation, route }: Props) {
   const { jobId } = route.params;
   const { data: job, isLoading, error, refetch, isRefetching } = useJob(jobId);
   const hasApplied = useAppliedJobIds().has(jobId);
@@ -87,13 +88,17 @@ export function JobDetailScreen({ route }: Props) {
             <Text accessibilityRole="header" style={styles.title}>
               {job.title}
             </Text>
-            <Text style={styles.muted}>{job.company.name}</Text>
-            {job.company.is_verified ? (
-              <View style={styles.verified}>
-                <Ionicons name="checkmark-circle" size={14} color={colors.primary} />
-                <Text style={styles.verifiedText}>{t('Verified company')}</Text>
-              </View>
-            ) : null}
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('About {name}', { name: job.company.name })}
+              hitSlop={8}
+              style={styles.company}
+              onPress={() => navigation.navigate('Company', { slug: job.company.slug })}
+            >
+              <Text style={styles.companyName}>{job.company.name}</Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+            </Pressable>
+            {job.company.is_verified ? <VerifiedBadge /> : null}
           </View>
         </View>
         <Text style={styles.salary}>
@@ -177,15 +182,6 @@ function IconButton({
   );
 }
 
-function Fact({ label, value }: { label: string; value?: string | null }) {
-  return value ? (
-    <View style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue}>{value}</Text>
-    </View>
-  ) : null;
-}
-
 function BulletList({ title, items }: { title: string; items: string[] }) {
   return items.length ? (
     <>
@@ -208,18 +204,19 @@ const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   header: { flexDirection: 'row', gap: spacing.md },
   title: { fontSize: fontSize.lg + 1, fontFamily: fontFamily.bold, color: colors.text },
-  muted: { marginTop: 2, fontSize: fontSize.sm + 1, color: colors.textMuted },
-  verified: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
-  verifiedText: { fontSize: fontSize.sm, color: colors.primaryDark },
+  company: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: spacing.xs },
+  companyName: {
+    flexShrink: 1,
+    fontSize: fontSize.sm + 1,
+    fontFamily: fontFamily.medium,
+    color: colors.primary,
+  },
   salary: {
     marginVertical: spacing.xs,
     fontSize: fontSize.lg,
     fontFamily: fontFamily.bold,
     color: colors.primaryDark,
   },
-  fact: { flexDirection: 'row', gap: spacing.md },
-  factLabel: { width: 110, fontSize: fontSize.sm + 1, color: colors.textMuted },
-  factValue: { flex: 1, fontSize: fontSize.sm + 1, color: colors.text },
   body: { fontSize: fontSize.md, lineHeight: 23, color: colors.text },
   list: { gap: spacing.xs },
   bullet: { flexDirection: 'row', gap: spacing.sm },

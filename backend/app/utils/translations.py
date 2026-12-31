@@ -145,6 +145,7 @@ AMHARIC = {
         "ሥራ ለማግኘት ገንዘብ በፍጹም አይክፈሉ። መልእክቱ ገንዘብ ከጠየቀ ሪፖርት ያድርጉት።",
     # Jobs and companies
     "New job for you": "ለእርስዎ የሚሆን አዲስ ሥራ",
+    "New job at a company you follow": "በሚከታተሉት ድርጅት አዲስ ሥራ",
     "New job for your search": "ከፍለጋዎ ጋር የሚዛመድ አዲስ ሥራ",
     "{job} at {company}": "{job}፣ {company}",
     "Company verified": "ድርጅቱ ተረጋግጧል",

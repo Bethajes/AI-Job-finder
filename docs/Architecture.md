@@ -65,6 +65,7 @@ at the same time tell the applicant once. Interviews and offers are made one by 
 
 **Saved searches** are compared with a job when it is first published. That is the search the other way round,
 in one query over all saved searches. A test runs the same filters both ways, so a new filter needs both.
+People who follow the company hear about it as well, then people whose profile it suits. Nobody is told twice.
 
 **Search** uses PostgreSQL: full-text search with weights for title, description, requirements and place, and
 trigrams for parts of words and company names. When nothing

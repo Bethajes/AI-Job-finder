@@ -8,20 +8,31 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   applicationsApi,
   authApi,
+  companiesApi,
   jobsApi,
   messagesApi,
+  notificationsApi,
   profileApi,
   savedSearchesApi,
 } from '../api';
 import { Dialogs } from '../components/common';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
+import { CompanyScreen } from '../screens/main/CompanyScreen';
 import { JobsScreen } from '../screens/main/JobsScreen';
 import { MessagesScreen } from '../screens/main/MessagesScreen';
 import { RecommendedJobsScreen } from '../screens/main/RecommendedJobsScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { SkillsScreen } from '../screens/profile/SkillsScreen';
 import { queryClient } from '../services/queryClient';
-import { ApplicationDetail, ChatMessage, MessagesResponse, RecommendedJobsResponse, SeekerProfile } from '../types';
+import {
+  ApplicationDetail,
+  ChatMessage,
+  Company,
+  MessagesResponse,
+  NotificationPreferences,
+  RecommendedJobsResponse,
+  SeekerProfile,
+} from '../types';
 
 const Stack = createNativeStackNavigator();
 const metrics = {
@@ -236,6 +247,45 @@ describe('jobs that fit', () => {
     expect(await screen.findByText('Which jobs fit you?')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Go to my skills' })).toBeOnTheScreen();
   });
+});
+
+it('shows a company, and takes back a follow that did not work', async () => {
+  const company = {
+    id: 'c1',
+    slug: 'abay',
+    name: 'Abay Trading',
+    is_verified: true,
+    description: 'We sell coffee.',
+    website: 'https://www.abay.et/',
+    company_size: '11-50',
+  } as Company;
+  jest.spyOn(companiesApi, 'get').mockResolvedValue(company);
+  jest.spyOn(companiesApi, 'followed').mockResolvedValue([]);
+  jest
+    .spyOn(notificationsApi, 'preferences')
+    .mockResolvedValue({ new_jobs: true } as NotificationPreferences);
+  const search = jest
+    .spyOn(jobsApi, 'search')
+    .mockResolvedValue({ items: [], has_next: false } as never);
+  const follow = jest.spyOn(companiesApi, 'follow').mockRejectedValueOnce(new Error('No connection'));
+  await show(CompanyScreen, { slug: 'abay' });
+
+  expect(await screen.findByText('We sell coffee.')).toBeOnTheScreen();
+  expect(screen.getByText('Verified company')).toBeOnTheScreen();
+  expect(screen.getByRole('link', { name: 'abay.et' })).toBeOnTheScreen();
+  expect(await screen.findByText('This company has no open jobs now.')).toBeOnTheScreen();
+  expect(search).toHaveBeenCalledWith(expect.objectContaining({ company_id: 'c1' }));
+
+  await press('Follow');
+  expect(await screen.findByText('No connection')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Follow' })).toBeOnTheScreen();
+
+  follow.mockImplementation(async () => {
+    jest.spyOn(companiesApi, 'followed').mockResolvedValue([company]);
+  });
+  await press('Follow');
+  expect(await screen.findByText('You hear about each new job of this company.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Stop following' })).toBeOnTheScreen();
 });
 
 describe('saving a search', () => {
