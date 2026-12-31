@@ -108,6 +108,11 @@ class Job(Base):
         JSON, nullable=True, default=list
     )
 
+    # What the employer asks everyone who applies, as a list of texts.
+    questions: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+
     # Employment details
     employment_type: Mapped[EmploymentType] = mapped_column(
         String(20), nullable=False

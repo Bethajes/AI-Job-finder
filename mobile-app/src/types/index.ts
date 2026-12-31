@@ -159,6 +159,8 @@ export interface Job {
   description: string;
   requirements: string[];
   responsibilities: string[];
+  /** To answer when applying. Missing in jobs that an older version kept on the phone. */
+  questions?: string[];
   employment_type: string;
   experience_level: string;
   salary_min: number | null;
@@ -207,12 +209,18 @@ export interface ApplicationJobBrief {
   is_open: boolean;
 }
 
+export interface Answer {
+  question: string;
+  answer: string;
+}
+
 export interface Application {
   id: string;
   job_id: string;
   applicant_id: string;
   status: ApplicationStatus;
   cover_letter: string | null;
+  answers: Answer[];
   resume_file_name: string | null;
   source: string;
   applied_at: string;

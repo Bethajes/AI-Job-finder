@@ -17,6 +17,7 @@ import {
   savedSearchesApi,
 } from '../api';
 import { Dialogs } from '../components/common';
+import { ApplyModal } from '../components/jobs';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
 import { CompanyScreen } from '../screens/main/CompanyScreen';
 import { JobsScreen } from '../screens/main/JobsScreen';
@@ -29,9 +30,11 @@ import {
   ApplicationDetail,
   ChatMessage,
   Company,
+  Job,
   MessagesResponse,
   NotificationPreferences,
   RecommendedJobsResponse,
+  Resume,
   SeekerProfile,
 } from '../types';
 
@@ -90,6 +93,7 @@ describe('an application', () => {
     status: 'interviewed',
     interview_date: '2030-01-07T07:00:00Z',
     cover_letter: 'Dear employer',
+    answers: [{ question: 'When can you start?', answer: 'On Monday' }],
     resume_file_name: 'cv.pdf',
     job: { title: 'Accountant', company_name: 'Abay' },
     status_changes: [
@@ -103,6 +107,7 @@ describe('an application', () => {
     const withdraw = jest.spyOn(applicationsApi, 'withdraw').mockResolvedValue();
     await show(ApplicationDetailScreen, { applicationId: 'a1' });
     expect(await screen.findByText('Under review')).toBeOnTheScreen();
+    expect(screen.getByText('On Monday')).toBeOnTheScreen();
 
     await press('Withdraw application');
     await press('Cancel');
@@ -161,6 +166,35 @@ describe('an application', () => {
     expect(await screen.findByText('Not selected')).toBeOnTheScreen();
     expect(screen.queryByText('Withdraw application')).toBeNull();
   });
+});
+
+it('sends an application only with every question answered', async () => {
+  jest.spyOn(profileApi, 'resumes').mockResolvedValue([
+    { id: 'r1', file_name: 'cv.pdf', size_bytes: 1000, is_default: true } as Resume,
+  ]);
+  const apply = jest.spyOn(applicationsApi, 'apply').mockRejectedValue(new Error('No connection'));
+  const append = jest.spyOn(FormData.prototype, 'append');
+  const job = {
+    id: 'j1',
+    title: 'Driver',
+    company: { name: 'Abay' },
+    questions: ['When can you start?'],
+  } as Job;
+  await show(() => <ApplyModal job={job} onClose={jest.fn()} />);
+  expect(await screen.findByText('cv.pdf')).toBeOnTheScreen();
+  await press('Send application');
+  expect(await screen.findByText('Write an answer')).toBeOnTheScreen();
+  expect(apply).not.toHaveBeenCalled();
+
+  await fireEvent.changeText(screen.getByLabelText('When can you start?'), ' On Monday ');
+  await press('Send application');
+  expect(await screen.findByText('No connection')).toBeOnTheScreen();
+  expect(append).toHaveBeenCalledWith(
+    'answers',
+    JSON.stringify([{ question: 'When can you start?', answer: 'On Monday' }]),
+  );
+  // Nothing that was written is lost.
+  expect(screen.getByLabelText('When can you start?').props.value).toBe(' On Monday ');
 });
 
 describe('messages', () => {

@@ -4,9 +4,11 @@ from decimal import Decimal
 from typing import Annotated, ClassVar, Literal
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
     field_serializer,
     field_validator,
     model_validator,
@@ -36,6 +38,13 @@ def _clean_string_list(values: list[str]) -> list[str]:
     return [item.strip() for item in values if item and item.strip()]
 
 
+Questions = Annotated[
+    list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]],
+    Field(max_length=5, description="What everyone who applies must answer"),
+    AfterValidator(lambda questions: list(dict.fromkeys(questions))),
+]
+
+
 # ── Create ──────────────────────────────────────────────────────────
 
 
@@ -44,6 +53,7 @@ class JobCreate(BaseModel):
     description: str = Field(min_length=10, max_length=20_000)
     requirements: list[str] = Field(default_factory=list, max_length=50)
     responsibilities: list[str] = Field(default_factory=list, max_length=50)
+    questions: Questions = []
 
     company_id: uuid.UUID
     employment_type: EmploymentTypeLiteral
@@ -108,6 +118,7 @@ class JobUpdate(BaseModel):
     description: str | None = Field(None, min_length=10, max_length=20_000)
     requirements: list[str] | None = Field(None, max_length=50)
     responsibilities: list[str] | None = Field(None, max_length=50)
+    questions: Questions | None = None
 
     employment_type: EmploymentTypeLiteral | None = None
     experience_level: ExperienceLevelLiteral | None = None
@@ -184,6 +195,7 @@ class JobResponse(BaseModel):
     description: str
     requirements: list[str]
     responsibilities: list[str]
+    questions: list[str]
 
     employment_type: EmploymentTypeLiteral
     experience_level: ExperienceLevelLiteral

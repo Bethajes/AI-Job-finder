@@ -22,7 +22,7 @@ are real, applications get an answer, and everything works on a phone with a slo
   company and date
 - See the open jobs that fit their skills, profession, city and experience, with the reasons
 - Share a job. The link opens in any browser, without the app or an account
-- Save jobs, apply with a CV and a letter, follow each step, withdraw
+- Save jobs, apply with a CV, a letter and answers to the employer's questions, follow each step, withdraw
 - Save up to ten searches, and be told when a new job matches one of them
 - Read about a company, see its open jobs, and follow it to be told about new ones
 - Be told about status changes and jobs that match their skills, and choose what to hear about
@@ -34,6 +34,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 **Employers** (web)
 - Create companies and ask for verification
 - Invite colleagues, who then manage the jobs, the applicants and the company page
+- Ask up to five own questions, which everyone who applies must answer
 - Draft, publish, edit, close and reopen jobs, with a deadline after which a job closes itself
 - Search applicants by name, profession, skill or past work, filter by job, step, city and experience,
   and see which of their skills the job mentions

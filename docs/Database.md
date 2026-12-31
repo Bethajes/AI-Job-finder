@@ -25,7 +25,7 @@ users ─┬─ 1:1 job_seeker_profiles
 | `company_members` | People who work for a company besides its owner | One row per person and company |
 | `company_invitations` | Open invitations, by email address | One per address and company |
 | `jobs` | Everything about a job | `search_vector` is kept up to date for full-text search |
-| `applications` | Letter, CV, status, private notes, and the time, place and confirmation of an interview | A partial unique index allows one active application for each person and job |
+| `applications` | Letter, CV, a copy of the questions with the answers, status, private notes, and the time, place and confirmation of an interview | A partial unique index allows one active application for each person and job |
 | `application_status_changes` | The history that the applicant sees | |
 | `application_messages` | What the two sides write to each other | `read_at` is for the whole other side. Removed messages keep their text for administrators. Goes with the application. |
 | `message_reports` | Reported messages | One for each message |

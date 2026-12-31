@@ -14,6 +14,7 @@ const job: JobFormValues = {
   description: 'Keep the books of a growing company.',
   requirements: 'BA in Accounting, or similar\n\nExcel',
   responsibilities: '',
+  questions: 'When can you start?\n\n Can you drive, and in which cities? ',
   employment_type: 'full-time',
   experience_level: 'entry',
   education_level: '',
@@ -36,6 +37,7 @@ describe('posting a job', () => {
   it('turns the form into what the API expects', () => {
     expect(jobSchema.parse(job)).toMatchObject({
       requirements: ['BA in Accounting, or similar', 'Excel'],
+      questions: ['When can you start?', 'Can you drive, and in which cities?'],
       tags: ['Excel', 'Tax'],
       vacancies: 2,
       salary_min: 15000,
@@ -51,6 +53,8 @@ describe('posting a job', () => {
     expect(problems({ location: '' })).toEqual(['location']);
     expect(problems({ location: '', work_arrangement: 'remote' })).toEqual([]);
     expect(problems({ application_deadline: '2020-01-01' })).toEqual(['application_deadline']);
+    expect(problems({ questions: '1?\n2?\n3?\n4?\n5?\n6?' })).toEqual(['questions']);
+    expect(problems({ questions: 'x'.repeat(201) })).toEqual(['questions']);
     expect(problems({ vacancies: '0' })).toEqual(['vacancies']);
   });
 });

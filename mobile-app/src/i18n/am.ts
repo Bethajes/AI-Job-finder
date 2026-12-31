@@ -272,6 +272,11 @@ export const am = {
   'Why are you a good fit for this job?': 'ለዚህ ሥራ ተስማሚ የሆኑት ለምንድን ነው?',
   'The employer sees your profile, email address and phone number.':
     'አሠሪው መገለጫዎን፣ የኢሜይል አድራሻዎንና ስልክ ቁጥርዎን ያያል።',
+  'Questions of the employer': 'የአሠሪው ጥያቄዎች',
+  'Answer each question of the employer.': 'የአሠሪውን እያንዳንዱን ጥያቄ ይመልሱ።',
+  'Write an answer': 'መልስ ይጻፉ',
+  'Never write a password, a PIN or bank details here.':
+    'የይለፍ ቃል፣ ፒን ወይም የባንክ መረጃ እዚህ በፍጹም አይጻፉ።',
   'Add your CV first.': 'መጀመሪያ ሲቪዎን ያክሉ።',
   'Send application': 'ማመልከቻ ላክ',
   'Your application for {title} was sent.': 'ለ{title} ያስገቡት ማመልከቻ ተልኳል።',

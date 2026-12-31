@@ -114,6 +114,9 @@ export const serverTexts: Record<string, string> = {
   'An account with these details already exists': 'በዚህ መረጃ የተከፈተ መለያ አለ',
   'An account with this email already exists': 'በዚህ ኢሜይል የተከፈተ መለያ አለ',
   'Another upload is in progress. Try again': 'ሌላ ፋይል እየተላከ ነው። እንደገና ይሞክሩ',
+  'Answer the questions of the employer': 'የአሠሪውን ጥያቄዎች ይመልሱ',
+  'The employer changed the questions. Look at them again.':
+    'አሠሪው ጥያቄዎቹን ቀይሯል። እንደገና ይመልከቷቸው።',
   'Application not found': 'ማመልከቻው አልተገኘም',
   'CV not found': 'ሲቪው አልተገኘም',
   'Current password is incorrect': 'የአሁኑ የይለፍ ቃል ትክክል አይደለም',

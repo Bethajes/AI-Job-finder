@@ -53,6 +53,9 @@ export function useApplyToJob() {
       void queryClient.invalidateQueries({ queryKey: jobsKeys.recommended });
       void queryClient.invalidateQueries({ queryKey: applicationsKeys.all });
     },
+    // The employer may have changed the questions or closed the job.
+    onError: (_, { jobId }) =>
+      void queryClient.invalidateQueries({ queryKey: jobsKeys.detail(jobId) }),
   });
 }
 

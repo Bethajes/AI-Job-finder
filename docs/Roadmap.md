@@ -36,6 +36,7 @@ V2 has started:
 | Searching and sorting applicants by fixed rules, without AI | Done |
 | One step for several applicants at once | Done |
 | Interviews with a place, changes and a confirmation | Done |
+| Questions of the employer for everyone who applies | Done |
 | Saved searches with alerts for new jobs | Done |
 | Company pages in the app, and following a company | Done |
 | Web pages for shared jobs, with previews | Done. Not yet tried on Telegram or WhatsApp. |

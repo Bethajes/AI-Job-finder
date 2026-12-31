@@ -35,6 +35,7 @@ function defaultsFor(companyId: string, job?: Job): JobFormValues {
     description: job?.description ?? '',
     requirements: job?.requirements.join('\n') ?? '',
     responsibilities: job?.responsibilities.join('\n') ?? '',
+    questions: job?.questions.join('\n') ?? '',
     employment_type: job?.employment_type ?? 'full-time',
     experience_level: job?.experience_level ?? 'entry',
     education_level: job?.education_level ?? '',
@@ -266,6 +267,30 @@ export function JobForm({ job, companies, actions }: JobFormProps) {
               <Input placeholder={t('Peachtree, Excel, Tax')} {...register('tags')} />
             </FormField>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('Questions for applicants')}</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {t('Everyone who applies must answer them. Ask only what you need to choose.')}
+          </p>
+        </CardHeader>
+        <CardContent>
+          <FormField
+            id="questions"
+            label={t('Your questions')}
+            optional
+            hint={t('One per line, up to 5')}
+            error={errors.questions?.message}
+          >
+            <Textarea
+              rows={5}
+              placeholder={t('When can you start?')}
+              {...register('questions')}
+            />
+          </FormField>
         </CardContent>
       </Card>
 

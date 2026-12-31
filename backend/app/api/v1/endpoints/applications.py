@@ -15,6 +15,8 @@ from fastapi import (
     Response,
     UploadFile,
 )
+from fastapi.exceptions import RequestValidationError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user
@@ -27,6 +29,7 @@ from app.core.rate_limit import enforce_rate_limit, rate_limit
 from app.dependencies.company import require_employer
 from app.models.user import User
 from app.schemas.application import (
+    Answer,
     ApplicantSummaryResponse,
     ApplicationActionResponse,
     ApplicationCreate,
@@ -64,6 +67,21 @@ def _get_application_service(session: AsyncSession) -> ApplicationService:
     return ApplicationService(session)
 
 
+_ANSWERS = TypeAdapter(list[Answer])
+
+
+def _read_answers(answers: str | None) -> dict[str, str]:
+    """FastAPI has no lists of objects in form data, so they come as one JSON text."""
+    try:
+        items = _ANSWERS.validate_json(answers) if answers else []
+    except ValidationError as error:
+        problems = error.errors(include_url=False, include_context=False, include_input=False)
+        raise RequestValidationError(
+            [{**problem, "loc": ("body", "answers", *problem["loc"])} for problem in problems]
+        ) from error
+    return {item.question: item.answer for item in items}
+
+
 # ── Submission ──────────────────────────────────────────────────────
 
 
@@ -73,6 +91,11 @@ async def apply_to_job(
     request: Request,
     job_id: uuid.UUID = Form(...),
     cover_letter: str | None = Form(None, max_length=5000),
+    answers: str | None = Form(
+        None,
+        max_length=20_000,
+        description="JSON: a list of `question` and `answer`, one for each of the job",
+    ),
     source: ApplicationSource = Form(ApplicationSource.WEB),
     resume: UploadFile | None = File(None),
     resume_id: uuid.UUID | None = Form(None),
@@ -99,6 +122,7 @@ async def apply_to_job(
         resume_file=resume,
         resume_id=resume_id,
         cover_letter=body.cover_letter,
+        answers=_read_answers(answers),
         source=ApplicationSource(body.source),
         ip_address=get_client_ip(request),
     )

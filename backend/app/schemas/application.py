@@ -49,6 +49,17 @@ def coerce_status(value: Any) -> Any:
 # ── Create (multipart/form-data body; resume arrives as UploadFile) ─
 
 
+class Answer(BaseModel):
+    """With the question as the applicant saw it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    question: str = Field(max_length=200)
+    answer: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+
+
 class ApplicationCreate(BaseModel):
     job_id: uuid.UUID
     cover_letter: str | None = Field(None, max_length=5000)
@@ -196,6 +207,7 @@ class _ApplicationFields(BaseModel):
     applicant_id: uuid.UUID
     status: ApplicationStatusLiteral
     cover_letter: str | None = None
+    answers: list[Answer] = Field(default_factory=list)
     # Download it from GET /applications/{id}/resume.
     resume_file_name: str | None = None
     additional_documents: list[Any] = Field(default_factory=list)
