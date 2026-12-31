@@ -17,6 +17,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Register, confirm the email address, reset the password, delete the account
 - Build a profile with photo, skills, languages, education, experience and several CVs, and see
   what is still missing
+- Get a CV as a PDF made from the profile, for people who have no file
 - Search and filter by place, work arrangement, type, experience, education, salary, industry,
   company and date
 - See the open jobs that fit their skills, profession, city and experience, with the reasons

@@ -173,15 +173,16 @@ def get_storage() -> Storage:
     return CloudinaryStorage() if uses_cloudinary() else LocalStorage(settings.UPLOAD_DIR)
 
 
-async def delete_quietly(*, private: list[str] = (), images: list[str | None] = ()) -> None:
+async def delete_quietly(*, private: list[str | None] = (), images: list[str | None] = ()) -> None:
     """Remove files after their database rows are gone. Never raises: a leftover
     file is a smaller problem than failing a deletion that already happened."""
     storage = get_storage()
     for key in private:
-        try:
-            await storage.delete_private(key)
-        except Exception:
-            logger.exception("Could not delete a private file")
+        if key:
+            try:
+                await storage.delete_private(key)
+            except Exception:
+                logger.exception("Could not delete a private file")
     for url in images:
         if url:
             try:

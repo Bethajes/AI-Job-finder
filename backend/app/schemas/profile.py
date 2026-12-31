@@ -124,6 +124,7 @@ class ResumeResponse(BaseModel):
     content_type: str
     size_bytes: int
     is_default: bool
+    made_from_profile: bool
     created_at: datetime
 
 

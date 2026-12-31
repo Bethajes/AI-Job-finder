@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { useApplyToJob } from '../../hooks/useApplications';
-import { useResumes } from '../../hooks/useProfile';
+import { useMakeResume, useResumes } from '../../hooks/useProfile';
 import { t } from '../../i18n';
 import { formatFileSize, pickResume } from '../../services/fileUpload';
 import { Job, PickedFile } from '../../types';
@@ -24,6 +24,7 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resumesQuery = useResumes();
+  const makeResume = useMakeResume();
   const apply = useApplyToJob();
 
   const resumes = resumesQuery.data ?? [];
@@ -38,6 +39,14 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
     } catch (failure) {
       setError(extractErrorMessage(failure));
     }
+  };
+
+  const make = () => {
+    setError(null);
+    makeResume.mutate(undefined, {
+      onSuccess: (made) => setChosenId(made.id),
+      onError: (failure) => setError(extractErrorMessage(failure)),
+    });
   };
 
   const send = () => {
@@ -95,6 +104,17 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
         onPress={() => void pick()}
       />
       <Text style={styles.hint}>{t('PDF or Word, up to 5 MB')}</Text>
+      {resumes.length === 0 && resumesQuery.data && !picked ? (
+        <View style={styles.make}>
+          <Text style={styles.hint}>{t('No file? The app can make a CV from your profile.')}</Text>
+          <Button
+            title={t('Make a CV from my profile')}
+            variant="outline"
+            loading={makeResume.isPending}
+            onPress={make}
+          />
+        </View>
+      ) : null}
 
       <Input
         label={t('Cover letter (optional)')}
@@ -168,6 +188,7 @@ const styles = StyleSheet.create({
   fileText: { flex: 1 },
   fileName: { fontSize: fontSize.md, fontFamily: fontFamily.medium, color: colors.text },
   hint: { marginTop: spacing.xs, fontSize: fontSize.sm, color: colors.textMuted },
+  make: { marginTop: spacing.md, gap: spacing.sm },
   letter: { marginTop: spacing.lg, marginBottom: spacing.xs },
   send: { flex: 1 },
 });

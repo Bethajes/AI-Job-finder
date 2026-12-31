@@ -60,14 +60,14 @@ class ProfileService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def _find(self, user_id: UUID) -> JobSeekerProfile | None:
+    async def find(self, user_id: UUID) -> JobSeekerProfile | None:
         result = await self.session.execute(
             select(JobSeekerProfile).where(JobSeekerProfile.user_id == user_id)
         )
         return result.scalar_one_or_none()
 
     async def _find_or_create(self, user_id: UUID) -> JobSeekerProfile:
-        profile = await self._find(user_id)
+        profile = await self.find(user_id)
         if profile is None:
             profile = JobSeekerProfile(user_id=user_id)
             self.session.add(profile)
@@ -75,7 +75,7 @@ class ProfileService:
         return profile
 
     async def get(self, user_id: UUID) -> JobSeekerProfile:
-        profile = await self._find(user_id)
+        profile = await self.find(user_id)
         if profile is None:
             raise NotFoundException(detail="Job seeker profile not found")
         return profile
@@ -104,7 +104,7 @@ class ProfileService:
         await delete_quietly(images=[previous])
 
     async def completeness(self, user_id: UUID) -> tuple[int, list[str]]:
-        return await self._measure(await self._find(user_id) or JobSeekerProfile(user_id=user_id))
+        return await self._measure(await self.find(user_id) or JobSeekerProfile(user_id=user_id))
 
     async def refresh_completeness(self, user_id: UUID) -> None:
         """Called when something outside the profile row counts, such as a CV."""

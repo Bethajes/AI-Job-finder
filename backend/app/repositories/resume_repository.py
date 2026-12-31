@@ -37,6 +37,16 @@ class ResumeRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_made_from_profile(self, user_id: uuid.UUID) -> Resume | None:
+        result = await self.session.execute(
+            select(Resume).where(
+                Resume.user_id == user_id,
+                Resume.made_from_profile.is_(True),
+                Resume.removed_at.is_(None),
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def count_for_user(self, user_id: uuid.UUID) -> int:
         result = await self.session.execute(
             select(func.count(Resume.id)).where(

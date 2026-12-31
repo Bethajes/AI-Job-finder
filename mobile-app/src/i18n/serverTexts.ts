@@ -109,6 +109,8 @@ export const serverTexts: Record<string, string> = {
 
   // Messages
   'Add a CV to apply for this job': 'ለዚህ ሥራ ለማመልከት ሲቪ ያክሉ',
+  'Add your work experience, education or skills to your profile first':
+    'መጀመሪያ የሥራ ልምድዎን፣ ትምህርትዎን ወይም ችሎታዎችዎን በመገለጫዎ ውስጥ ይሙሉ',
   'An account with these details already exists': 'በዚህ መረጃ የተከፈተ መለያ አለ',
   'An account with this email already exists': 'በዚህ ኢሜይል የተከፈተ መለያ አለ',
   'Another upload is in progress. Try again': 'ሌላ ፋይል እየተላከ ነው። እንደገና ይሞክሩ',

@@ -14,6 +14,7 @@ import {
 } from '../../components/common';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import {
+  useMakeResume,
   useRemoveResume,
   useResumes,
   useSetDefaultResume,
@@ -38,6 +39,7 @@ async function attempt(action: () => Promise<unknown>) {
 export function ResumesScreen() {
   const { data, isLoading, error, refetch, isRefetching } = useResumes();
   const upload = useUploadResume();
+  const make = useMakeResume();
   const setDefault = useSetDefaultResume();
   const remove = useRemoveResume();
 
@@ -47,6 +49,12 @@ export function ResumesScreen() {
       if (!file) return;
       await upload.mutateAsync(file);
       showMessage(t('Your CV was added.'));
+    });
+
+  const makeFromProfile = () =>
+    attempt(async () => {
+      await make.mutateAsync(undefined);
+      showMessage(t('Your CV is ready. Open it to check it.'));
     });
 
   const askToRemove = async (resume: Resume) => {
@@ -74,7 +82,9 @@ export function ResumesScreen() {
         <StateCard
           icon="document-outline"
           title={t('No CV yet')}
-          message={t('Add a PDF or Word file of up to 5 MB. You can then apply with one tap.')}
+          message={t(
+            'Add a PDF or Word file of up to 5 MB, or make a CV from your profile. You can then apply with one tap.',
+          )}
         />
       ) : null}
       {data?.map((resume) => (
@@ -83,6 +93,7 @@ export function ResumesScreen() {
           <Text style={styles.muted}>
             {[
               resume.is_default && t('Used by default'),
+              resume.made_from_profile && t('Made from your profile'),
               formatFileSize(resume.size_bytes),
               t('added {date}', { date: formatDate(resume.created_at) }),
             ]
@@ -113,6 +124,18 @@ export function ResumesScreen() {
           </View>
         </Card>
       ))}
+      {data ? (
+        <Button
+          title={
+            data.some((resume) => resume.made_from_profile)
+              ? t('Update the CV from my profile')
+              : t('Make a CV from my profile')
+          }
+          variant="outline"
+          loading={make.isPending}
+          onPress={() => void makeFromProfile()}
+        />
+      ) : null}
     </Screen>
   );
 }

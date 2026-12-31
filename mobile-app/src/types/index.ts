@@ -339,6 +339,7 @@ export interface Resume {
   file_name: string;
   size_bytes: number;
   is_default: boolean;
+  made_from_profile: boolean;
   created_at: string;
 }
 

@@ -36,7 +36,26 @@ AMHARIC_MONTHS = (
     "ጁላይ", "ኦገስት", "ሴፕቴምበር", "ኦክቶበር", "ኖቬምበር", "ዲሴምበር",
 )
 
+# For the languages that a person picks from the list.
+AMHARIC_LANGUAGES = {
+    "Amharic": "አማርኛ", "Afaan Oromoo": "አፋን ኦሮሞ", "Tigrinya": "ትግርኛ", "Somali": "ሶማሊኛ",
+    "Afar": "አፋርኛ", "Sidaamu Afoo": "ሲዳሙ አፎ", "Wolaytta": "ወላይትኛ", "Hadiyya": "ሀዲይኛ",
+    "Gurage": "ጉራጊኛ", "Harari": "ሐረሪኛ", "English": "እንግሊዝኛ", "Arabic": "ዓረብኛ",
+    "French": "ፈረንሳይኛ", "Chinese": "ቻይንኛ",
+}
+
 AMHARIC = {
+    # A CV made from the profile
+    "About me": "ስለ እኔ",
+    "Work experience": "የሥራ ልምድ",
+    "Education": "ትምህርት",
+    "Skills": "ችሎታዎች",
+    "Languages": "ቋንቋዎች",
+    "Present": "እስካሁን",
+    "Basic": "መሠረታዊ",
+    "Conversational": "ለመግባባት የሚበቃ",
+    "Fluent": "አቀላጥፎ",
+    "Native": "የአፍ መፍቻ",
     # Every email
     "Hi {name},": "ሰላም {name}፣",
     "Hello,": "ሰላም፣",

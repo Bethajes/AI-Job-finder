@@ -17,6 +17,7 @@ see. Use a staging deployment with real accounts, and write down the date and re
 - [ ] The same on a slow mobile connection
 - [ ] A message from the employer reaches the phone, a tap opens the conversation, and the keyboard does not hide the text field
 - [ ] A job shared on Telegram and WhatsApp shows its title, and the button on the page opens the app
+- [ ] Make a CV from the profile in English and in Amharic, open it on the phone, and send it
 - [ ] Aeroplane mode in the middle: a clear message, and nobody is signed out
 - [ ] Large text and a screen reader
 - [ ] The three apps in Amharic, read by a native speaker

@@ -96,6 +96,17 @@ test('a job seeker registers and completes a profile', async () => {
   await field('Field of study').fill('Accounting');
   await tap('Save');
   await expect(seeker.getByText('Your profile is 70% complete')).toBeVisible();
+
+  // The new CV does not take the place of the file that is used by default.
+  await seeker.getByRole('tab', { name: 'Profile' }).click();
+  await seeker.getByRole('button', { name: /^Your CVs/ }).click();
+  await tap('Make a CV from my profile');
+  await expect(seeker.getByText('CV Sara Tesfaye.pdf')).toBeVisible();
+  await expect(
+    seeker.getByRole('button', { name: 'Update the CV from my profile' }),
+  ).toBeVisible();
+  await tap('Go back');
+  await seeker.getByRole('tab', { name: 'Home' }).click();
 });
 
 test('an employer registers and creates a company', async () => {

@@ -18,7 +18,7 @@ users ─┬─ 1:1 job_seeker_profiles
 | `users` | Account, role, notification settings | Emails are stored in lower case (check constraint). Phones are normalised to `+251…` and unique. |
 | `auth_sessions` | One row for each sign-in | Signing out ends the row, and with it its tokens |
 | `job_seeker_profiles` | Summary, skills, languages, education, experience | Completeness is calculated when it is saved |
-| `resumes` | CV files and where they are | One default for each person. A CV that was sent is kept for its application after it is removed. |
+| `resumes` | CV files and where they are | One default for each person, and one made from the profile. A CV that was sent is kept for its application after it is removed. |
 | `companies` | Details, verification, suspension | |
 | `company_members` | People who work for a company besides its owner | One row per person and company |
 | `company_invitations` | Open invitations, by email address | One per address and company |
