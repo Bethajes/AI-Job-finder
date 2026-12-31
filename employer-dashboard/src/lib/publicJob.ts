@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import type { Job } from "@/types";
+import type { Job, PublicCompanyProfile } from "@/types";
 
 /** Every app and the emails can link here. Anyone can open it without an account. */
 export const publicJobPath = (id: string) => `/job/${id}`;
+
+export const publicCompanyPath = (slug: string) => `/company/${encodeURIComponent(slug)}`;
 
 const SCHEMA_TYPES: Record<string, string> = {
   "full-time": "FULL_TIME",
@@ -20,10 +22,21 @@ export function describeJob(job: Job): Metadata {
     [...new Set(amounts)].map(amount).join(" to ") && `${[...new Set(amounts)].map(amount).join(" to ")} ${job.currency}`,
     job.description.replace(/\s+/g, " "),
   ];
+  return {
+    ...preview(`${job.title}, ${job.company.name}`, facts, job.company.logo_url),
+    robots: job.is_open ? undefined : { index: false },
+  };
+}
+
+export function describeCompany(company: PublicCompanyProfile): Metadata {
+  const jobs = company.open_jobs === 1 ? "1 open job" : `${company.open_jobs} open jobs`;
+  const facts = [jobs, company.city, company.description?.replace(/\s+/g, " ")];
+  return preview(company.name, facts, company.logo_url);
+}
+
+function preview(title: string, facts: (string | null | undefined)[], logo?: string | null): Metadata {
   const text = facts.filter(Boolean).join(" · ");
-  const title = `${job.title}, ${job.company.name}`;
   const description = text.length > 200 ? `${text.slice(0, 199).trimEnd()}…` : text;
-  const logo = job.company.logo_url;
   return {
     title,
     description,
@@ -35,7 +48,6 @@ export function describeJob(job: Job): Metadata {
       ...(logo && /^https:/.test(logo) ? { images: [logo] } : {}),
     },
     twitter: { card: "summary", title, description },
-    robots: job.is_open ? undefined : { index: false },
   };
 }
 

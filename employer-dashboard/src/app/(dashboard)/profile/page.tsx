@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import Link from 'next/link';
+import { ExternalLink, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CompanyProfileForm } from '@/components/company/CompanyProfileForm';
 import { InvitationsBanner } from '@/components/company/InvitationsBanner';
@@ -21,6 +22,7 @@ import {
 } from '@/hooks/useCompany';
 import { t } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
+import { publicCompanyPath } from '@/lib/publicJob';
 import type { CompanyProfile } from '@/types';
 
 export default function CompanyProfilePage() {
@@ -126,6 +128,13 @@ function CompanyEditor({ company }: { company: CompanyProfile }) {
 
   return (
     <>
+      <Link
+        href={publicCompanyPath(company.slug)}
+        target="_blank"
+        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+      >
+        {t('See the public page')} <ExternalLink className="size-4" aria-hidden />
+      </Link>
       <LogoCard company={company} />
       <CompanyProfileForm company={company} submitLabel={t('Save changes')} onSubmit={onSubmit} />
       <TeamCard company={company} />

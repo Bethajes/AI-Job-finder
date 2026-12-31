@@ -47,9 +47,11 @@ removes old sessions, sends the emails that wait for another try, and reminds pe
 **Messages** belong to an application, and the same rule decides who can read both. The apps ask for new ones
 every ten seconds while a conversation is on the screen. That is simple, and enough for a few messages a day.
 
-**Shared jobs** have a page in the employer dashboard, `/job/{id}`, that needs no account. It is drawn on the
-server, because Telegram, WhatsApp and search engines read it without running scripts. It holds the data that
-Google's job search asks for.
+**Public pages** are part of the employer dashboard and need no account: all open jobs with a search (`/job`),
+one job (`/job/{id}`) and one company (`/company/{slug}`). They are drawn on the server, because Telegram,
+WhatsApp and search engines read them without running scripts. A job holds the data that Google's job search
+asks for. `/sitemap.xml` lists the newest 1,000 open jobs and their companies, and `/robots.txt` keeps search
+engines out of the dashboard. People still apply in the app.
 
 **CVs from the profile** are PDFs that `utils/cv_pdf.py` draws from what the person wrote, and are then stored
 like an uploaded file. The headings are in Amharic when most of the profile is. The font is Noto Sans Ethiopic,

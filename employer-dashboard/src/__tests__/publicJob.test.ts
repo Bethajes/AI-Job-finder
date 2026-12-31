@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { describeJob, jobPostingJson } from '@/lib/publicJob';
+import { describeCompany, describeJob, jobPostingJson } from '@/lib/publicJob';
 import type { Job } from '@/types';
 
 const job = {
@@ -39,5 +39,14 @@ it('gives search engines data that cannot break out of the page', () => {
     minValue: 15000,
     maxValue: 20000,
     unitText: 'MONTH',
+  });
+});
+
+it('describes a company by its jobs', () => {
+  const company = { id: '1', name: 'Abay', slug: 'abay', is_verified: true, city: 'Adama' };
+  expect(describeCompany({ ...company, open_jobs: 1 }).description).toBe('1 open job · Adama');
+  expect(describeCompany({ ...company, open_jobs: 2, description: 'We\nsell books.' })).toMatchObject({
+    title: 'Abay',
+    description: '2 open jobs · Adama · We sell books.',
   });
 });

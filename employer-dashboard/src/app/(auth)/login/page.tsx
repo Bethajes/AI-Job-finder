@@ -49,12 +49,20 @@ function LoginForm() {
       title={t('Employer sign in')}
       description={t('Sign in to manage your jobs and applicants.')}
       footer={
-        <p>
-          {t('New to JobFinder?')}{' '}
-          <Link href="/register" className="font-medium text-primary hover:underline">
-            {t('Create an employer account')}
-          </Link>
-        </p>
+        <div className="space-y-2 text-center">
+          <p>
+            {t('New to JobFinder?')}{' '}
+            <Link href="/register" className="font-medium text-primary hover:underline">
+              {t('Create an employer account')}
+            </Link>
+          </p>
+          <p>
+            {t('Looking for a job?')}{' '}
+            <Link href="/job" className="font-medium text-primary hover:underline">
+              {t('See all open jobs')}
+            </Link>
+          </p>
+        </div>
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

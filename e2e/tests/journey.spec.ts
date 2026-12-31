@@ -184,7 +184,30 @@ test('anyone can open the link of a job', async ({ browser }) => {
   // What Telegram shows, which does not run scripts.
   const html = await (await visitor.request.get(link)).text();
   expect(html).toContain(`<meta property="og:title" content="${JOB}, ${COMPANY}"/>`);
+
+  // From there to the company, and to all open jobs.
+  await visitor.getByRole('link', { name: COMPANY }).click();
+  await expect(visitor.getByRole('heading', { name: COMPANY })).toBeVisible();
+  await visitor.getByRole('link', { name: new RegExp(JOB) }).click();
+  await visitor.getByRole('link', { name: 'See all open jobs' }).click();
+  await visitor.getByRole('searchbox', { name: 'Job or company' }).fill(JOB);
+  await visitor.getByRole('button', { name: 'Search' }).click();
+  await expect(visitor).toHaveURL(/\/job\?q=/);
+  await expect(visitor.getByRole('link', { name: new RegExp(JOB) }).first()).toBeVisible();
+  await visitor.getByRole('combobox', { name: 'Employment type' }).click();
+  await visitor.getByRole('option', { name: 'Internship' }).click();
+  await expect(visitor).toHaveURL(/employment_type=internship/);
+  await expect(visitor.getByText('No jobs found')).toBeVisible();
   await visitor.close();
+});
+
+test('search engines find the job, but not the dashboard', async ({ request }) => {
+  const robots = await (await request.get(`${EMPLOYER_APP}/robots.txt`)).text();
+  expect(robots).toContain('Disallow: /\n');
+  expect(robots).toContain(`Sitemap: ${EMPLOYER_APP}/sitemap.xml`);
+  const sitemap = await (await request.get(`${EMPLOYER_APP}/sitemap.xml`)).text();
+  expect(sitemap).toContain(`<loc>${EMPLOYER_APP}/job/${jobId}</loc>`);
+  expect(sitemap).toMatch(/<loc>[^<]+\/company\/[^<]+<\/loc>/);
 });
 
 test('the job seeker is alerted, finds the job and applies once', async ({ request }) => {
