@@ -31,7 +31,7 @@ export function Sidebar() {
         <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Briefcase className="size-4" />
         </span>
-        <span className="font-semibold">Ethiopian Jobs</span>
+        <span className="font-semibold">JobFinder</span>
       </div>
 
       <nav className="flex-1 space-y-1 p-3">

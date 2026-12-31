@@ -1,21 +1,35 @@
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints
 
-from app.models.user import UserRole
+from app.utils.phone import normalize_phone
+
+
+def _password_fits_bcrypt(value: str) -> str:
+    if len(value.encode("utf-8")) > 72:
+        raise ValueError("Password must be at most 72 bytes long")
+    return value
+
+
+Email = Annotated[EmailStr, AfterValidator(str.lower)]
+Phone = Annotated[str | None, AfterValidator(normalize_phone)]
+PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+NewPassword = Annotated[str, Field(min_length=8), AfterValidator(_password_fits_bcrypt)]
 
 
 class UserCreate(BaseModel):
-    email: EmailStr
-    first_name: str = Field(..., min_length=1, max_length=100)
-    last_name: str = Field(..., min_length=1, max_length=100)
-    phone: str | None = Field(None, max_length=20)
-    password: str = Field(..., min_length=8, max_length=128)
-    role: UserRole = UserRole.job_seeker
+    email: Email
+    first_name: PersonName
+    last_name: PersonName
+    phone: Phone = None
+    password: NewPassword
+    # Administrators are created with scripts/create_admin.py, never here.
+    role: Literal["job_seeker", "employer"] = "job_seeker"
 
 
 class UserLogin(BaseModel):
-    email: EmailStr
-    password: str
+    email: Email
+    password: str = Field(max_length=1024)
 
 
 class TokenResponse(BaseModel):
@@ -26,3 +40,20 @@ class TokenResponse(BaseModel):
 
 class RefreshTokenRequest(BaseModel):
     refresh_token: str
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: Email
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: NewPassword
+
+
+class MessageResponse(BaseModel):
+    message: str

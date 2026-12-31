@@ -51,12 +51,25 @@ API surface is documented in advance, but they are **not implemented yet**.
 /api/v1/applications/...
 ```
 
-The first group to be implemented is **authentication**:
+## Authentication
 
-```text
-POST   /api/v1/auth/register
-POST   /api/v1/auth/login
-POST   /api/v1/auth/refresh
-GET    /api/v1/auth/me
-POST   /api/v1/auth/logout
-```
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/auth/register` | Create a job seeker or employer. Admins cannot register. |
+| POST | `/auth/login` | Returns an access and a refresh token |
+| POST | `/auth/refresh` | Swaps the refresh token for a new pair |
+| POST | `/auth/logout` | Ends this session |
+| POST | `/auth/logout-all` | Ends every session of the user |
+| GET | `/auth/me` | The signed-in user |
+| POST | `/auth/verify-email` | Confirms an address with the emailed token |
+| POST | `/auth/resend-verification` | Sends the verification email again |
+| POST | `/auth/forgot-password` | Emails a reset link. Same answer for unknown addresses. |
+| POST | `/auth/reset-password` | Sets a new password and ends every session |
+
+## Own account
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET, PATCH | `/users/me` | Read or change name and phone |
+| POST | `/users/me/change-password` | Ends the user's other sessions |
+| DELETE | `/users/me` | Deletes the account for good. Needs the password. |

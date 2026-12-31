@@ -1,5 +1,6 @@
 from app.models.admin_log import AdminLog
 from app.models.application import Application
+from app.models.auth_session import AuthSession
 from app.models.company import Company
 from app.models.device_token import DeviceToken, DeviceType, _hash_token
 from app.models.job import EmploymentType, ExperienceLevel, Job, JobStatus
@@ -8,6 +9,7 @@ from app.models.saved_job import SavedJob
 from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User, UserRole
 
 __all__ = [
+    "AuthSession",
     "User",
     "UserRole",
     "DEFAULT_NOTIFICATION_PREFERENCES",

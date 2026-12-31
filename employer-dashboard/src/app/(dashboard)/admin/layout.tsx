@@ -2,7 +2,7 @@ import { requireAdmin } from '@/lib/auth';
 import { AdminSidebar } from '@/components/admin/AdminSidebar';
 
 export const metadata = {
-  title: 'Admin Console | Ethiopian Jobs',
+  title: 'Admin Console | JobFinder',
 };
 
 export default async function AdminLayout({

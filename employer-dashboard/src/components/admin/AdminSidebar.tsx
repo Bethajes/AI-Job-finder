@@ -35,7 +35,7 @@ export function AdminSidebar() {
           <BarChart3 className="size-4" />
         </span>
         <div>
-          <p className="text-sm font-semibold leading-tight">Ethiopian Jobs</p>
+          <p className="text-sm font-semibold leading-tight">JobFinder</p>
           <p className="text-xs text-slate-400">Admin Console</p>
         </div>
       </div>

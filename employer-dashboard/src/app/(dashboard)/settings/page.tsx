@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import toast from 'react-hot-toast';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { FormField } from '@/components/FormField';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -15,106 +17,261 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
-
-const accountSchema = z.object({
-  first_name: z.string().min(1, 'First name is required'),
-  last_name: z.string().min(1, 'Last name is required'),
-  phone: z.string().max(20).optional().or(z.literal('')),
-});
-type AccountFormValues = z.infer<typeof accountSchema>;
+import api, { clearTokens, getApiErrorMessage } from '@/lib/api';
+import {
+  accountSchema,
+  changePasswordSchema,
+  type AccountFormValues,
+  type ChangePasswordValues,
+} from '@/lib/validations';
+import type { User } from '@/types';
 
 export default function SettingsPage() {
-  const { user, logout, isLoading: authLoading } = useAuth();
-  const router = useRouter();
+  const { user } = useAuth();
+  if (!user) return null;
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <AccountCard key={user.id} user={user} />
+      <PasswordCard />
+      <SessionCard />
+      <DeleteAccountCard />
+    </div>
+  );
+}
+
+function AccountCard({ user }: { user: User }) {
+  const { setUser } = useAuth();
+  const [sending, setSending] = useState(false);
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
-  } = useForm<AccountFormValues>({
-    resolver: zodResolver(accountSchema),
-    defaultValues: { first_name: '', last_name: '', phone: '' },
-  });
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<AccountFormValues>({ resolver: zodResolver(accountSchema) });
 
   useEffect(() => {
-    if (user) {
-      reset({
-        first_name: user.first_name,
-        last_name: user.last_name,
-        phone: user.phone ?? '',
-      });
-    }
+    reset({
+      first_name: user.first_name,
+      last_name: user.last_name,
+      phone: user.phone ?? '',
+    });
   }, [user, reset]);
 
-  // Middleware normally guards this page; double-check for client-side safety.
-  useEffect(() => {
-    if (!authLoading && !user) router.replace('/login');
-  }, [authLoading, user, router]);
+  async function onSubmit(values: AccountFormValues) {
+    try {
+      const res = await api.patch<User>('/users/me', { ...values, phone: values.phone || null });
+      setUser(res.data);
+      toast.success('Account updated');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not save your account'));
+    }
+  }
 
-  async function onSubmit() {
-    toast.success('Account settings saved');
+  async function resend() {
+    setSending(true);
+    try {
+      await api.post('/auth/resend-verification');
+      toast.success('Verification email sent');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not send the email'));
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Account</CardTitle>
-          <CardDescription>
-            Your employer account details. Email changes require support.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="first_name">First name</Label>
-                <Input id="first_name" {...register('first_name')} />
-                {errors.first_name && (
-                  <p className="text-sm text-red-500">{errors.first_name.message}</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="last_name">Last name</Label>
-                <Input id="last_name" {...register('last_name')} />
-                {errors.last_name && (
-                  <p className="text-sm text-red-500">{errors.last_name.message}</p>
-                )}
-              </div>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" value={user?.email ?? ''} disabled />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <Input id="phone" placeholder="+251 …" {...register('phone')} />
-              </div>
-            </div>
-            <Button type="submit">Save Account Settings</Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      <Separator />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Session</CardTitle>
-          <CardDescription>
-            Signing out removes your session from this device.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="destructive" onClick={() => void logout()}>
-            Sign Out
+    <Card>
+      <CardHeader>
+        <CardTitle>Account</CardTitle>
+        <CardDescription>How JobFinder and applicants know you.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>{user.email}</span>
+          <Badge variant={user.is_verified ? 'secondary' : 'outline'}>
+            {user.is_verified ? 'Verified' : 'Not verified'}
+          </Badge>
+          {!user.is_verified && (
+            <Button variant="link" size="sm" onClick={resend} disabled={sending}>
+              {sending ? 'Sending…' : 'Send the verification email again'}
+            </Button>
+          )}
+        </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField id="first_name" label="First name" error={errors.first_name?.message}>
+              <Input autoComplete="given-name" {...register('first_name')} />
+            </FormField>
+            <FormField id="last_name" label="Last name" error={errors.last_name?.message}>
+              <Input autoComplete="family-name" {...register('last_name')} />
+            </FormField>
+          </div>
+          <FormField id="phone" label="Phone" optional error={errors.phone?.message}>
+            <Input type="tel" autoComplete="tel" placeholder="0911 234 567" {...register('phone')} />
+          </FormField>
+          <Button type="submit" disabled={isSubmitting || !isDirty}>
+            {isSubmitting ? 'Saving…' : 'Save changes'}
           </Button>
-        </CardContent>
-      </Card>
-    </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function PasswordCard() {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ChangePasswordValues>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: { current_password: '', new_password: '', confirm_password: '' },
+  });
+
+  async function onSubmit({ current_password, new_password }: ChangePasswordValues) {
+    try {
+      await api.post('/users/me/change-password', { current_password, new_password });
+      reset();
+      toast.success('Password changed. Your other devices were signed out.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not change the password'));
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Password</CardTitle>
+        <CardDescription>Changing it signs out your other devices.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <FormField
+            id="current_password"
+            label="Current password"
+            error={errors.current_password?.message}
+          >
+            <Input type="password" autoComplete="current-password" {...register('current_password')} />
+          </FormField>
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField id="new_password" label="New password" error={errors.new_password?.message}>
+              <Input type="password" autoComplete="new-password" {...register('new_password')} />
+            </FormField>
+            <FormField
+              id="confirm_password"
+              label="Repeat new password"
+              error={errors.confirm_password?.message}
+            >
+              <Input type="password" autoComplete="new-password" {...register('confirm_password')} />
+            </FormField>
+          </div>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Saving…' : 'Change password'}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SessionCard() {
+  const { logout } = useAuth();
+  const [open, setOpen] = useState(false);
+
+  async function logoutEverywhere() {
+    try {
+      await api.post('/auth/logout-all');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not sign out your devices'));
+      throw error;
+    }
+    await logout();
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Sessions</CardTitle>
+        <CardDescription>Lost a device? Sign out everywhere.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-3">
+        <Button variant="outline" onClick={() => void logout()}>
+          Sign out
+        </Button>
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          Sign out everywhere
+        </Button>
+        <ConfirmDialog
+          open={open}
+          onOpenChange={setOpen}
+          title="Sign out everywhere?"
+          description="Every device, including this one, will need to sign in again."
+          confirmLabel="Sign out everywhere"
+          onConfirm={logoutEverywhere}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+function DeleteAccountCard() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+
+  if (user?.role !== 'employer') return null;
+
+  async function deleteAccount() {
+    try {
+      await api.delete('/users/me', { data: { password } });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not delete the account'));
+      throw error;
+    }
+    clearTokens();
+    toast.success('Your account was deleted');
+    router.replace('/login');
+    router.refresh();
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Delete account</CardTitle>
+        <CardDescription>
+          Permanently deletes your account, companies, jobs and the applications to them.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button variant="destructive" onClick={() => setOpen(true)}>
+          Delete account
+        </Button>
+        <ConfirmDialog
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            setPassword('');
+          }}
+          title="Delete your account?"
+          description="This cannot be undone. Enter your password to confirm."
+          confirmLabel="Delete for good"
+          destructive
+          confirmDisabled={!password}
+          onConfirm={deleteAccount}
+        >
+          <FormField id="delete_password" label="Password">
+            <Input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </FormField>
+        </ConfirmDialog>
+      </CardContent>
+    </Card>
   );
 }

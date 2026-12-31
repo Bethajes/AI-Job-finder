@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.client_ip import get_client_ip
 from app.core.database import get_db
 from app.core.pagination import compute_pagination
 from app.core.rate_limit import rate_limit
@@ -36,7 +37,7 @@ def _get_service(session: AsyncSession) -> AdminService:
 
 def _request_context(request: Request) -> dict[str, Any]:
     return {
-        "ip_address": request.client.host if request.client else None,
+        "ip_address": get_client_ip(request),
         "user_agent": request.headers.get("user-agent"),
     }
 
