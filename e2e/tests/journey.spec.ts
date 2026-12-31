@@ -205,6 +205,22 @@ test('the job seeker is alerted, finds the job and applies once', async ({ reque
   expect(again.status()).toBe(409);
 });
 
+test('the employer finds the applicant by skill', async () => {
+  await employer.goto(`${EMPLOYER_APP}/applicants`);
+  const search = employer.getByLabel('Name, profession, skill or past work');
+  await search.fill('driver');
+  await expect(employer.getByText('No applicants match')).toBeVisible();
+  await employer.getByRole('button', { name: 'Clear' }).click();
+  await expect(search).toHaveValue('');
+  await search.fill('excel accountant');
+  await expect(employer).toHaveURL(/q=excel\+accountant/);
+  await employer.getByLabel('Order').click();
+  await employer.getByRole('option', { name: 'Most skills for the job' }).click();
+  await expect(employer).toHaveURL(/sort=skills/);
+  await expect(employer.getByRole('link', { name: 'Sara Tesfaye' })).toBeVisible();
+  await expect(employer.getByText(/^Skills for the job: .*Excel/)).toBeVisible();
+});
+
 test('the employer reviews the applicant and invites them', async () => {
   await employer.goto(`${EMPLOYER_APP}/dashboard`);
   await employer.getByRole('link', { name: 'Sara Tesfaye' }).click();

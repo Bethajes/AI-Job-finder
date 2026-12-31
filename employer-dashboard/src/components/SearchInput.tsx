@@ -6,12 +6,16 @@ import { Input } from '@/components/ui/input';
 /** Reports the text once typing pauses. */
 export function SearchInput({
   label,
+  initial = '',
+  className = 'w-full sm:w-56',
   onSearch,
 }: {
   label: string;
+  initial?: string;
+  className?: string;
   onSearch: (text: string) => void;
 }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initial);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -20,7 +24,7 @@ export function SearchInput({
       type="search"
       aria-label={label}
       placeholder={label}
-      className="w-full sm:w-56"
+      className={className}
       value={text}
       onChange={(event) => {
         const next = event.target.value;

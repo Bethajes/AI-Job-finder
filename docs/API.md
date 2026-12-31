@@ -111,7 +111,7 @@ Who: – is anyone, "any" is every signed-in user.
 | --- | --- | --- | --- |
 | POST | `/applications` | seeker | Form data: `job_id`, `cover_letter`, and `resume` (a file) or `resume_id`. With neither, the default CV. |
 | GET | `/applications/me` | seeker | Own applications. Filters: `page`, `limit`, `status`, `applied_from`, `applied_to`, `job_title` |
-| GET | `/applications/company` | employer | Applications to own jobs. Filters: `page`, `limit`, `company_id`, `job_id`, `status`, `applicant`, `applied_from`, `applied_to`, `sort_by`, `sort_order` |
+| GET | `/applications/company` | employer | Applications to own jobs. Filters: `page`, `limit`, `company_id`, `job_id`, `status`, `applicant` (name or email), `search` (name, email or profile), `city`, `min_experience`, `applied_from`, `applied_to`, `sort_by` (`applied_at`, `status`, `matching_skills`), `sort_order` |
 | GET | `/applications/me/summary` | seeker | Own numbers |
 | GET | `/applications/company/statistics` | employer | Numbers for the dashboard. Filters: `company_id` |
 | GET | `/applications/{application_id}` | its two sides | Details, history and `next_statuses` |

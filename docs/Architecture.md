@@ -55,6 +55,10 @@ Google's job search asks for.
 like an uploaded file. The headings are in Amharic when most of the profile is. The font is Noto Sans Ethiopic,
 which has both alphabets. A new one replaces the old one, except where an employer already received it.
 
+**Applicants** can be put in the order of how many of their skills the job mentions, with the same rule as
+recommended jobs. It is an order that the employer chooses, with the skills on the screen: nobody is hidden or
+rejected by it, and applicants are not told a score.
+
 **Search** uses PostgreSQL: full-text search with weights for title, description, requirements and place, and
 trigrams for parts of words and company names. When nothing
 matches, it looks for similar words, which forgives typing mistakes and other spellings.

@@ -169,11 +169,21 @@ function Details({ application }: { application: ApplicationDetail }) {
             <Section title={t('Skills')}>
               <div className="flex flex-wrap gap-2">
                 {profile.skills.map((skill) => (
-                  <Badge key={skill} variant="secondary">
+                  <Badge
+                    key={skill}
+                    variant={application.matching_skills.includes(skill) ? 'default' : 'secondary'}
+                  >
                     {skill}
                   </Badge>
                 ))}
               </div>
+              {application.matching_skills.length > 0 && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {t('Skills for the job: {skills}', {
+                    skills: application.matching_skills.join(', '),
+                  })}
+                </p>
+              )}
             </Section>
           )}
           {!!profile?.languages?.length && (

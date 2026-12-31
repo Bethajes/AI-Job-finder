@@ -32,6 +32,8 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Create companies and ask for verification
 - Invite colleagues, who then manage the jobs, the applicants and the company page
 - Draft, publish, edit, close and reopen jobs, with a deadline after which a job closes itself
+- Search applicants by name, profession, skill or past work, filter by job, step, city and experience,
+  and see which of their skills the job mentions
 - Read applications, download CVs, keep private notes, and move people through
   the steps up to an interview, an offer and a hire
 - Write to an applicant. Everyone in the team can read and answer. A message can be reported.

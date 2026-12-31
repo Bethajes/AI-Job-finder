@@ -221,6 +221,8 @@ export interface Application {
   job: ApplicationJobBrief;
   applicant: ApplicantSummary;
   employer_notes?: string | null;
+  /** The applicant's skills that the job mentions. */
+  matching_skills: string[];
 }
 
 export interface ChatMessage {
