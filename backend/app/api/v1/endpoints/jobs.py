@@ -96,13 +96,18 @@ async def list_jobs(
 async def search_jobs(
     filters: Annotated[JobSearchFilters, Query()], session: AsyncSession = Depends(get_db)
 ) -> JobSearchResponse:
-    """Search the jobs that are open now. Without `q`, relevance means newest first."""
-    rows, total = await _get_job_service(session).search_jobs(filters)
+    """Search the jobs that are open now. Without `q`, relevance means newest first.
+
+    When no job contains the words, jobs with similar words are returned, and
+    `is_similar` is true.
+    """
+    rows, total, is_similar = await _get_job_service(session).search_jobs(filters)
     return JobSearchResponse(
         items=[
             JobSearchItem.model_validate(job).model_copy(update={"relevance_score": score})
             for job, score in rows
         ],
+        is_similar=is_similar,
         **compute_pagination(total=total, page=filters.page, limit=filters.limit),
     )
 

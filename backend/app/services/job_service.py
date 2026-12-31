@@ -135,7 +135,7 @@ class JobService:
 
     async def search_jobs(
         self, filters: JobSearchFilters
-    ) -> tuple[list[tuple[Job, float | None]], int]:
+    ) -> tuple[list[tuple[Job, float | None]], int, bool]:
         return await self.repository.search(filters)
 
     async def list_public_jobs(

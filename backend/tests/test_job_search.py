@@ -622,3 +622,36 @@ async def test_search_executes_within_budget(
     assert resp.json()["total"] == 10
     # Generous bound to avoid CI flakiness while catching regressions.
     assert elapsed_ms < 500, f"search took {elapsed_ms:.1f}ms"
+
+
+# ── Typing mistakes ──────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("q", ["acountant", "Acontant", "senior acountant", "Hawasa", "Habesa Trading"])
+async def test_search_forgives_typing_mistakes(client: AsyncClient, employer_token: str, q: str) -> None:
+    company_id = await _create_company("Habesha Trading", "habesha-trading")
+    job = await _create_published_job(
+        client, employer_token, company_id, title="Senior Accountant", location="Hawassa"
+    )
+    body = (await client.get(f"{API}/jobs/search", params={"q": q})).json()
+    assert [item["id"] for item in body["items"]] == [job["id"]]
+    assert body["is_similar"] is True
+
+
+async def test_similar_jobs_only_when_nothing_matches(
+    client: AsyncClient, employer_token: str
+) -> None:
+    company_id = await _create_company("Habesha Trading", "habesha-trading")
+    await _create_published_job(client, employer_token, company_id, title="Driver")
+    await _create_published_job(client, employer_token, company_id, title="Driving Instructor")
+
+    exact = (await client.get(f"{API}/jobs/search", params={"q": "driver"})).json()
+    assert [item["title"] for item in exact["items"]] == ["Driver"]
+    assert exact["is_similar"] is False
+    for q in ("plumber", "xyzzy", "100%"):
+        none = (await client.get(f"{API}/jobs/search", params={"q": q})).json()
+        assert none["total"] == 0, q
+        assert none["is_similar"] is False
+    # Filters still count.
+    filtered = {"q": "drver", "employment_type": "internship"}
+    assert (await client.get(f"{API}/jobs/search", params=filtered)).json()["total"] == 0

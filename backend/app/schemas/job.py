@@ -350,6 +350,7 @@ class JobSearchItem(BaseModel):
 
 class JobSearchResponse(BaseModel):
     items: list[JobSearchItem]
+    is_similar: bool = False
     total: int
     page: int
     limit: int

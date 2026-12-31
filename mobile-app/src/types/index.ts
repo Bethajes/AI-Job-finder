@@ -83,6 +83,8 @@ export interface JobSearchItem {
 
 export interface JobSearchResponse {
   items: JobSearchItem[];
+  /** Nothing contains the words; these jobs have similar ones. */
+  is_similar?: boolean;
   total: number;
   page: number;
   limit: number;

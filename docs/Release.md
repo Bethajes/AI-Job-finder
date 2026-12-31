@@ -34,7 +34,6 @@ not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
 - Two secret keys are in the history of this public repository. They must never be used.
 - iPhones get no push messages. The list in the app and email still work.
 - The apps are in English, and their texts are not yet in language files.
-- Search does not correct typing mistakes.
 - An email or push message that fails is logged and not sent again.
 - The dashboards keep tokens in `localStorage` (see [Security.md](Security.md#known-trade-off)).
 - One person manages a company. Colleagues cannot be invited.

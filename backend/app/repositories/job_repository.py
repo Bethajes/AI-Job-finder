@@ -12,6 +12,9 @@ from app.models.job import Job, JobStatus
 from app.repositories.company_repository import escape_like
 from app.schemas.job import JobSearchFilters
 
+# How alike words must be, from 0 to 1, when a search finds nothing exact.
+MIN_SIMILARITY = 0.4
+
 
 def _contains(column: Any, value: str) -> ColumnElement[bool]:
     return column.ilike(f"%{escape_like(value)}%")
@@ -75,23 +78,46 @@ class JobRepository:
 
     async def search(
         self, filters: JobSearchFilters
-    ) -> tuple[list[tuple[Job, float | None]], int]:
-        """Public search. Each row is (job, relevance), relevance only with `q`."""
-        conditions = publicly_listed() + self._filters(filters)
-        rank: ColumnElement[float] | None = None
-        if filters.q:
-            query = func.websearch_to_tsquery("english", filters.q)
-            # Full-text search knows word forms; the pattern catches words that
-            # are still being typed, and company names.
-            conditions.append(
-                or_(
-                    Job.search_vector.op("@@")(query),
-                    _contains(Job.title, filters.q),
-                    _contains(Company.name, filters.q),
-                )
-            )
-            rank = func.ts_rank(Job.search_vector, query)
+    ) -> tuple[list[tuple[Job, float | None]], int, bool]:
+        """Public search. Each row is (job, relevance), relevance only with `q`.
 
+        When nothing contains the words, it looks for similar ones, to forgive
+        typing mistakes and the many spellings of Ethiopian names. The last
+        value says that this happened.
+        """
+        conditions = publicly_listed() + self._filters(filters)
+        if not filters.q:
+            return *await self._search(filters, conditions, None), False
+        query = func.websearch_to_tsquery("english", filters.q)
+        # Full-text search knows word forms; the pattern catches words that
+        # are still being typed, and company names.
+        matches = or_(
+            Job.search_vector.op("@@")(query),
+            _contains(Job.title, filters.q),
+            _contains(Company.name, filters.q),
+        )
+        rank = func.ts_rank(Job.search_vector, query)
+        rows, total = await self._search(filters, [*conditions, matches], rank)
+        if total:
+            return rows, total, False
+
+        similarity = func.greatest(
+            *(
+                func.word_similarity(filters.q, func.coalesce(column, ""))
+                for column in (Job.title, Company.name, Job.location)
+            )
+        )
+        rows, total = await self._search(
+            filters, [*conditions, similarity >= MIN_SIMILARITY], similarity
+        )
+        return rows, total, total > 0
+
+    async def _search(
+        self,
+        filters: JobSearchFilters,
+        conditions: list[ColumnElement[bool]],
+        rank: ColumnElement[float] | None,
+    ) -> tuple[list[tuple[Job, float | None]], int]:
         total = await self.session.scalar(
             select(func.count(Job.id)).join(Job.company).where(*conditions)
         )

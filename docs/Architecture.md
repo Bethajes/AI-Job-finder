@@ -43,7 +43,8 @@ written in the same transaction and is complete.
 removes old sessions. Doing it twice does no harm, so no scheduler is needed.
 
 **Search** uses PostgreSQL: full-text search with weights for title, description, requirements and place, and
-trigrams for parts of words and company names. It does not correct typing mistakes.
+trigrams for parts of words and company names. When nothing
+matches, it looks for similar words, which forgives typing mistakes and other spellings.
 
 **Files** go through `core/storage.py`, which writes to Cloudinary, or to a local folder
 when no account is set. Photos and logos are public. CVs are private.
