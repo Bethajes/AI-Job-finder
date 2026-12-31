@@ -81,10 +81,13 @@ async def register(
         last_name=body.last_name,
         password=body.password,
         role=UserRole(body.role),
+        language=body.language,
         user_agent=request.headers.get("user-agent"),
     )
     _queue_email(
-        background_tasks, user, verification_email_html(_verification_url(user), user.first_name)
+        background_tasks,
+        user,
+        verification_email_html(user.language, _verification_url(user), user.first_name),
     )
     return tokens
 
@@ -154,7 +157,7 @@ async def verify_email(
     user.is_verified = True
     user.email_verified_at = datetime.now(UTC)
     await session.commit()
-    _queue_email(background_tasks, user, welcome_email_html(user.first_name))
+    _queue_email(background_tasks, user, welcome_email_html(user.language, user.first_name))
     return MessageResponse(message="Email verified successfully")
 
 
@@ -169,7 +172,9 @@ async def resend_verification(
     _queue_email(
         background_tasks,
         current_user,
-        resend_verification_html(_verification_url(current_user), current_user.first_name),
+        resend_verification_html(
+            current_user.language, _verification_url(current_user), current_user.first_name
+        ),
     )
     return MessageResponse(message="Verification email sent")
 
@@ -190,7 +195,9 @@ async def forgot_password(
         _queue_email(
             background_tasks,
             user,
-            password_reset_html(_web_url("reset-password", token), user.first_name),
+            password_reset_html(
+                user.language, _web_url("reset-password", token), user.first_name
+            ),
         )
     return MessageResponse(
         message="If an account exists for this email, a reset link is on its way"
@@ -207,5 +214,5 @@ async def reset_password(
     user = await AuthService(session).reset_password(
         token=body.token, new_password=body.new_password
     )
-    _queue_email(background_tasks, user, password_changed_html(user.first_name))
+    _queue_email(background_tasks, user, password_changed_html(user.language, user.first_name))
     return MessageResponse(message="Password updated. Please sign in with your new password")

@@ -52,6 +52,8 @@ export function useLanguage(): Language {
   );
 }
 
+export const isAmharic = () => current === "am";
+
 /** `t('Remove {name}', { name })`. The page is drawn again when the language changes. */
 export function t(text: Text, values: Record<string, string | number | undefined> = {}): string {
   const translated: string = current === "am" ? am[text] : text;

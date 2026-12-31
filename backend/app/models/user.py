@@ -48,6 +48,11 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
+    # Of the emails and notifications: `en` or `am`. The apps keep it up to date.
+    language: Mapped[str] = mapped_column(
+        String(2), nullable=False, default="en", server_default="en"
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

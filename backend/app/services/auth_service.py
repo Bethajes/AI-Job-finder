@@ -32,6 +32,7 @@ from app.repositories.auth_session_repository import AuthSessionRepository
 from app.repositories.resume_repository import ResumeRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth import TokenResponse
+from app.utils.translations import DEFAULT_LANGUAGE
 
 # A refresh token that was just replaced is still accepted for this long. It
 # covers two tabs refreshing together and responses lost on a poor connection.
@@ -76,6 +77,7 @@ class AuthService:
         last_name: str,
         password: str,
         role: UserRole = UserRole.job_seeker,
+        language: str = DEFAULT_LANGUAGE,
         user_agent: str | None = None,
     ) -> tuple[User, TokenResponse]:
         if role == UserRole.admin:
@@ -92,6 +94,7 @@ class AuthService:
                 last_name=last_name,
                 hashed_password=get_password_hash(password),
                 role=role.value,
+                language=language,
             )
         except IntegrityError as exc:  # lost a race with an identical request
             await self.session.rollback()

@@ -15,6 +15,8 @@ export interface User {
   first_name: string;
   last_name: string;
   role: UserRole;
+  /** Of emails and notifications. */
+  language: 'en' | 'am';
   is_active: boolean;
   is_verified: boolean;
   created_at: string;
@@ -39,6 +41,7 @@ export interface RegisterPayload {
   phone?: string | null;
   password: string;
   role?: Exclude<UserRole, 'admin'>;
+  language?: 'en' | 'am';
 }
 
 export interface RefreshTokenPayload {

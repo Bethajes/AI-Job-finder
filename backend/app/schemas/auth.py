@@ -12,6 +12,7 @@ def _password_fits_bcrypt(value: str) -> str:
 
 
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
+Language = Literal["en", "am"]
 Phone = Annotated[str | None, AfterValidator(normalize_phone)]
 PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 NewPassword = Annotated[str, Field(min_length=8), AfterValidator(_password_fits_bcrypt)]
@@ -25,6 +26,7 @@ class UserCreate(BaseModel):
     password: NewPassword
     # Administrators are created with scripts/create_admin.py, never here.
     role: Literal["job_seeker", "employer"] = "job_seeker"
+    language: Language = "en"
 
 
 class UserLogin(BaseModel):

@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { InLanguage, LanguageChoice } from '@/components/LanguageChoice';
 import { setLanguage, t, translate } from '@/i18n';
 import { am } from '@/i18n/am';
+import { formatInterview } from '@/lib/dates';
 
 const namesIn = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
 
@@ -36,4 +37,12 @@ it('translates what it knows from the API and leaves the rest', () => {
   expect(translate('Adama')).toBe('አዳማ');
   expect(translate('Company not found.')).toBe('ድርጅቱ አልተገኘም');
   expect(translate('constructor')).toBe('constructor');
+});
+
+it('gives interviews on the Ethiopian clock as well in Amharic', () => {
+  const morning = '2026-12-31T06:00:00Z';
+  expect(formatInterview(morning)).not.toContain('(');
+  act(() => setLanguage('am'));
+  expect(formatInterview(morning)).toContain('(በኢትዮጵያ ሰዓት አቆጣጠር ከጠዋቱ 3:00)');
+  expect(formatInterview('2026-12-31T21:05:00Z')).toContain('ከሌሊቱ 6:05');
 });

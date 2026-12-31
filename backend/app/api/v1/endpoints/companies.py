@@ -155,7 +155,12 @@ async def invite_to_team(
 ):
     """Email an invitation, for the owner. Inviting again renews it."""
     invitation = await teams.invite(user, company_id, body.email)
-    background_tasks.add_task(send_company_invitation, invitation.id, f"{user.first_name} {user.last_name}")
+    background_tasks.add_task(
+        send_company_invitation,
+        invitation.id,
+        f"{user.first_name} {user.last_name}",
+        user.language,
+    )
     return invitation
 
 

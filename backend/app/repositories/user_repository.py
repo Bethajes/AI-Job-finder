@@ -23,6 +23,7 @@ class UserRepository:
         last_name: str,
         hashed_password: str,
         role: str = "job_seeker",
+        language: str = "en",
     ) -> User:
         user = User(
             email=email.strip().lower(),
@@ -31,6 +32,7 @@ class UserRepository:
             last_name=last_name,
             hashed_password=hashed_password,
             role=role,
+            language=language,
         )
         self.session.add(user)
         await self.session.flush()

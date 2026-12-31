@@ -21,7 +21,7 @@ import { t } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
 import { ApplicationStatus } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
-import { formatDateTime } from '../../utils/format';
+import { formatDateTime, formatInterview } from '../../utils/format';
 
 /** After these, nothing changes any more. */
 const FINISHED: ApplicationStatus[] = ['hired', 'rejected', 'withdrawn'];
@@ -69,7 +69,7 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
         <Text style={styles.muted}>{data.job.company_name}</Text>
         <ApplicationStatusBadge status={data.status} />
         {data.status === 'interviewed' && data.interview_date ? (
-          <Text style={styles.interview}>{t('Interview: {interview_date}', { interview_date: formatDateTime(data.interview_date) })}</Text>
+          <Text style={styles.interview}>{t('Interview: {interview_date}', { interview_date: formatInterview(data.interview_date) })}</Text>
         ) : null}
         <Button
           title={t('See the job')}

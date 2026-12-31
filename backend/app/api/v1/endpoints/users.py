@@ -36,7 +36,7 @@ async def update_my_account(
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> User:
-    """Update name or phone. Only the fields that are sent change."""
+    """Update name, phone or language. Only the fields that are sent change."""
     return await AuthService(session).update_account(
         current_user, body.model_dump(exclude_unset=True)
     )
@@ -59,7 +59,7 @@ async def change_password(
         new_password=body.new_password,
         session_id=session_id,
     )
-    subject, html = password_changed_html(current_user.first_name)
+    subject, html = password_changed_html(current_user.language, current_user.first_name)
     background_tasks.add_task(
         email_service.send_email, to=current_user.email, subject=subject, html=html
     )

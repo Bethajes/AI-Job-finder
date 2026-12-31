@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { authApi, setOnUnauthorized } from '../api';
-import { t } from '../i18n';
+import { t, useLanguage } from '../i18n';
 import { unregisterPush } from '../services/push';
 import { queryClient } from '../services/queryClient';
 import { LoginPayload, RegisterPayload, User } from '../types';
@@ -28,6 +28,8 @@ interface AuthState {
   /** After the server already ended every session. */
   endSession: () => Promise<void>;
   restoreSession: () => Promise<void>;
+  /** Emails and notifications come in the language that was chosen in the app. */
+  syncLanguage: () => Promise<void>;
   refreshUserProfile: () => Promise<void>;
 }
 
@@ -65,7 +67,10 @@ export const useAuthStore = create<AuthState>()(
       register: async (payload) => {
         set({ isLoading: true, error: null });
         try {
-          const tokens = await authApi.register(payload);
+          const tokens = await authApi.register({
+            ...payload,
+            language: useLanguage.getState().language ?? 'en',
+          });
           await saveTokens(tokens);
           const user = await authApi.me();
           await saveUser(user);
@@ -122,6 +127,19 @@ export const useAuthStore = create<AuthState>()(
         await clearSession();
         queryClient.clear();
         set({ ...unauthenticatedState, isLoading: false, error: null });
+      },
+
+      syncLanguage: async () => {
+        const { language } = useLanguage.getState();
+        const { user } = useAuthStore.getState();
+        if (!user || !language || user.language === language) return;
+        try {
+          const updated = await authApi.updateAccount({ language });
+          await saveUser(updated);
+          set({ user: updated });
+        } catch {
+          // Tried again when the app starts the next time.
+        }
       },
 
       refreshUserProfile: async () => {

@@ -63,6 +63,9 @@ All three use TypeScript, TanStack Query for data from the API, and React Hook F
 `'Save job'` to `am.ts`. TypeScript refuses a text without Amharic. Messages, places and industries
 from the API are looked up in `serverTexts.ts`; what is missing there stays in English.
 
+The apps save the choice as `language` of the user. The API writes emails and notifications in it,
+with the texts of `app/utils/translations.py`. A test fails when one has no Amharic.
+
 ## Recommended jobs
 
 `GET /jobs/recommended` compares open jobs with the profile by fixed rules, without AI. A job must
