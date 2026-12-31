@@ -23,6 +23,7 @@ from tests.factories import (
 @pytest.fixture(autouse=True)
 async def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+    await clean_database()  # reminders look at everyone's interviews
     yield
     await clean_database()
 
@@ -71,7 +72,7 @@ async def test_both_sides_are_reminded_of_an_interview_once(client: AsyncClient,
     assert await remind() == 0  # more than a day away
     await execute("UPDATE applications SET interview_date = :at", at=soon(hours=20))
     assert await remind() == 0  # invited a moment ago
-    await execute("UPDATE application_status_changes SET changed_at = changed_at - interval '13 hours'")
+    await execute("UPDATE applications SET interview_set_at = interview_set_at - interval '13 hours'")
     await execute("UPDATE applications SET status = 'rejected'")
     assert await remind() == 0
     await execute("UPDATE applications SET status = 'interviewed'")

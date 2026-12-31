@@ -45,6 +45,15 @@ export const applicationsApi = {
     return data;
   },
 
+  /** `seen` is the time on the screen. The API refuses when the employer changed it. */
+  async confirmInterview(id: string, seen: string): Promise<ApplicationDetail> {
+    const { data } = await apiClient.post<ApplicationDetail>(
+      `/applications/${id}/interview/confirm`,
+      { interview_date: seen },
+    );
+    return data;
+  },
+
   async withdraw(id: string): Promise<void> {
     await apiClient.patch(`/applications/${id}/withdraw`, {});
   },

@@ -110,6 +110,12 @@ class Application(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # An address, a phone number or a link. The two sides see it, and nobody else.
+    interview_place: Mapped[str | None] = mapped_column(String(300))
+    # When the employer last set the time or the place, and the applicant was told.
+    interview_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the applicant said that they will come. Empty again after a change.
+    interview_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     interview_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Counters denormalized for quick analytics (e.g. re-application rules)

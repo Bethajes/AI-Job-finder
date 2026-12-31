@@ -225,8 +225,11 @@ def interview_reminder_html(
     *,
     company: str | None,
     applicant: str,
+    place: str | None,
+    is_confirmed: bool,
 ) -> tuple[str, str]:
     """For the applicant when `company` is given, and otherwise for the employer."""
+    paragraphs = []
     if company:
         paragraph = t(
             language,
@@ -243,15 +246,57 @@ def interview_reminder_html(
             job=_bold(job_title),
             time=_bold(time),
         )
+        if is_confirmed:
+            paragraphs.append(t(language, "{name} has confirmed.", name=escape(applicant)))
+        else:
+            paragraphs.append(
+                t(language, "{name} has not confirmed yet.", name=escape(applicant))
+            )
+    if place:
+        paragraphs.insert(0, t(language, "Place: {place}", place=_bold(place)))
     return t(language, "Interview soon: {job}", job=job_title), _layout(
         language,
         t(language, "Interview soon"),
         first_name,
         [
             paragraph,
+            *paragraphs,
             t(language, "If the time no longer suits you, write a message in the application."),
         ],
     )
+
+
+def interview_planned_html(
+    language: str,
+    first_name: str,
+    job_title: str,
+    company: str,
+    time: str,
+    place: str | None,
+    *,
+    is_change: bool,
+) -> tuple[str, str]:
+    """For the applicant, when the employer sets or changes the time or the place."""
+    heading = (
+        t(language, "Your interview has changed")
+        if is_change
+        else t(language, "Your interview is planned")
+    )
+    paragraphs = [
+        t(
+            language,
+            "Your interview for {job} at {company}: {time}.",
+            job=_bold(job_title),
+            company=_bold(company),
+            time=_bold(time),
+        )
+    ]
+    if place:
+        paragraphs.append(t(language, "Place: {place}", place=_bold(place)))
+    paragraphs.append(
+        t(language, "Open the application in the JobFinder app to confirm that you will come.")
+    )
+    return f"{heading}: {job_title}", _layout(language, heading, first_name, paragraphs)
 
 
 def application_status_update_html(
@@ -261,6 +306,7 @@ def application_status_update_html(
     company_name: str,
     new_status: str,
     interview_time: str | None = None,
+    interview_place: str | None = None,
 ) -> tuple[str, str]:
     paragraphs = [
         t(
@@ -273,6 +319,11 @@ def application_status_update_html(
     ]
     if interview_time:
         paragraphs.append(t(language, "Interview: {time}.", time=_bold(interview_time)))
+        if interview_place:
+            paragraphs.append(t(language, "Place: {place}", place=_bold(interview_place)))
+        paragraphs.append(
+            t(language, "Open the application in the JobFinder app to confirm that you will come.")
+        )
     return t(language, "Application update: {job}", job=job_title), _layout(
         language, t(language, "Application update"), first_name, paragraphs
     )

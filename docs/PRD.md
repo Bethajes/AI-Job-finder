@@ -26,6 +26,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Save up to ten searches, and be told when a new job matches one of them
 - Read about a company, see its open jobs, and follow it to be told about new ones
 - Be told about status changes and jobs that match their skills, and choose what to hear about
+- See when and where an interview is, confirm it, ask for another time, and put it in Google Calendar
 - Be reminded the day before an interview, and when a saved job closes within two days
 - Write to the employer inside an application, and read their answers
 - Report a suspicious job or message
@@ -39,6 +40,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Select several applicants, and start their review, shortlist them or reject them in one step
 - Read applications, download CVs, keep private notes, and move people through
   the steps up to an interview, an offer and a hire
+- Plan an interview with a time and a place, change it later, and see who confirmed and which ones are next
 - Write to an applicant. Everyone in the team can read and answer. A message can be reported.
 - Copy the link of a published job to share it, for example on Telegram
 - See how many people view and apply

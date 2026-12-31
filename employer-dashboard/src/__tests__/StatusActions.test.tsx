@@ -41,13 +41,24 @@ it('asks first, and sends the time of the interview', async () => {
   expect(patch).not.toHaveBeenCalled();
   const dialog = await screen.findByRole('dialog');
   expect(dialog).toHaveTextContent('Sara Tesfaye is told about this right away');
+  const invite = screen.getAllByRole('button', { name: 'Invite to interview' }).at(-1)!;
+  await user.type(screen.getByLabelText(/Place/), 'Bole, Edna Mall');
+  await user.click(invite);
+  expect(await screen.findByText('Choose a day and a time')).toBeInTheDocument();
+  await user.type(screen.getByLabelText(/Interview time/), '2020-01-07T10:00');
+  await user.click(invite);
+  expect(await screen.findByText('Choose a time in the future')).toBeInTheDocument();
+  expect(patch).not.toHaveBeenCalled();
+
+  await user.clear(screen.getByLabelText(/Interview time/));
   await user.type(screen.getByLabelText(/Interview time/), '2030-01-07T10:00');
-  await user.click(screen.getAllByRole('button', { name: 'Invite to interview' }).at(-1)!);
+  await user.click(invite);
 
   await waitFor(() =>
     expect(patch).toHaveBeenCalledWith('/applications/a1/status', {
       status: 'interviewed',
       interview_date: new Date('2030-01-07T10:00').toISOString(),
+      interview_place: 'Bole, Edna Mall',
     })
   );
 });

@@ -169,6 +169,8 @@ export const serverTexts: Record<string, string> = {
   "This conversation is closed": "ይህ ውይይት ተዘግቷል",
   "This message was already removed": "ይህ መልእክት አስቀድሞ ተነስቷል",
   "This message was already reported": "ይህ መልእክት አስቀድሞ ሪፖርት ተደርጓል",
-  "interview_date must be in the future": "የቃለ መጠይቁ ሰዓት ወደፊት መሆን አለበት",
+  "The interview must be in the future": "የቃለ መጠይቁ ሰዓት ወደፊት መሆን አለበት",
+  "The interview must be within five years": "ቃለ መጠይቁ በአምስት ዓመት ውስጥ መሆን አለበት",
+  "This application is not at the interview stage": "ይህ ማመልከቻ ቃለ መጠይቅ ደረጃ ላይ አይደለም",
   "application_deadline must be in the future": "የማመልከቻው ማብቂያ ቀን ወደፊት መሆን አለበት",
 };

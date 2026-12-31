@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { StatusBadge } from '@/components/applicants/StatusBadge';
 import { InvitationsBanner } from '@/components/company/InvitationsBanner';
 import { ApplicationsChart } from '@/components/dashboard/ApplicationsChart';
+import { InterviewsCard } from '@/components/dashboard/InterviewsCard';
 import { PipelineCard } from '@/components/dashboard/PipelineCard';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
@@ -74,6 +75,8 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      <InterviewsCard />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ApplicationsChart counts={statistics.applications_last_30_days} />

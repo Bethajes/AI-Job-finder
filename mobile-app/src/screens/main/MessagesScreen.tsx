@@ -23,7 +23,7 @@ import { formatDateTime } from '../../utils/format';
 type Props = NativeStackScreenProps<RootStackParamList, 'Messages'>;
 
 export function MessagesScreen({ route }: Props) {
-  const { applicationId } = route.params;
+  const { applicationId, draft } = route.params;
   const { data: application } = useApplication(applicationId);
   const query = useMessages(applicationId);
   const report = useReportMessage(applicationId);
@@ -48,7 +48,7 @@ export function MessagesScreen({ route }: Props) {
       scroll={false}
       footer={
         canWrite ? (
-          <Composer applicationId={applicationId} />
+          <Composer applicationId={applicationId} draft={draft} />
         ) : canWrite === false ? (
           <Text style={styles.closed}>{t('This conversation is closed.')}</Text>
         ) : undefined
@@ -141,8 +141,8 @@ function Bubble({
   );
 }
 
-function Composer({ applicationId }: { applicationId: string }) {
-  const [text, setText] = useState('');
+function Composer({ applicationId, draft = '' }: { applicationId: string; draft?: string }) {
+  const [text, setText] = useState(draft);
   const send = useSendMessage(applicationId);
   const body = text.trim();
 

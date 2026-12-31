@@ -247,6 +247,12 @@ async def announce_application_status(application_id: uuid.UUID, status: Applica
             time = interview_time(application.interview_date, language)
             body = "Your application for {job} at {company} is now {status}. Interview: {time}."
             values["time"] = time
+            if application.interview_place:
+                body = (
+                    "Your application for {job} at {company} is now {status}. "
+                    "Interview: {time}. Place: {place}"
+                )
+                values["place"] = application.interview_place
         await NotificationService(session).notify(
             [applicant],
             type=NotificationType.application_status,
@@ -266,6 +272,7 @@ async def announce_application_status(application_id: uuid.UUID, status: Applica
                     job.company.name,
                     status.value,
                     time,
+                    application.interview_place if time else None,
                 ),
             )
 
@@ -308,6 +315,68 @@ async def announce_message(application_id: uuid.UUID, from_applicant: bool) -> N
 
 
 @_background
+async def announce_interview(application_id: uuid.UUID, is_change: bool) -> None:
+    """The employer set the time and place after the invitation, or changed them."""
+    async with AsyncSessionLocal() as session:
+        application = await _load_application(session, application_id)
+        if application is None or application.interview_date is None:
+            return
+        applicant, job = application.applicant, application.job
+        time = interview_time(application.interview_date, applicant.language)
+        values = {"job": job.title, "company": job.company.name, "time": time}
+        body = "Your interview for {job} at {company}: {time}."
+        if application.interview_place:
+            body = "Your interview for {job} at {company}: {time}. Place: {place}"
+            values["place"] = application.interview_place
+        await NotificationService(session).notify(
+            [applicant],
+            type=NotificationType.interview_changed,
+            title="Your interview has changed" if is_change else "Your interview is planned",
+            body=body,
+            values=values,
+            data={"application_id": application.id, "job_id": job.id},
+            push_preference="application_updates",
+        )
+        if preferences_of(applicant)["application_updates"]:
+            await _email(
+                applicant,
+                email_templates.interview_planned_html(
+                    applicant.language,
+                    applicant.first_name,
+                    job.title,
+                    job.company.name,
+                    time,
+                    application.interview_place,
+                    is_change=is_change,
+                ),
+            )
+
+
+@_background
+async def announce_interview_confirmed(application_id: uuid.UUID) -> None:
+    """No email: it is good news that needs nothing, and the reminder repeats it."""
+    async with AsyncSessionLocal() as session:
+        application = await _load_application(session, application_id)
+        if application is None or application.interview_date is None:
+            return
+        applicant, job = application.applicant, application.job
+        for user in await CompanyRepository(session).list_people(job.company):
+            await NotificationService(session).notify(
+                [user],
+                type=NotificationType.interview_confirmed,
+                title="Interview confirmed",
+                body="{name} will come to the interview for {job}: {time}.",
+                values={
+                    "name": f"{applicant.first_name} {applicant.last_name}",
+                    "job": job.title,
+                    "time": interview_time(application.interview_date, user.language),
+                },
+                data={"application_id": application.id, "job_id": job.id},
+                push_preference="application_updates",
+            )
+
+
+@_background
 async def remind_of_interview(application_id: uuid.UUID) -> None:
     async with AsyncSessionLocal() as session:
         application = await _load_application(session, application_id)
@@ -318,15 +387,19 @@ async def remind_of_interview(application_id: uuid.UUID) -> None:
         people = await CompanyRepository(session).list_people(job.company)
         for user in [applicant, *people]:
             time = interview_time(application.interview_date, user.language)
+            values = {"name": name, "job": job.title, "company": job.company.name, "time": time}
             body = "Interview with {name} for {job}: {time}."
             if user is applicant:
                 body = "Your interview for {job} at {company}: {time}."
+                if application.interview_place:
+                    body = "Your interview for {job} at {company}: {time}. Place: {place}"
+                    values["place"] = application.interview_place
             await NotificationService(session).notify(
                 [user],
                 type=NotificationType.interview_reminder,
                 title="Interview soon",
                 body=body,
-                values={"name": name, "job": job.title, "company": job.company.name, "time": time},
+                values=values,
                 data={"application_id": application.id, "job_id": job.id},
                 push_preference="application_updates",
             )
@@ -340,6 +413,8 @@ async def remind_of_interview(application_id: uuid.UUID) -> None:
                         time,
                         company=job.company.name if user is applicant else None,
                         applicant=name,
+                        place=application.interview_place,
+                        is_confirmed=application.interview_confirmed_at is not None,
                     ),
                 )
 

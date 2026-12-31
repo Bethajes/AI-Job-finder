@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -112,6 +113,48 @@ describe('an application', () => {
     await waitFor(() => expect(withdraw.mock.calls[0][0]).toBe('a1'));
   });
 
+  it('asks whether the applicant comes to the interview', async () => {
+    jest.spyOn(applicationsApi, 'getById').mockResolvedValue({
+      ...application,
+      interview_place: 'https://meet.example/abc',
+    });
+    const confirmed = jest
+      .spyOn(applicationsApi, 'confirmInterview')
+      .mockRejectedValueOnce(new Error('The interview has changed. Look at the new time.'))
+      .mockResolvedValue(application);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await show(ApplicationDetailScreen, { applicationId: 'a1' });
+
+    await press('I will come');
+    expect(
+      await screen.findByText('The interview has changed. Look at the new time.'),
+    ).toBeOnTheScreen();
+    jest.spyOn(applicationsApi, 'getById').mockResolvedValue({
+      ...application,
+      interview_confirmed_at: '2026-12-31T07:00:00Z',
+    });
+    await press('I will come');
+    expect(
+      await screen.findByText('You confirmed that you will come. The employer knows.'),
+    ).toBeOnTheScreen();
+    expect(confirmed).toHaveBeenLastCalledWith('a1', '2030-01-07T07:00:00Z');
+    expect(screen.queryByText('I will come')).toBeNull();
+
+    await press('Add to Google Calendar');
+    expect(open.mock.calls[0][0]).toContain('dates=20300107T070000Z%2F20300107T080000Z');
+  });
+
+  it('opens a link to a video call', async () => {
+    jest.spyOn(applicationsApi, 'getById').mockResolvedValue({
+      ...application,
+      interview_place: 'https://meet.example/abc',
+    });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await show(ApplicationDetailScreen, { applicationId: 'a1' });
+    await fireEvent.press(await screen.findByRole('link', { name: 'https://meet.example/abc' }));
+    expect(open).toHaveBeenCalledWith('https://meet.example/abc');
+  });
+
   it('cannot be withdrawn when it is finished', async () => {
     jest.spyOn(applicationsApi, 'getById').mockResolvedValue({ ...application, status: 'rejected' });
     await show(ApplicationDetailScreen, { applicationId: 'a1' });
@@ -121,6 +164,14 @@ describe('an application', () => {
 });
 
 describe('messages', () => {
+  it('starts from a draft that nobody has sent yet', async () => {
+    jest.spyOn(messagesApi, 'list').mockResolvedValue({ ...conversation, items: [] });
+    const send = jest.spyOn(messagesApi, 'send');
+    await show(MessagesScreen, { applicationId: 'a1', draft: 'Could we do it later?' });
+    expect(await screen.findByDisplayValue('Could we do it later?')).toBeOnTheScreen();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   const fromEmployer: ChatMessage = {
     id: 'm1',
     body: 'Can you come on Monday?',

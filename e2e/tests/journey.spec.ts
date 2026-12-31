@@ -285,6 +285,7 @@ test('the employer reviews the applicant and invites them', async () => {
   await act('Shortlist');
   await employer.getByRole('button', { name: 'Invite to interview' }).click();
   await employer.getByLabel('Interview time').fill('2030-01-07T10:00');
+  await employer.getByLabel('Place').fill('Bole, Edna Mall');
   await employer.getByRole('dialog').getByRole('button', { name: 'Invite to interview' }).click();
   await expect(employer.getByRole('button', { name: 'Make an offer' })).toBeVisible();
 
@@ -317,6 +318,27 @@ test('the job seeker sees the new status, and not the notes', async ({ request }
     });
     expect(denied.status()).toBe(404);
   }
+});
+
+test('the interview moves, and the job seeker confirms the new time', async () => {
+  await expect(seeker.getByText('Bole, Edna Mall')).toBeVisible();
+  await employer.getByRole('button', { name: 'Change time or place' }).click();
+  await expect(employer.getByRole('textbox', { name: 'Place' })).toHaveValue('Bole, Edna Mall');
+  await employer.getByLabel('Interview time').fill('2030-01-08T14:30');
+  await employer.getByRole('button', { name: 'Save and tell the applicant' }).click();
+  await expect(employer.getByText('The interview is planned')).toBeVisible();
+
+  // The old time is still on the screen.
+  await tap('I will come');
+  await expect(seeker.getByText('The interview has changed. Look at the new time.')).toBeVisible();
+  await expect(seeker.getByText('8 Jan 2030, 14:30', { exact: true })).toBeVisible();
+  await tap('I will come');
+  await expect(seeker.getByText('You confirmed that you will come.')).toBeVisible();
+
+  await employer.goto(`${EMPLOYER_APP}/dashboard`);
+  const next = employer.getByRole('listitem').filter({ hasText: '8 Jan 2030, 14:30' });
+  await expect(next).toContainText('Sara Tesfaye');
+  await expect(next).toContainText('Confirmed');
 });
 
 test('the two sides write to each other', async () => {

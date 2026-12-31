@@ -1,7 +1,7 @@
 import logging
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import UploadFile
@@ -44,6 +44,16 @@ def _ensure_aware(value: datetime | None) -> datetime | None:
     if value is None:
         return None
     return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def _interview_date(value: datetime) -> datetime:
+    """In the future, and not in a year that someone typed wrongly."""
+    moment, now = value if value.tzinfo is not None else value.replace(tzinfo=UTC), _utcnow()
+    if moment <= now:
+        raise BadRequestException(detail="The interview must be in the future")
+    if moment > now + timedelta(days=5 * 365):
+        raise BadRequestException(detail="The interview must be within five years")
+    return moment
 
 
 class ApplicationService:
@@ -151,12 +161,9 @@ class ApplicationService:
 
         fields: dict[str, Any] = {}
         if data.get("interview_date") is not None:
-            interview_date = _ensure_aware(data["interview_date"])
-            if interview_date is not None and interview_date <= _utcnow():
-                raise BadRequestException(
-                    detail="interview_date must be in the future"
-                )
-            fields["interview_date"] = interview_date
+            fields["interview_date"] = _interview_date(data["interview_date"])
+            fields["interview_place"] = data.get("interview_place")
+            fields["interview_set_at"] = _utcnow()
 
         if data.get("employer_notes") is not None:
             fields["employer_notes"] = data["employer_notes"]
@@ -164,6 +171,57 @@ class ApplicationService:
         await self._move(user, application, new_status, **fields)
         await self.session.commit()
         return await self._refetch(application_id)
+
+    async def set_interview(
+        self,
+        *,
+        user: User,
+        application_id: uuid.UUID,
+        interview_date: datetime,
+        interview_place: str | None,
+    ) -> tuple[Application, datetime | None, bool]:
+        """Give an interview its time and place, or change them.
+
+        Returns the application, the time before, and whether anything is new."""
+        await self.repository.lock(application_id)
+        application = await self._get_application_managed_by(user, application_id)
+        self._ensure_interview_stage(application)
+        before = application.interview_date
+        new_date = _interview_date(interview_date)
+        if (before, application.interview_place) == (new_date, interview_place):
+            return await self._refetch_for_employer(application_id), before, False
+        await self.repository.update(
+            application,
+            interview_date=new_date,
+            interview_place=interview_place,
+            interview_set_at=_utcnow(),
+            interview_confirmed_at=None,
+            interview_reminded_at=None,
+        )
+        await self.session.commit()
+        return await self._refetch_for_employer(application_id), before, True
+
+    async def confirm_interview(
+        self, *, user: User, application_id: uuid.UUID, interview_date: datetime
+    ) -> tuple[Application, bool]:
+        """The applicant will come. Returns whether that is new.
+
+        They say which time they saw, because the employer can have changed it."""
+        await self.repository.lock(application_id)
+        application = await self._get_application_of_applicant(user, application_id)
+        self._ensure_interview_stage(application)
+        if application.interview_date != _ensure_aware(interview_date):
+            raise ConflictException(detail="The interview has changed. Look at the new time.")
+        if application.interview_date <= _utcnow():
+            raise BadRequestException(detail="This interview is over")
+        if application.interview_confirmed_at is not None:
+            await self._count_unread([application], is_applicant=True)
+            return application, False
+        await self.repository.update(application, interview_confirmed_at=_utcnow())
+        await self.session.commit()
+        application = await self._refetch(application_id)
+        await self._count_unread([application], is_applicant=True)
+        return application, True
 
     async def move_applications(
         self, *, user: User, application_ids: Sequence[uuid.UUID], status: ApplicationStatus
@@ -295,6 +353,7 @@ class ApplicationService:
         min_experience: int | None = None,
         applied_after: datetime | None = None,
         applied_before: datetime | None = None,
+        upcoming_interviews: bool = False,
         sort_by: str = "applied_at",
         sort_order: str = "desc",
         page: int = 1,
@@ -313,6 +372,7 @@ class ApplicationService:
             min_experience=min_experience,
             applied_after=_ensure_aware(applied_after),
             applied_before=_ensure_aware(applied_before),
+            upcoming_interviews=upcoming_interviews,
             sort_by=sort_by,
             sort_order=sort_order,
             offset=(page - 1) * limit,
@@ -329,7 +389,7 @@ class ApplicationService:
         application = await self._get_application_managed_by(user, application_id)
         await self.repository.update(application, employer_notes=notes or None)
         await self.session.commit()
-        return await self._refetch(application_id)
+        return await self._refetch_for_employer(application_id)
 
     async def summary_for_applicant(self, user: User) -> dict[str, int]:
         return await self.repository.count_by_status(Application.applicant_id == user.id)
@@ -426,6 +486,11 @@ class ApplicationService:
         return application
 
     @staticmethod
+    def _ensure_interview_stage(application: Application) -> None:
+        if application.status != ApplicationStatus.INTERVIEWED:
+            raise BadRequestException(detail="This application is not at the interview stage")
+
+    @staticmethod
     def _validate_date_range(
         applied_after: datetime | None, applied_before: datetime | None
     ) -> None:
@@ -440,4 +505,11 @@ class ApplicationService:
         application = await self.repository.get_by_id(application_id)
         if application is None:  # pragma: no cover - row was just written
             raise NotFoundException(detail="Application not found")
+        return application
+
+    async def _refetch_for_employer(self, application_id: uuid.UUID) -> Application:
+        """With what `get_application_for_viewer` fills in for this side."""
+        application = await self._refetch(application_id)
+        await self._count_unread([application], is_applicant=False)
+        await self._match_skills([application])
         return application

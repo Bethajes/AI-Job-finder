@@ -1,5 +1,6 @@
 export { ApplicationStatusBadge } from './ApplicationStatusBadge';
 export { ApplyModal } from './ApplyModal';
+export { InterviewCard } from './InterviewCard';
 export { JobCard } from './JobCard';
 export { JobCardSkeleton } from './JobCardSkeleton';
 export { JobFiltersModal } from './JobFiltersModal';
