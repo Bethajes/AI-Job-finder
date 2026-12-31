@@ -1,31 +1,40 @@
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from jose import JWTError, jwt
-from passlib.context import CryptContext
+import bcrypt
+import jwt
 
 from app.core.config import settings
 from app.core.exceptions import UnauthorizedException
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# bcrypt only reads the first 72 bytes of its input. Hashes created earlier
+# truncated silently, so keep doing it explicitly to stay compatible.
+_BCRYPT_MAX_BYTES = 72
 
 ACCESS_TOKEN_TYPE = "access"
 REFRESH_TOKEN_TYPE = "refresh"
+EMAIL_VERIFICATION_TOKEN_TYPE = "email_verification"
 
 
 def get_password_hash(password: str) -> str:
     """Hash a plaintext password using bcrypt."""
-    return pwd_context.hash(password)
+    secret = password.encode("utf-8")[:_BCRYPT_MAX_BYTES]
+    return bcrypt.hashpw(secret, bcrypt.gensalt(settings.BCRYPT_ROUNDS)).decode("ascii")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plaintext password against its bcrypt hash."""
-    return pwd_context.verify(plain_password, hashed_password)
+    secret = plain_password.encode("utf-8")[:_BCRYPT_MAX_BYTES]
+    try:
+        return bcrypt.checkpw(secret, hashed_password.encode("ascii"))
+    except ValueError:
+        # Not a bcrypt hash: treat as a failed login rather than a 500.
+        return False
 
 
 def _create_token(subject: str, token_type: str, expires_delta: timedelta) -> str:
     """Encode a JWT for the given subject and token type."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload: dict[str, Any] = {
         "sub": subject,
         "type": token_type,
@@ -39,17 +48,33 @@ def _create_token(subject: str, token_type: str, expires_delta: timedelta) -> st
     )
 
 
-def create_access_token(subject: str, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(subject: str, expires_delta: timedelta | None = None) -> str:
     delta = expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     return _create_token(subject, ACCESS_TOKEN_TYPE, delta)
 
 
-def create_refresh_token(subject: str, expires_delta: Optional[timedelta] = None) -> str:
+def create_refresh_token(subject: str, expires_delta: timedelta | None = None) -> str:
     delta = expires_delta or timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     return _create_token(subject, REFRESH_TOKEN_TYPE, delta)
 
 
-def verify_token(token: str, expected_type: Optional[str] = None) -> dict[str, Any]:
+def create_email_verification_token(subject: str, email: str) -> str:
+    now = datetime.now(UTC)
+    payload: dict[str, Any] = {
+        "sub": subject,
+        "email": email,
+        "type": EMAIL_VERIFICATION_TOKEN_TYPE,
+        "iat": now,
+        "exp": now + timedelta(hours=24),
+    }
+    return jwt.encode(
+        payload,
+        settings.JWT_SECRET_KEY,
+        algorithm=settings.JWT_ALGORITHM,
+    )
+
+
+def verify_token(token: str, expected_type: str | None = None) -> dict[str, Any]:
     """Decode and validate a JWT, returning its payload.
 
     Raises UnauthorizedException when the token is invalid or expired.
@@ -60,7 +85,7 @@ def verify_token(token: str, expected_type: Optional[str] = None) -> dict[str, A
             settings.JWT_SECRET_KEY,
             algorithms=[settings.JWT_ALGORITHM],
         )
-    except JWTError as exc:
+    except jwt.PyJWTError as exc:
         raise UnauthorizedException(detail="Invalid or expired token") from exc
 
     if expected_type is not None and payload.get("type") != expected_type:

@@ -1,0 +1,16 @@
+target-version = "py312"
+line-length = 110
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+    "E501",  # long strings in email templates and SQL
+    "B008",  # FastAPI declares dependencies as call defaults
+    "UP046", # Generic[...] keeps Pydantic generics readable
+    "UP042", # str-enum values are part of the stored data
+]
+
+[lint.per-file-ignores]
+"alembic/versions/*" = ["I", "UP", "F401"]
+"tests/conftest.py" = ["E402"]
+"scripts/*" = ["E402"]
