@@ -27,5 +27,5 @@ Tokens are kept in `localStorage`; a cookie without any secret tells
 `src/proxy.ts` whether to redirect. The API authorizes every request. See
 [docs/Security.md](../docs/Security.md).
 
-Checks: `npx tsc --noEmit`, `npm run lint`, `npm run build`, and the browser
+Checks: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`, and the browser
 tests in [e2e](../e2e/README.md).

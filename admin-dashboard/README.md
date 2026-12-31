@@ -32,3 +32,6 @@ the API's `SUPER_ADMIN_EMAILS`.
 
 `src/components/ui` and a few small shared components are copies of those in
 `employer-dashboard`. The two apps deploy separately and need no shared package yet.
+
+Checks: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`, and the browser
+tests in [e2e](../e2e/README.md).
