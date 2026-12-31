@@ -31,7 +31,7 @@ def slugify(name: str) -> str:
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-")[:80].strip("-")
     # Names written only in Ge'ez script leave nothing to work with.
-    if not slug or slug == "me":  # `/companies/me` is a route
+    if not slug or slug in {"me", "invitations"}:  # these are routes
         return f"company-{secrets.token_hex(3)}"
     return slug
 
@@ -56,13 +56,13 @@ class CompanyService:
             **filters, offset=(page - 1) * limit, limit=limit
         )
 
-    # ── Owner ───────────────────────────────────────────────────────
+    # ── Owner and members ───────────────────────────────────────────
 
     async def list_own(self, user: User) -> Sequence[Company]:
-        return await self.repository.list_owned(user.id)
+        return await self.repository.list_managed(user.id)
 
     async def get_own(self, user: User, company_id: uuid.UUID) -> Company:
-        company = await self.repository.get_owned(company_id, user.id)
+        company = await self.repository.get_managed(company_id, user.id)
         if company is None:
             raise NotFoundException(detail="Company not found")
         return company
@@ -119,6 +119,8 @@ class CompanyService:
         self, user: User, company_id: uuid.UUID, *, registration_number: str, note: str | None
     ) -> Company:
         company = await self._get_editable(user, company_id)
+        if company.owner_id != user.id:
+            raise ForbiddenException(detail="Only the owner of the company can do this")
         if company.is_verified:
             raise BadRequestException(detail="This company is already verified")
         company.registration_number = registration_number

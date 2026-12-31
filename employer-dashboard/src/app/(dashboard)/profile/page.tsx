@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CompanyProfileForm } from '@/components/company/CompanyProfileForm';
+import { InvitationsBanner } from '@/components/company/InvitationsBanner';
 import { LogoCard } from '@/components/company/LogoCard';
+import { TeamCard } from '@/components/company/TeamCard';
 import { VerificationCard } from '@/components/company/VerificationCard';
 import { ErrorState } from '@/components/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
 import {
   useCreateCompany,
   useMyCompanies,
@@ -32,6 +35,7 @@ export default function CompanyProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <InvitationsBanner />
       <div className="flex flex-wrap items-center gap-2">
         {companies.length > 1 &&
           companies.map(({ id, name }) => (
@@ -94,6 +98,7 @@ function NewCompany({ onCreated }: { onCreated: (company: CompanyProfile) => voi
 }
 
 function CompanyEditor({ company }: { company: CompanyProfile }) {
+  const { user } = useAuth();
   const update = useUpdateCompany(company.id);
 
   async function onSubmit(payload: CompanyPayload) {
@@ -122,7 +127,10 @@ function CompanyEditor({ company }: { company: CompanyProfile }) {
     <>
       <LogoCard company={company} />
       <CompanyProfileForm company={company} submitLabel="Save changes" onSubmit={onSubmit} />
-      <VerificationCard key={company.verification_status} company={company} />
+      <TeamCard company={company} />
+      {company.owner_id === user?.id && (
+        <VerificationCard key={company.verification_status} company={company} />
+      )}
     </>
   );
 }

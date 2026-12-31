@@ -14,7 +14,7 @@ from app.models.company import Company
 from app.models.job import Job
 from app.models.job_report import JobReport, ReportStatus
 from app.models.user import User
-from app.repositories.company_repository import escape_like
+from app.repositories.company_repository import escape_like, managed_by
 
 
 def _utcnow() -> datetime:
@@ -92,7 +92,7 @@ class AdminRepository:
 
     async def get_employer_job_stats(self, user_id: uuid.UUID) -> dict[str, Any]:
         job_ids = (
-            await self.session.execute(select(Job.id).where(Job.posted_by_id == user_id))
+            await self.session.execute(select(Job.id).join(Company).where(managed_by(user_id)))
         ).scalars().all()
         if not job_ids:
             return {"total_jobs": 0, "total_applications_received": 0}

@@ -2,6 +2,7 @@ from app.models.admin_log import AdminLog
 from app.models.application import Application, ApplicationStatusChange
 from app.models.auth_session import AuthSession
 from app.models.company import Company
+from app.models.company_team import CompanyInvitation, CompanyMember
 from app.models.device_token import DeviceToken, DeviceType, _hash_token
 from app.models.job import EmploymentType, ExperienceLevel, Job, JobStatus
 from app.models.job_report import JobReport
@@ -18,6 +19,8 @@ __all__ = [
     "DEFAULT_NOTIFICATION_PREFERENCES",
     "JobSeekerProfile",
     "Company",
+    "CompanyInvitation",
+    "CompanyMember",
     "Job",
     "JobStatus",
     "EmploymentType",

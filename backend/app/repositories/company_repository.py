@@ -2,11 +2,13 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.company import Company
+from app.models.company_team import CompanyMember
 from app.models.job import Job, JobStatus
+from app.models.user import User
 
 
 def escape_like(value: str) -> str:
@@ -31,6 +33,14 @@ def _open_jobs():
     )
 
 
+def managed_by(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """Companies that the user owns or works for."""
+    return or_(
+        Company.owner_id == user_id,
+        Company.id.in_(select(CompanyMember.company_id).where(CompanyMember.user_id == user_id)),
+    )
+
+
 class CompanyRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -41,11 +51,39 @@ class CompanyRepository:
         )
         return result.scalars().all()
 
-    async def get_owned(self, company_id: uuid.UUID, owner_id: uuid.UUID) -> Company | None:
+    async def list_managed(self, user_id: uuid.UUID) -> Sequence[Company]:
         result = await self.session.execute(
-            select(Company).where(Company.id == company_id, Company.owner_id == owner_id)
+            select(Company).where(managed_by(user_id)).order_by(Company.created_at)
+        )
+        return result.scalars().all()
+
+    async def get_managed(self, company_id: uuid.UUID, user_id: uuid.UUID) -> Company | None:
+        result = await self.session.execute(
+            select(Company).where(Company.id == company_id, managed_by(user_id))
         )
         return result.scalar_one_or_none()
+
+    async def is_managed_by(self, company_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+        return await self.get_managed(company_id, user_id) is not None
+
+    async def list_people(self, company: Company) -> Sequence[User]:
+        """The owner first, then the members. Suspended accounts are left out."""
+        result = await self.session.execute(
+            select(User)
+            .where(
+                User.is_active.is_(True),
+                or_(
+                    User.id == company.owner_id,
+                    User.id.in_(
+                        select(CompanyMember.user_id).where(
+                            CompanyMember.company_id == company.id
+                        )
+                    ),
+                ),
+            )
+            .order_by((User.id == company.owner_id).desc(), User.created_at)
+        )
+        return result.scalars().all()
 
     async def slugs_like(self, slug: str) -> set[str]:
         result = await self.session.execute(

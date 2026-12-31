@@ -2,7 +2,17 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, HttpUrl, StringConstraints, TypeAdapter
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    HttpUrl,
+    StringConstraints,
+    TypeAdapter,
+    field_validator,
+)
 
 from app.core.enums import VerificationStatus
 
@@ -103,3 +113,46 @@ class OwnCompany(PublicCompany):
     profile_completeness: int | None = None
     created_at: datetime
     updated_at: datetime
+
+
+# ── Team ────────────────────────────────────────────────────────────
+
+
+class TeamPerson(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    first_name: str
+    last_name: str
+    email: str
+
+
+class TeamInvitation(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    email: str
+    expires_at: datetime
+
+
+class Team(BaseModel):
+    owner: TeamPerson
+    members: list[TeamPerson]
+    invitations: list[TeamInvitation] = Field(description="Empty for anyone but the owner")
+
+
+class InvitationCreate(BaseModel):
+    email: EmailStr = Field(max_length=255)
+
+    @field_validator("email")
+    @classmethod
+    def lower_case(cls, value: str) -> str:
+        return value.lower()
+
+
+class ReceivedInvitation(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    company: PublicCompany
+    expires_at: datetime

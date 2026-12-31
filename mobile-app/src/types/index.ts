@@ -136,7 +136,7 @@ export interface Job {
   industry: string | null;
   is_open: boolean;
   company_id: string;
-  posted_by_id: string;
+  posted_by_id: string | null;
   company: CompanyBrief;
   status: string;
   application_deadline: string | null;

@@ -14,7 +14,7 @@ from app.models.company import Company
 from app.models.job import Job
 from app.models.job_report import JobReport, ReportReason, ReportStatus
 from app.models.user import User
-from app.repositories.company_repository import escape_like
+from app.repositories.company_repository import CompanyRepository, escape_like
 from app.services.audit_service import AuditService
 from app.services.job_service import JobService
 
@@ -29,7 +29,7 @@ class ReportService:
         self, *, user: User, job_id: uuid.UUID, reason: ReportReason, details: str | None
     ) -> None:
         job = await JobService(self.session).get_visible_job(job_id, user)
-        if job.company.owner_id == user.id:
+        if await CompanyRepository(self.session).is_managed_by(job.company_id, user.id):
             raise BadRequestException(detail="You cannot report your own job")
         # Puts the job in the moderation queue. It stays visible until someone looks.
         if not job.is_flagged:

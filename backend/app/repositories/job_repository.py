@@ -9,7 +9,7 @@ from sqlalchemy.orm import contains_eager, selectinload
 
 from app.models.company import Company
 from app.models.job import Job, JobStatus
-from app.repositories.company_repository import escape_like
+from app.repositories.company_repository import escape_like, managed_by
 from app.schemas.job import JobSearchFilters
 
 # How alike words must be, from 0 to 1, when a search finds nothing exact.
@@ -210,9 +210,9 @@ class JobRepository:
         )
         return result.scalars().all(), total or 0
 
-    async def list_for_owner(
+    async def list_for_employer(
         self,
-        owner_id: uuid.UUID,
+        user_id: uuid.UUID,
         *,
         company_id: uuid.UUID | None,
         status: str | None,
@@ -220,7 +220,7 @@ class JobRepository:
         offset: int,
         limit: int,
     ) -> tuple[Sequence[Job], int]:
-        conditions: list[ColumnElement[bool]] = [Company.owner_id == owner_id]
+        conditions: list[ColumnElement[bool]] = [managed_by(user_id)]
         if company_id:
             conditions.append(Job.company_id == company_id)
         if status:

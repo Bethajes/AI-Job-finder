@@ -19,6 +19,8 @@ users ─┬─ 1:1 job_seeker_profiles
 | `job_seeker_profiles` | Summary, skills, languages, education, experience | Completeness is calculated when it is saved |
 | `resumes` | CV files and where they are | One default for each person. A CV that was sent is kept for its application after it is removed. |
 | `companies` | Details, verification, suspension | |
+| `company_members` | People who work for a company besides its owner | One row per person and company |
+| `company_invitations` | Open invitations, by email address | One per address and company |
 | `jobs` | Everything about a job | `search_vector` is kept up to date for full-text search |
 | `applications` | Letter, CV, status, private notes | A partial unique index allows one active application for each person and job |
 | `application_status_changes` | The history that the applicant sees | |

@@ -21,6 +21,15 @@ the starting point and [PRD.md](PRD.md) for what it does.
 | 14 | Deployment preparation | Prepared. Nothing has been deployed. |
 | 15 | Final production readiness audit | See [Release.md](Release.md) |
 
+V2 has started:
+
+| Feature | Status |
+| --- | --- |
+| Search that forgives typing mistakes | Done |
+| Several people for one company | Done |
+| Amharic in the three apps | Planned |
+| Job matching by skills, place and experience, without AI | Planned |
+
 ## Before a launch
 
 1. Create the accounts in [DEPLOYMENT.md](../DEPLOYMENT.md) and deploy a staging copy.
@@ -30,7 +39,6 @@ the starting point and [PRD.md](PRD.md) for what it does.
 
 - Amharic: move the texts of the three apps into language files
 - Push messages on iPhones (needs the Firebase SDK in the iOS app)
-- Several people for one company
 - Sessions in `HttpOnly` cookies for the dashboards, once everything has its own domain
 
 ## Later, if approved

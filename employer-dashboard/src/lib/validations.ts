@@ -32,6 +32,9 @@ export const registerSchema = z.object({
 });
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 
+export const invitationSchema = z.object({ email });
+export type InvitationFormValues = z.infer<typeof invitationSchema>;
+
 export const forgotPasswordSchema = z.object({ email });
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 

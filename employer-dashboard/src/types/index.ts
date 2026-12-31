@@ -130,7 +130,7 @@ export interface Job {
   is_remote: boolean;
   is_open: boolean;
   company_id: string;
-  posted_by_id: string;
+  posted_by_id: string | null;
   company: CompanyBrief;
   status: JobStatus;
   application_deadline?: string | null;
@@ -291,4 +291,26 @@ export interface WorkEntry {
   start_date: string;
   end_date?: string | null;
   description?: string | null;
+}
+
+export interface TeamPerson {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+}
+
+/** GET /companies/me/{id}/team */
+export interface Team {
+  owner: TeamPerson;
+  members: TeamPerson[];
+  /** Empty for anyone but the owner. */
+  invitations: { id: string; email: string; expires_at: string }[];
+}
+
+/** GET /companies/invitations */
+export interface ReceivedInvitation {
+  id: string;
+  company: CompanyBrief;
+  expires_at: string;
 }
