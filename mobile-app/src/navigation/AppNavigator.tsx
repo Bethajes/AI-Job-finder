@@ -81,6 +81,7 @@ export function AppNavigator() {
   const isBootstrapping = useAuthStore((state) => state.isBootstrapping);
   const role = useAuthStore((state) => state.user?.role);
   const restoreSession = useAuthStore((state) => state.restoreSession);
+  const syncLanguage = useAuthStore((state) => state.syncLanguage);
 
   const { language } = useLanguage();
 
@@ -95,6 +96,10 @@ export function AppNavigator() {
     void restoreLanguage();
     void restoreSession();
   }, [restoreSession]);
+
+  useEffect(() => {
+    if (isAuthenticated) void syncLanguage();
+  }, [isAuthenticated, language, syncLanguage]);
 
   useEffect(() => {
     if (isReady) ExpoSplashScreen.hideAsync().catch(() => undefined);

@@ -7,7 +7,7 @@ import { setLanguage, t, translate } from '../i18n';
 import { am } from '../i18n/am';
 import { InLanguage } from '../navigation/InLanguage';
 import { extractErrorMessage } from '../utils/errors';
-import { formatDate, formatSalaryRange } from '../utils/format';
+import { formatDate, formatInterview, formatSalaryRange } from '../utils/format';
 import { loginSchema } from '../utils/validators';
 
 const namesIn = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
@@ -49,4 +49,12 @@ it('changes what is on the screen', async () => {
   );
   await fireEvent.press(screen.getByText('አማርኛ'));
   expect(screen.getByText('ቅንብሮች')).toBeTruthy();
+});
+
+it('gives interviews on the Ethiopian clock as well in Amharic', () => {
+  const morning = '2026-12-31T06:00:00Z';
+  expect(formatInterview(morning)).not.toContain('(');
+  setLanguage('am');
+  expect(formatInterview(morning)).toContain('(በኢትዮጵያ ሰዓት አቆጣጠር ከጠዋቱ 3:00)');
+  expect(formatInterview('2026-12-31T09:05:00Z')).toContain('ከቀኑ 6:05');
 });

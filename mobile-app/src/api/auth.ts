@@ -55,7 +55,7 @@ export const authApi = {
   },
 
   async updateAccount(
-    payload: Pick<User, 'first_name' | 'last_name' | 'phone'>,
+    payload: Partial<Pick<User, 'first_name' | 'last_name' | 'phone' | 'language'>>,
   ): Promise<User> {
     const { data } = await apiClient.patch<User>('/users/me', payload);
     return data;

@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useApplication, useUpdateApplicationStatus } from '@/hooks/useApplications';
 import { t, translate } from '@/i18n';
-import { formatDate, formatDateTime, formatMonth } from '@/lib/dates';
+import { formatDate, formatDateTime, formatInterview, formatMonth } from '@/lib/dates';
 import { resolveFileUrl } from '@/lib/api';
 import {
   APPLICATION_STATUS_LABELS,
@@ -200,7 +200,7 @@ function Details({ application }: { application: ApplicationDetail }) {
               ))}
             </ol>
             {application.interview_date && (
-              <p className="mt-3 border-t pt-3 text-sm">{t('Interview: {date}', { date: formatDateTime(application.interview_date) })}</p>
+              <p className="mt-3 border-t pt-3 text-sm">{t('Interview: {date}', { date: formatInterview(application.interview_date) })}</p>
             )}
           </Section>
           <NotesCard id={application.id} notes={application.employer_notes ?? null} />

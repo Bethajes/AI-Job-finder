@@ -17,7 +17,7 @@ import api, {
   storeTokens,
 } from "@/lib/api";
 import type { AuthTokens, User } from "@/types";
-import { t } from "@/i18n";
+import { t, useLanguage } from "@/i18n";
 
 interface AuthContextValue {
   user: User | null;
@@ -50,6 +50,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const language = useLanguage();
+
+  // Emails and notifications come in the language that was chosen here.
+  useEffect(() => {
+    if (!user || user.language === language) return;
+    let cancelled = false;
+    api
+      .patch<User>("/users/me", { language })
+      .then(({ data }) => !cancelled && setUser(data))
+      .catch(() => undefined); // Tried again when the page is opened the next time.
+    return () => {
+      cancelled = true;
+    };
+  }, [user, language]);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,6 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...data,
         phone: data.phone || undefined,
         role: "employer",
+        language,
       });
       storeTokens(res.data);
       const me = await fetchMe();
@@ -108,7 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(me);
       router.push("/dashboard");
     },
-    [router]
+    [router, language]
   );
 
   const logout = useCallback(async () => {

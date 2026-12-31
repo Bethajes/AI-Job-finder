@@ -8,8 +8,8 @@ or push provider must not turn a request that succeeded into an error.
 import functools
 import logging
 import uuid
+from collections import defaultdict
 from collections.abc import Awaitable, Callable, Sequence
-from datetime import timedelta, timezone
 from typing import Any
 
 from sqlalchemy import String, func, literal, or_, select
@@ -33,16 +33,14 @@ from app.repositories.company_repository import CompanyRepository
 from app.repositories.notification_repository import DeviceTokenRepository
 from app.services.email_service import EmailService
 from app.utils import email_templates
-from app.utils.email_templates import STATUS_LABELS
+from app.utils.email_templates import STATUS_LABELS, VERIFICATION_REOPENED, VERIFICATION_RESULTS
+from app.utils.translations import interview_time, t
 
 logger = logging.getLogger(__name__)
 
 email_service = EmailService()
 
 MAX_ALERTS_PER_JOB = 500
-# Ethiopia is three hours ahead of UTC all year. Its 12-hour local clock is not
-# used, because times from a computer would then be ambiguous.
-ETHIOPIA_TIME = timezone(timedelta(hours=3))
 
 
 def preferences_of(user: User) -> dict[str, Any]:
@@ -61,29 +59,45 @@ class NotificationService:
         type: NotificationType,
         title: str,
         body: str,
+        values: dict[str, str],
         data: dict[str, uuid.UUID | str],
         push_preference: str | None = None,
     ) -> None:
         """Add to the list of each user, then push to the devices of those who
-        allow it. `in_app` is the switch for push as a whole."""
+        allow it. `in_app` is the switch for push as a whole.
+
+        `title` and `body` are texts of `translations.py`. Each user gets them in
+        their own language, with `values` filled in."""
         payload = {key: str(value) for key, value in data.items()}
         self.session.add_all(
-            Notification(user_id=user.id, type=type, title=title[:200], body=body, data=payload)
+            Notification(
+                user_id=user.id,
+                type=type,
+                title=t(user.language, title),
+                body=t(user.language, body, **values),
+                data=payload,
+            )
             for user in users
         )
         await self.session.commit()
 
-        reachable = []
+        reachable: dict[str, list[uuid.UUID]] = defaultdict(list)
         for user in users:
             allowed = preferences_of(user)
             if allowed["in_app"] and (push_preference is None or allowed[push_preference]):
-                reachable.append(user.id)
-        tokens = await self.devices.get_active_tokens_for_users(reachable) if reachable else []
+                reachable[user.language].append(user.id)
+        for language, user_ids in reachable.items():
+            await self._push(
+                await self.devices.get_active_tokens_for_users(user_ids),
+                t(language, title),
+                t(language, body, **values),
+                {"type": type.value, **payload},
+            )
+
+    async def _push(self, tokens: list[str], title: str, body: str, data: dict[str, str]) -> None:
         if not tokens:
             return
-        result = await fcm.send_push_notification(
-            tokens, title, body, {"type": type.value, **payload}
-        )
+        result = await fcm.send_push_notification(tokens, title, body, data)
         if result["invalid_tokens"]:
             await self.devices.deactivate_tokens(
                 [_hash_token(token) for token in result["invalid_tokens"]]
@@ -182,7 +196,8 @@ async def announce_application(application_id: uuid.UUID) -> None:
             [applicant],
             type=NotificationType.application_sent,
             title="Application sent",
-            body=f"You applied for {job.title} at {company.name}.",
+            body="You applied for {job} at {company}.",
+            values={"job": job.title, "company": company.name},
             data=ids,
             push_preference="application_updates",
         )
@@ -190,14 +205,15 @@ async def announce_application(application_id: uuid.UUID) -> None:
             people,
             type=NotificationType.new_application,
             title="New applicant",
-            body=f"{name} applied for {job.title}.",
+            body="{name} applied for {job}.",
+            values={"name": name, "job": job.title},
             data=ids,
             push_preference="application_updates",
         )
         await _email(
             applicant,
             email_templates.application_confirmation_html(
-                applicant.first_name, job.title, company.name
+                applicant.language, applicant.first_name, job.title, company.name
             ),
         )
         for person in people:
@@ -205,7 +221,7 @@ async def announce_application(application_id: uuid.UUID) -> None:
                 await _email(
                     person,
                     email_templates.new_application_employer_html(
-                        person.first_name, name, job.title
+                        person.language, person.first_name, name, job.title
                     ),
                 )
 
@@ -217,19 +233,24 @@ async def announce_application_status(application_id: uuid.UUID, status: Applica
         if application is None:
             return
         applicant, job = application.applicant, application.job
-        interview_time = None
+        language = applicant.language
+        body = "Your application for {job} at {company} is now {status}."
+        values = {
+            "job": job.title,
+            "company": job.company.name,
+            "status": t(language, STATUS_LABELS[status.value]),
+        }
+        time = None
         if status == ApplicationStatus.INTERVIEWED and application.interview_date:
-            local = application.interview_date.astimezone(ETHIOPIA_TIME)
-            interview_time = f"{local:%A} {local.day} {local:%B %Y, %H:%M} (Addis Ababa time)"
+            time = interview_time(application.interview_date, language)
+            body = "Your application for {job} at {company} is now {status}. Interview: {time}."
+            values["time"] = time
         await NotificationService(session).notify(
             [applicant],
             type=NotificationType.application_status,
             title="Application update",
-            body=(
-                f"Your application for {job.title} at {job.company.name} "
-                f"is now {STATUS_LABELS[status.value]}."
-                + (f" Interview: {interview_time}." if interview_time else "")
-            ),
+            body=body,
+            values=values,
             data={"application_id": application.id, "job_id": job.id, "status": status.value},
             push_preference="application_updates",
         )
@@ -237,11 +258,12 @@ async def announce_application_status(application_id: uuid.UUID, status: Applica
             await _email(
                 applicant,
                 email_templates.application_status_update_html(
+                    language,
                     applicant.first_name,
                     job.title,
                     job.company.name,
                     status.value,
-                    interview_time,
+                    time,
                 ),
             )
 
@@ -256,7 +278,7 @@ async def announce_withdrawal(application_id: uuid.UUID) -> None:
         await _email(
             applicant,
             email_templates.application_withdrawn_confirmation_html(
-                applicant.first_name, job.title, job.company.name
+                applicant.language, applicant.first_name, job.title, job.company.name
             ),
         )
 
@@ -278,7 +300,8 @@ async def announce_new_job(job_id: uuid.UUID) -> None:
                 seekers,
                 type=NotificationType.new_job,
                 title="New job for you",
-                body=f"{job.title} at {job.company.name}",
+                body="{job} at {company}",
+                values={"job": job.title, "company": job.company.name},
                 data={"job_id": job.id},
             )
 
@@ -292,17 +315,22 @@ async def announce_company_verification(company_id: uuid.UUID, note: str | None)
         company = result.scalar_one_or_none()
         if company is None:
             return
-        subject, html = email_templates.company_verification_result_html(
-            company.owner.first_name, company.name, company.verification_status, note
-        )
+        owner = company.owner
+        title, text = VERIFICATION_RESULTS.get(company.verification_status, VERIFICATION_REOPENED)
         await NotificationService(session).notify(
-            [company.owner],
+            [owner],
             type=NotificationType.company_verification,
-            title=subject.split(":")[0],
-            body=f"{company.name}: {note}" if note else company.name,
+            title=title,
+            body="{company}: {note}" if note else text,
+            values={"company": company.name, "note": note or ""},
             data={"company_id": company.id},
         )
-        await _email(company.owner, (subject, html))
+        await _email(
+            owner,
+            email_templates.company_verification_result_html(
+                owner.language, owner.first_name, company.name, company.verification_status, note
+            ),
+        )
 
 
 @_background
@@ -321,17 +349,26 @@ async def announce_job_taken_down(job_id: uuid.UUID, note: str | None) -> None:
             people,
             type=NotificationType.job_moderated,
             title="Job taken down",
-            body=f"A moderator took down {job.title}." + (f" Reason: {note}" if note else ""),
+            body=(
+                "A moderator took down {job}. Reason: {note}"
+                if note
+                else "A moderator took down {job}."
+            ),
+            values={"job": job.title, "note": note or ""},
             data={"job_id": job.id},
         )
         for person in people:
             await _email(
-                person, email_templates.job_taken_down_html(person.first_name, job.title, note)
+                person,
+                email_templates.job_taken_down_html(
+                    person.language, person.first_name, job.title, note
+                ),
             )
 
 
 @_background
-async def send_company_invitation(invitation_id: uuid.UUID, inviter: str) -> None:
+async def send_company_invitation(invitation_id: uuid.UUID, inviter: str, language: str) -> None:
+    """`language` is that of the inviter, for people without an account."""
     async with AsyncSessionLocal() as session:
         invitation = await session.scalar(
             select(CompanyInvitation)
@@ -353,11 +390,16 @@ async def send_company_invitation(invitation_id: uuid.UUID, inviter: str) -> Non
                 [account],
                 type=NotificationType.company_invitation,
                 title="Invitation to a team",
-                body=f"{inviter} invites you to work on the jobs of {company.name}.",
+                body="{inviter} invites you to work on the jobs of {company}.",
+                values={"inviter": inviter, "company": company.name},
                 data={"company_id": company.id},
             )
         subject, html = email_templates.company_invitation_html(
-            settings.WEB_APP_URL, inviter, company.name, INVITATION_DAYS
+            account.language if account else language,
+            settings.WEB_APP_URL,
+            inviter,
+            company.name,
+            INVITATION_DAYS,
         )
         if not await email_service.send_email(to=invitation.email, subject=subject, html=html):
             logger.warning("The email for invitation %s was not sent", invitation.id)

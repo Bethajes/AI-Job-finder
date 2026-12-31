@@ -4,7 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.user import UserRole
-from app.schemas.auth import NewPassword, PersonName, Phone
+from app.schemas.auth import Language, NewPassword, PersonName, Phone
 
 
 class UserResponse(BaseModel):
@@ -16,6 +16,7 @@ class UserResponse(BaseModel):
     first_name: str
     last_name: str
     role: UserRole
+    language: Language
     is_active: bool
     is_verified: bool
     created_at: datetime
@@ -30,10 +31,11 @@ class UserUpdate(BaseModel):
     first_name: PersonName | None = None
     last_name: PersonName | None = None
     phone: Phone = None
+    language: Language | None = None
 
     @model_validator(mode="after")
-    def names_cannot_be_cleared(self) -> "UserUpdate":
-        for name in ("first_name", "last_name"):
+    def only_the_phone_can_be_cleared(self) -> "UserUpdate":
+        for name in ("first_name", "last_name", "language"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} cannot be empty")
         return self

@@ -52,7 +52,8 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Internships, TVET certificates and entry-level work can be searched for.
 - Pictures are made small, answers are compressed, and jobs that were opened stay readable offline.
 - The three apps are in English and Amharic. They start in the language of the phone or browser, and
-  the language can be changed before and after signing in. Jobs stay in the language they were
+  the language can be changed before and after signing in. Emails and notifications follow the app
+  that was used last. In Amharic, interview times are also given on the Ethiopian clock. Jobs stay in the language they were
   written in.
 
 The product makes no promise about legal, tax or labour rules.

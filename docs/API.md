@@ -31,7 +31,7 @@ Who: – is anyone, "any" is every signed-in user.
 
 | Method | Path | Who | Purpose |
 | --- | --- | --- | --- |
-| POST | `/auth/register` | – | Create a job seeker or employer. Nobody can register as an administrator. |
+| POST | `/auth/register` | – | Create a job seeker or employer. Nobody can register as an administrator. `language` (`en` or `am`) is for emails and notifications. |
 | POST | `/auth/login` | – | An access and a refresh token |
 | POST | `/auth/refresh` | – | Swap the refresh token for a new pair. Each works once. |
 | POST | `/auth/logout` | any | End this session |
@@ -43,7 +43,7 @@ Who: – is anyone, "any" is every signed-in user.
 | POST | `/auth/reset-password` | – | Set a new password and end every session |
 | GET | `/users/me` | any | Own account |
 | DELETE | `/users/me` | any | Delete the account for good. Needs the password. |
-| PATCH | `/users/me` | any | Change name or phone |
+| PATCH | `/users/me` | any | Change name, phone or `language` |
 | POST | `/users/me/change-password` | any | Ends the other sessions |
 | GET | `/users/me/notification-preferences` | any | What to be told about |
 | PUT | `/users/me/notification-preferences` | any | Change some of them |

@@ -3,9 +3,11 @@ import axios, { AxiosError, AxiosHeaders, InternalAxiosRequestConfig } from 'axi
 
 import { applicationsApi, authApi, jobsApi } from '../api';
 import apiClient from '../api/client';
+import { setLanguage } from '../i18n';
 import { jobsKeys } from '../hooks/useJobs';
 import { persistOptions, queryClient } from '../services/queryClient';
 import { useAuthStore } from '../store';
+import { User } from '../types';
 import { getAccessToken, getRefreshToken, saveTokens } from '../utils/storage';
 
 type Reply = { status: number; data: unknown };
@@ -97,4 +99,19 @@ it('does not keep the recommended jobs, which say much about the person, in plai
     } as Query);
   expect(kept(jobsKeys.list({}))).toBe(true);
   expect(kept(jobsKeys.recommended)).toBe(false);
+});
+
+it('tells the server once when the language of the app differs from the account', async () => {
+  const user = { id: 'u1', language: 'en' } as User;
+  const update = jest
+    .spyOn(authApi, 'updateAccount')
+    .mockResolvedValue({ ...user, language: 'am' });
+  useAuthStore.setState({ user, isAuthenticated: true });
+  setLanguage('am');
+
+  await useAuthStore.getState().syncLanguage();
+  await useAuthStore.getState().syncLanguage();
+
+  expect(update.mock.calls).toEqual([[{ language: 'am' }]]);
+  expect(useAuthStore.getState().user?.language).toBe('am');
 });

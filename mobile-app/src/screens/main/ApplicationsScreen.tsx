@@ -18,7 +18,7 @@ import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/t
 import { useMyApplications } from '../../hooks/useApplications';
 import { t } from '../../i18n';
 import { extractErrorMessage } from '../../utils/errors';
-import { formatDate, formatDateTime } from '../../utils/format';
+import { formatDate, formatInterview } from '../../utils/format';
 
 export function ApplicationsScreen() {
   const navigation = useNavigation();
@@ -80,7 +80,7 @@ export function ApplicationsScreen() {
               <ApplicationStatusBadge status={item.status} />
               <Text style={styles.muted}>
                 {item.status === 'interviewed' && item.interview_date
-                  ? t('Interview on {interview_date}', { interview_date: formatDateTime(item.interview_date) })
+                  ? t('Interview on {interview_date}', { interview_date: formatInterview(item.interview_date) })
                   : t('Sent on {applied_at}', { applied_at: formatDate(item.applied_at) })}
               </Text>
             </View>
