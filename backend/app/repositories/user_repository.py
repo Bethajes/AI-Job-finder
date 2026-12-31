@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.company import Company
 from app.models.job_seeker import JobSeekerProfile
+from app.models.unsent_email import UnsentEmail
 from app.models.user import User
 
 
@@ -57,6 +58,8 @@ class UserRepository:
 
     async def delete_by_id(self, user_id: uuid.UUID) -> None:
         """Delete in SQL so foreign keys cascade without loading every row."""
+        email = select(User.email).where(User.id == user_id).scalar_subquery()
+        await self.session.execute(delete(UnsentEmail).where(UnsentEmail.recipient == email))
         await self.session.execute(delete(User).where(User.id == user_id))
 
     async def image_urls(self, user_id: uuid.UUID) -> list[str]:

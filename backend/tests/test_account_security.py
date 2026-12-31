@@ -35,6 +35,7 @@ def outbox(monkeypatch) -> list[dict]:
         return True
 
     monkeypatch.setattr(EmailService, "send_email", capture)
+    monkeypatch.setattr(EmailService, "send_private_email", capture)
     return sent
 
 
