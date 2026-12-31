@@ -35,6 +35,8 @@ not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
 - iPhones get no push messages. The list in the app and email still work.
 - The Amharic texts have not been reviewed by a native speaker. A notification
   stays in the language it was sent in. Dates use the Gregorian calendar in both languages.
-- An email or push message that fails is logged and not sent again.
+- An email that fails is tried again for a day. A push message is only tried again for a few seconds;
+  it stays in the list in the app. Emails with a link to confirm an address or reset a password are
+  also tried for seconds only, because such links are not stored. People can ask for a new one.
 - The dashboards keep tokens in `localStorage` (see [Security.md](Security.md#known-trade-off)).
 - Pillow has an advisory without a fixed release, which does not affect this use of it.

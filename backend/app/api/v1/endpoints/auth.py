@@ -48,10 +48,16 @@ def _web_url(path: str, token: str) -> str:
 
 
 def _queue_email(
-    background_tasks: BackgroundTasks, user: User, content: tuple[str, str]
+    background_tasks: BackgroundTasks,
+    user: User,
+    content: tuple[str, str],
+    *,
+    private: bool = False,
 ) -> None:
+    """`private` is for emails with a link that opens the account."""
     subject, html = content
-    background_tasks.add_task(email_service.send_email, to=user.email, subject=subject, html=html)
+    send = email_service.send_private_email if private else email_service.send_email
+    background_tasks.add_task(send, to=user.email, subject=subject, html=html)
 
 
 def _verification_url(user: User) -> str:
@@ -88,6 +94,7 @@ async def register(
         background_tasks,
         user,
         verification_email_html(user.language, _verification_url(user), user.first_name),
+        private=True,
     )
     return tokens
 
@@ -175,6 +182,7 @@ async def resend_verification(
         resend_verification_html(
             current_user.language, _verification_url(current_user), current_user.first_name
         ),
+        private=True,
     )
     return MessageResponse(message="Verification email sent")
 
@@ -198,6 +206,7 @@ async def forgot_password(
             password_reset_html(
                 user.language, _web_url("reset-password", token), user.first_name
             ),
+            private=True,
         )
     return MessageResponse(
         message="If an account exists for this email, a reset link is on its way"

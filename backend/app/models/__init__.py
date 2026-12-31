@@ -10,10 +10,12 @@ from app.models.job_seeker import JobSeekerProfile
 from app.models.notification import Notification
 from app.models.resume import Resume
 from app.models.saved_job import SavedJob
+from app.models.unsent_email import UnsentEmail
 from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User, UserRole
 
 __all__ = [
     "AuthSession",
+    "UnsentEmail",
     "User",
     "UserRole",
     "DEFAULT_NOTIFICATION_PREFERENCES",

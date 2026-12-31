@@ -1,6 +1,6 @@
 """Small recurring jobs that run inside the API process.
 
-They are idempotent, so it does not matter that every worker runs them.
+It does not matter that every worker runs them.
 """
 
 import asyncio
@@ -14,10 +14,13 @@ from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.repositories.auth_session_repository import AuthSessionRepository
 from app.repositories.job_repository import JobRepository
+from app.services.email_service import EmailService
 
 logger = logging.getLogger(__name__)
 
 INTERVAL_SECONDS = 600
+
+email_service = EmailService()
 
 
 async def run_maintenance() -> None:
@@ -25,8 +28,12 @@ async def run_maintenance() -> None:
         expired_jobs = await JobRepository(session).expire_overdue_jobs()
         old_sessions = await AuthSessionRepository(session).delete_all_expired()
         await session.commit()
-    if expired_jobs or old_sessions:
-        logger.info("Maintenance: %d jobs expired, %d sessions removed", expired_jobs, old_sessions)
+        late_emails = await email_service.send_waiting(session)
+    if expired_jobs or old_sessions or late_emails:
+        logger.info(
+            "Maintenance: %d jobs expired, %d sessions removed, %d late emails sent",
+            expired_jobs, old_sessions, late_emails,
+        )
 
 
 async def _loop() -> None:
