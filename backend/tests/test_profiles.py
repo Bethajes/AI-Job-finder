@@ -140,7 +140,7 @@ async def test_employer_cannot_update_job_seeker_profile(
 async def test_list_companies_empty(client: AsyncClient) -> None:
     token = await _register(client, EMPLOYER_PAYLOAD)
     resp = await client.get(
-        f"{API}/profiles/me/companies",
+        f"{API}/companies/me",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert resp.status_code == 200
@@ -172,8 +172,8 @@ async def test_update_company_profile(client: AsyncClient) -> None:
         await db.refresh(company)
         company_id = str(company.id)
 
-    resp = await client.put(
-        f"{API}/profiles/me/companies/{company_id}",
+    resp = await client.patch(
+        f"{API}/companies/me/{company_id}",
         headers=headers,
         json={
             "description": "A great company",
@@ -214,7 +214,7 @@ async def test_get_company(client: AsyncClient) -> None:
         company_id = str(company.id)
 
     resp = await client.get(
-        f"{API}/profiles/me/companies/{company_id}", headers=headers
+        f"{API}/companies/me/{company_id}", headers=headers
     )
     assert resp.status_code == 200
     assert resp.json()["name"] == "Get Me Company"
@@ -225,8 +225,8 @@ async def test_job_seeker_cannot_update_company(client: AsyncClient) -> None:
     headers = {"Authorization": f"Bearer {token}"}
 
     fake_id = str(uuid.uuid4())
-    resp = await client.put(
-        f"{API}/profiles/me/companies/{fake_id}",
+    resp = await client.patch(
+        f"{API}/companies/me/{fake_id}",
         headers=headers,
         json={"name": "Nope"},
     )

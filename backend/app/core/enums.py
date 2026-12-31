@@ -52,6 +52,7 @@ TERMINAL_STATUSES: frozenset[ApplicationStatus] = frozenset(
 class VerificationStatus(str, enum.Enum):
     """Company verification lifecycle (admin-driven)."""
 
+    UNVERIFIED = "unverified"  # the employer has not asked yet
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"

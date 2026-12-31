@@ -24,11 +24,13 @@ from app.core.enums import (
     VerificationStatus,
 )
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.storage import delete_quietly
 from app.models.company import Company
 from app.models.job import Job, JobStatus
 from app.models.user import User, UserRole
 from app.repositories.admin_repository import AdminRepository
 from app.services.audit_service import AuditService, diff_changes
+from app.services.auth_service import delete_user_with_files
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +170,6 @@ class AdminService:
             if user.role == UserRole.admin:
                 raise ForbiddenException(detail="Admin accounts cannot be hard-deleted")
             detail_msg = f"User {user.email} permanently deleted"
-            await self.session.delete(user)
         else:
             detail_msg = f"User {user.email} deactivated"
             user.is_active = False
@@ -182,7 +183,10 @@ class AdminService:
             ip_address=ip_address,
             user_agent=user_agent,
         )
-        await self.session.commit()
+        if hard:
+            await delete_user_with_files(self.session, user_id)
+        else:
+            await self.session.commit()
         logger.info("ADMIN user=%s deleted user=%s hard=%s", admin.id, user_id, hard)
         return {"id": user_id, "detail": detail_msg}
 
@@ -265,7 +269,7 @@ class AdminService:
             status if isinstance(status, VerificationStatus) else VerificationStatus(status)
         )
 
-        before_status = company.verification_status or VerificationStatus.PENDING.value
+        before_status = company.verification_status or VerificationStatus.UNVERIFIED.value
         company.verification_status = new_status.value
         company.is_verified = new_status == VerificationStatus.APPROVED
         company.verified_at = (
@@ -273,6 +277,8 @@ class AdminService:
             if new_status == VerificationStatus.APPROVED
             else None
         )
+        # The employer reads this note, in the email and in the dashboard.
+        company.verification_feedback = admin_notes
         if admin_notes is not None:
             company.admin_notes = admin_notes
 
@@ -306,7 +312,7 @@ class AdminService:
     ) -> dict[str, Any]:
         """Suspend (soft) or cascade-delete (hard) a company."""
         company = await self._get_company(company_id)
-        name = company.name
+        name, logo_url = company.name, company.logo_url
 
         if hard:
             self._require_super_admin(admin)
@@ -326,6 +332,8 @@ class AdminService:
             user_agent=user_agent,
         )
         await self.session.commit()
+        if hard:
+            await delete_quietly(images=[logo_url])
         logger.info(
             "ADMIN user=%s deleted company=%s hard=%s", admin.id, company_id, hard
         )

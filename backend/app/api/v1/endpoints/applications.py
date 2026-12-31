@@ -12,11 +12,13 @@ from fastapi import (
     Form,
     Query,
     Request,
+    Response,
     UploadFile,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user
+from app.api.v1.responses import download
 from app.core.client_ip import get_client_ip
 from app.core.database import get_db
 from app.core.enums import ApplicationSource, ApplicationStatus
@@ -61,13 +63,15 @@ async def apply_to_job(
     job_id: uuid.UUID = Form(...),
     cover_letter: str | None = Form(None, max_length=5000),
     source: ApplicationSource = Form(ApplicationSource.WEB),
-    resume: UploadFile = File(...),
+    resume: UploadFile | None = File(None),
+    resume_id: uuid.UUID | None = Form(None),
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> Any:
     """Submit a job application (multipart/form-data).
 
-    Requires a PDF/DOCX resume (max 5MB). Sends confirmation emails to the
+    Send a new CV as `resume` (PDF or Word, 5 MB), or the `resume_id` of a saved
+    one. With neither, the default CV is used. Sends confirmation emails to the
     applicant and a notification to the employer as background tasks.
     """
     body = ApplicationCreate(
@@ -82,6 +86,7 @@ async def apply_to_job(
         user=current_user,
         job_id=body.job_id,
         resume_file=resume,
+        resume_id=resume_id,
         cover_letter=body.cover_letter,
         source=ApplicationSource(body.source),
         ip_address=get_client_ip(request),
@@ -228,6 +233,21 @@ async def get_application_details(
     if is_applicant:
         return ApplicationSeekerView.model_validate(application).model_dump(mode="json")
     return ApplicationEmployerView.model_validate(application).model_dump(mode="json")
+
+
+@router.get("/{application_id}/resume")
+async def download_application_resume(
+    application_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+) -> Response:
+    """The CV that was sent. Only for the applicant and the employer."""
+    resume = await _get_application_service(session).get_resume(
+        user=current_user, application_id=application_id
+    )
+    return download(
+        resume.contents, file_name=resume.file_name, content_type=resume.content_type
+    )
 
 
 @router.patch("/{application_id}/status", response_model=ApplicationEmployerView)

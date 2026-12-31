@@ -335,11 +335,11 @@ async def test_admin_can_list_and_verify_companies_and_owner_notified(
         fake_email,
     )
 
-    # Pending appears in pending filter
+    # A new company appears in unverified filter
     resp = await client.get(
         f"{API}/admin/companies",
         headers=headers,
-        params={"verification_status": "pending"},
+        params={"verification_status": "unverified"},
     )
     assert resp.status_code == 200
     assert any(c["id"] == company_id for c in resp.json()["items"])

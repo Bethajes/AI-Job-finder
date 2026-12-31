@@ -20,6 +20,7 @@ _LOAD_OPTIONS = (
     .selectinload(Job.company)
     .selectinload(Company.owner),
     selectinload(Application.applicant).selectinload(User.job_seeker_profile),
+    selectinload(Application.resume),
 )
 
 

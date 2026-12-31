@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
+from fastapi import UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -25,7 +26,7 @@ from app.models.company import Company
 from app.models.job import Job, JobStatus
 from app.models.user import User, UserRole
 from app.repositories.application_repository import ApplicationRepository
-from app.services.upload_service import upload_service
+from app.services.resume_service import ResumeService, SentResume, read_legacy_resume
 
 logger = logging.getLogger(__name__)
 
@@ -52,13 +53,14 @@ class ApplicationService:
         *,
         user: User,
         job_id: uuid.UUID,
-        resume_file: Any,
+        resume_file: UploadFile | None = None,
+        resume_id: uuid.UUID | None = None,
         cover_letter: str | None = None,
         source: ApplicationSource = ApplicationSource.WEB,
         ip_address: str | None = None,
         additional_documents: list[dict[str, str]] | None = None,
     ) -> Application:
-        """Validate and record a new job application (uploads the resume)."""
+        """Record an application with a new CV, a saved one, or the default one."""
         if user.role != UserRole.job_seeker:
             raise ForbiddenException(detail="Only job seekers can apply to jobs")
 
@@ -79,18 +81,22 @@ class ApplicationService:
                 )
             )
 
-        # Upload happens before the DB write so a failed upload never
-        # leaves an application row pointing at a missing file.
-        resume_url = await upload_service.upload_resume(
-            file=resume_file, user_id=str(user.id)
-        )
+        resumes = ResumeService(self.session)
+        if resume_file is not None:
+            resume = await resumes.upload(user, resume_file, commit=False)
+        elif resume_id is not None:
+            resume = await resumes.get_own(user, resume_id)
+        else:
+            resume = await resumes.repository.get_default(user.id)
+            if resume is None:
+                raise BadRequestException(detail="Add a CV to apply for this job")
 
         application = await self.repository.create(
             job_id=job.id,
             applicant_id=user.id,
             status=ApplicationStatus.APPLIED,
             cover_letter=(cover_letter or "").strip() or None,
-            resume_url=resume_url,
+            resume_id=resume.id,
             additional_documents=additional_documents or [],
             source=source,
             ip_address=ip_address,
@@ -222,6 +228,22 @@ class ApplicationService:
             return application, False
 
         raise NotFoundException(detail="Application not found")
+
+    async def get_resume(self, *, user: User, application_id: uuid.UUID) -> SentResume:
+        """The CV sent with an application, for its applicant or the employer."""
+        application, is_applicant = await self.get_application_for_viewer(
+            user=user, application_id=application_id
+        )
+        if not is_applicant and application.status == ApplicationStatus.WITHDRAWN:
+            raise ForbiddenException(
+                detail="The applicant withdrew, so the CV is no longer available"
+            )
+        if application.resume is not None:
+            contents = await ResumeService(self.session).read(application.resume)
+            return SentResume(
+                contents, application.resume.file_name, application.resume.content_type
+            )
+        return await read_legacy_resume(application.resume_url)
 
     async def list_my_applications(
         self,

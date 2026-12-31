@@ -1,76 +1,128 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { Building2 } from 'lucide-react';
 import { CompanyProfileForm } from '@/components/company/CompanyProfileForm';
+import { LogoCard } from '@/components/company/LogoCard';
+import { VerificationCard } from '@/components/company/VerificationCard';
+import { ErrorState } from '@/components/ErrorState';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  useCreateCompany,
   useMyCompanies,
-  useUpdateCompanyProfile,
+  useUpdateCompany,
+  type CompanyPayload,
 } from '@/hooks/useCompany';
-import type { CompanyProfileFormValues } from '@/lib/validations';
 import { getApiErrorMessage } from '@/lib/api';
+import type { CompanyProfile } from '@/types';
 
 export default function CompanyProfilePage() {
-  const { data: companies, isLoading } = useMyCompanies();
-  const company = companies?.[0];
-  const updateProfile = useUpdateCompanyProfile();
+  const { data: companies, isPending, error, refetch } = useMyCompanies();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
-  async function onSubmit(values: CompanyProfileFormValues) {
-    if (!company) return;
-    // Send only non-empty fields (PATCH-style update on the backend).
-    const payload = Object.fromEntries(
-      Object.entries(values).filter(([, value]) => value !== '')
-    );
-    try {
-      await updateProfile.mutateAsync({ companyId: company.id, data: payload });
-      toast.success('Company profile updated');
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not update profile'));
-    }
-  }
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (isPending) return <Skeleton className="mx-auto h-96 w-full max-w-3xl" />;
 
-  if (isLoading) {
-    return <Skeleton className="h-96 w-full" />;
-  }
+  const company = companies.find(({ id }) => id === selectedId) ?? companies[0];
+  const showNewForm = adding || !company;
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Company Profile</h1>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        {companies.length > 1 &&
+          companies.map(({ id, name }) => (
+            <Button
+              key={id}
+              variant={!showNewForm && id === company?.id ? 'default' : 'outline'}
+              onClick={() => {
+                setSelectedId(id);
+                setAdding(false);
+              }}
+            >
+              {name}
+            </Button>
+          ))}
         {company && (
-          <p className="text-sm text-muted-foreground">
-            Completeness:{' '}
-            <span className="font-medium text-foreground">
-              {company.profile_completeness ?? '—'}%
-            </span>
-          </p>
+          <Button variant="ghost" onClick={() => setAdding(!adding)}>
+            {adding ? 'Cancel' : (<><Plus /> Add another company</>)}
+          </Button>
         )}
       </div>
 
-      {company ? (
-        <CompanyProfileForm
-          initialData={company}
-          isSubmitting={updateProfile.isPending}
-          onSubmit={onSubmit}
+      {showNewForm ? (
+        <NewCompany
+          onCreated={(created) => {
+            setSelectedId(created.id);
+            setAdding(false);
+          }}
         />
       ) : (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-            <Building2 className="size-10 text-muted-foreground" />
-            <p className="font-medium">No company profile yet</p>
-            <p className="max-w-sm text-sm text-muted-foreground">
-              A company profile is created when your employer account is set up.
-              If you just registered, contact support or try again shortly.
-            </p>
-            <Link href="/dashboard" className="text-sm font-medium text-primary hover:underline">
-              Back to dashboard
-            </Link>
-          </CardContent>
-        </Card>
+        <CompanyEditor key={company.id} company={company} />
       )}
     </div>
+  );
+}
+
+function NewCompany({ onCreated }: { onCreated: (company: CompanyProfile) => void }) {
+  const create = useCreateCompany();
+
+  async function onSubmit(payload: CompanyPayload) {
+    try {
+      const company = await create.mutateAsync(payload);
+      toast.success('Company created. You can post jobs now.');
+      onCreated(company);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not create the company'));
+    }
+  }
+
+  return (
+    <>
+      <div>
+        <h1 className="text-xl font-semibold">Add your company</h1>
+        <p className="text-sm text-muted-foreground">
+          Job seekers see this next to every job you post.
+        </p>
+      </div>
+      <CompanyProfileForm submitLabel="Create company" onSubmit={onSubmit} />
+    </>
+  );
+}
+
+function CompanyEditor({ company }: { company: CompanyProfile }) {
+  const update = useUpdateCompany(company.id);
+
+  async function onSubmit(payload: CompanyPayload) {
+    try {
+      await update.mutateAsync(payload);
+      toast.success('Company updated');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not save the company'));
+    }
+  }
+
+  if (!company.is_active) {
+    return (
+      <Card>
+        <CardContent className="py-10 text-center">
+          <p className="font-medium">{company.name} is suspended</p>
+          <p className="text-sm text-muted-foreground">
+            Its jobs are hidden and it cannot be edited. Contact JobFinder support.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <LogoCard company={company} />
+      <CompanyProfileForm company={company} submitLabel="Save changes" onSubmit={onSubmit} />
+      <VerificationCard key={company.verification_status} company={company} />
+    </>
   );
 }

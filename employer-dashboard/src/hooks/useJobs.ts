@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import api from "@/lib/api";
-import { useMyCompany } from "@/hooks/useCompany";
+import { useMyCompanies } from "@/hooks/useCompany";
 import { JOB_STATUSES, type Job, type JobListResponse } from "@/types";
 
 export const JOBS_QUERY_KEY = ["jobs"];
@@ -27,8 +27,8 @@ const EMPTY_LIST: JobListResponse = {
  * one request per status. Owners may filter private statuses such as drafts.
  */
 export function useJobs(status?: string) {
-  const { company } = useMyCompany();
-  const companyId = company?.id;
+  const { data: companies } = useMyCompanies();
+  const companyId = companies?.[0]?.id;
 
   return useQuery({
     queryKey: [...JOBS_QUERY_KEY, "company", companyId, status ?? "all"],

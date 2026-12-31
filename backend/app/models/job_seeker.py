@@ -30,12 +30,15 @@ class JobSeekerProfile(Base):
     skills: Mapped[list[str] | None] = mapped_column(
         ARRAY(String), nullable=True
     )
+    languages: Mapped[Any | None] = mapped_column(JSON, nullable=True)
     experience_years: Mapped[int | None] = mapped_column(Integer, nullable=True)
     education: Mapped[Any | None] = mapped_column(JSON, nullable=True)
     work_experience: Mapped[Any | None] = mapped_column(JSON, nullable=True)
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     country: Mapped[str | None] = mapped_column(String(100), nullable=True)
     address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # No longer read or written: CVs live in the `resumes` table. Kept so that
+    # the upgrade does not throw away addresses typed in before.
     resume_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     profile_picture_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     profile_completeness: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)

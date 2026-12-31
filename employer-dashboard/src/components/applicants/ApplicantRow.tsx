@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { format } from 'date-fns';
-import { ExternalLink, Eye, Mail } from 'lucide-react';
+import { Eye, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -14,7 +14,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { StatusBadge } from '@/components/applicants/StatusBadge';
 import { StatusDropdown } from '@/components/applicants/StatusDropdown';
-import { resolveFileUrl } from '@/lib/api';
+import { ResumeButton } from '@/components/applicants/ResumeButton';
 import type { Application, ApplicationStatus } from '@/types';
 
 export function ApplicantRow({
@@ -111,11 +111,7 @@ export function ApplicantRow({
               </p>
             </div>
             <Separator />
-            <Button variant="outline" asChild>
-              <a href={resolveFileUrl(application.resume_url)} target="_blank" rel="noreferrer">
-                <ExternalLink className="size-4" /> Open Resume
-              </a>
-            </Button>
+            <ResumeButton application={application} />
           </div>
         </DialogContent>
       </Dialog>

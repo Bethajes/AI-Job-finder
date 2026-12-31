@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -20,6 +21,7 @@ from app.core.enums import ApplicationSource, ApplicationStatus
 
 if TYPE_CHECKING:
     from app.models.job import Job
+    from app.models.resume import Resume
     from app.models.user import User
 
 
@@ -62,7 +64,11 @@ class Application(Base):
 
     # Documents: resume is required; extras (portfolios, certificates) are a
     # JSON array of {"name": str, "url": str} objects.
-    resume_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    resume_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"), index=True
+    )
+    # Applications sent before the `resumes` table existed only have an address.
+    resume_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     additional_documents: Mapped[list | None] = mapped_column(
         JSON, nullable=True, default=list
     )
@@ -100,6 +106,13 @@ class Application(Base):
 
     job: Mapped["Job"] = relationship("Job", back_populates="applications")
     applicant: Mapped["User"] = relationship("User")
+    resume: Mapped["Resume | None"] = relationship("Resume")
+
+    @property
+    def resume_file_name(self) -> str | None:
+        if self.resume is not None:
+            return self.resume.file_name
+        return f"CV{PurePosixPath(self.resume_url).suffix}" if self.resume_url else None
 
     def __repr__(self) -> str:
         return f"<Application {self.id} job={self.job_id} applicant={self.applicant_id} ({self.status})>"
