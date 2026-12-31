@@ -21,12 +21,58 @@
 
 ## Requests
 
-- Sign-in, registration and reset have their own, lower rate limit (`AUTH_RATE_LIMIT_REQUESTS`).
-- `X-Forwarded-For` is ignored unless `TRUSTED_PROXY_COUNT` says how many proxies add to it.
 - The API reads tokens from the `Authorization` header and never from a cookie, so another
   site cannot make a signed-in browser act on it (CSRF).
+- Every query goes through SQLAlchemy with bound parameters, and every body through a Pydantic
+  model.
+- A record is looked up together with its owner. Another company's job or applicant answers
+  404, the same as one that does not exist.
+- A request is cut off at 6 MB.
+- The API sends `nosniff`, frame and referrer headers, a policy that lets its answers run
+  nothing, `no-store`, and HSTS in production. The dashboards send their own content security
+  policy (`next.config.ts`).
 - With `APP_ENV=production` the API refuses to start with placeholder secrets, `DEBUG`, or
-  wildcard CORS.
+  wildcard CORS, and does not serve `/docs`. Unexpected errors answer with a plain message.
+
+## Rate limits
+
+On in production, for each `RATE_LIMIT_PERIOD` (60 seconds):
+
+| Applies to | Variable | Counted per |
+| --- | --- | --- |
+| Sign-in, registration, reset, password change | `AUTH_RATE_LIMIT_REQUESTS` | address |
+| Sign-in attempts | `LOGIN_RATE_LIMIT_REQUESTS` | account |
+| Uploads, applying, reporting, admin routes | `RATE_LIMIT_REQUESTS` | address |
+
+Ethiopian mobile networks put many people behind one address. That is why the limit for an
+address is generous and the limit for an account is low.
+
+`X-Forwarded-For` is ignored unless `TRUSTED_PROXY_COUNT` says how many proxies add to it.
+
+## Files
+
+- The type of an upload is decided from its contents, not from its name.
+- Photos and logos are limited to JPEG, PNG and WebP and are saved again as WebP. That removes
+  the place where a photo was taken and anything hidden in the file.
+- CVs are private and are only served through the API: to their owner, and to an employer who
+  received one with an application, until the applicant withdraws it. Administrators cannot
+  open them.
+
+## Logs
+
+Production logs are JSON, one line for each request, with an id that the answer repeats in
+`X-Request-ID`. They hold no bodies, tokens or query strings. Sentry, when `SENTRY_DSN` is
+set, gets errors without personal data.
+
+## Dependencies
+
+Checked on 2026-12-31 with `pip-audit` and `npm audit --omit=dev`:
+
+- Dashboards: nothing found.
+- API: CVE-2026-137940 in Pillow 13.0.0, which had no fixed release. It crashes programs that
+  divide images with `ImageMath`. The API does not use `ImageMath` and does not open TIFF
+  files, so it is not affected. Update Pillow when a fix is out.
+- Mobile app: 13 moderate findings, all in Expo's build tools. They are not part of the app.
 
 ## Known trade-off
 

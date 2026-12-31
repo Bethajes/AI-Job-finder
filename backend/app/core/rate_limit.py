@@ -9,6 +9,7 @@ in production (`APP_ENV=production`). In development/tests it is a no-op so
 local flows and the test suite are never throttled.
 """
 
+import hashlib
 import logging
 import time
 from collections import defaultdict
@@ -43,14 +44,23 @@ def _redis() -> Any | None:
         return None
 
 
-async def enforce_rate_limit(request: Request, scope: str) -> None:
-    """Raise 429 when the caller exceeds the configured window."""
+_LIMITS = {"auth": "AUTH_RATE_LIMIT_REQUESTS", "login": "LOGIN_RATE_LIMIT_REQUESTS"}
+
+
+async def limit_login_attempts(request: Request, email: str) -> None:
+    """Slow down guessing the password of one account, from any address."""
+    await enforce_rate_limit(
+        request, "login", caller=hashlib.sha256(email.encode()).hexdigest()[:32]
+    )
+
+
+async def enforce_rate_limit(request: Request, scope: str, caller: str | None = None) -> None:
+    """Raise 429 when the caller, by default the address, exceeds the window."""
     if not _enabled():
         return
 
-    key = f"ratelimit:{scope}:{get_client_ip(request) or 'unknown'}"
-    limit = settings.AUTH_RATE_LIMIT_REQUESTS if scope == "auth" else settings.RATE_LIMIT_REQUESTS
-    max_requests = max(1, limit)
+    key = f"ratelimit:{scope}:{caller or get_client_ip(request) or 'unknown'}"
+    max_requests = max(1, getattr(settings, _LIMITS.get(scope, "RATE_LIMIT_REQUESTS")))
     period = max(1, settings.RATE_LIMIT_PERIOD)
     now = time.monotonic()
 
@@ -87,7 +97,7 @@ async def enforce_rate_limit(request: Request, scope: str) -> None:
 
     if count > max_requests:
         logger.warning(
-            "RATE-LIMIT exceeded scope=%s ip=%s count=%d", scope, key.rsplit(":", 1)[-1], count
+            "RATE-LIMIT exceeded scope=%s caller=%s count=%d", scope, key.rsplit(":", 1)[-1], count
         )
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,

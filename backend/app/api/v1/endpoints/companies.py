@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.pagination import compute_pagination
+from app.core.rate_limit import rate_limit
 from app.dependencies.company import require_employer
 from app.models.company import Company
 from app.models.user import User
@@ -81,7 +82,7 @@ async def get_company_completeness(
     return ProfileCompletenessResponse(completeness=score, missing_fields=missing)
 
 
-@router.put("/me/{company_id}/logo", response_model=OwnCompany)
+@router.put("/me/{company_id}/logo", response_model=OwnCompany, dependencies=[rate_limit("upload")])
 async def upload_logo(
     company_id: uuid.UUID,
     file: UploadFile = File(...),

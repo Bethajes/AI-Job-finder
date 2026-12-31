@@ -9,7 +9,7 @@ from app.api.v1.dependencies import get_current_user, get_session_id
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.exceptions import BadRequestException, UnauthorizedException
-from app.core.rate_limit import rate_limit
+from app.core.rate_limit import limit_login_attempts, rate_limit
 from app.core.security import (
     EMAIL_VERIFICATION_TOKEN_TYPE,
     create_email_verification_token,
@@ -93,6 +93,7 @@ async def register(
 async def login(
     body: UserLogin, request: Request, session: AsyncSession = Depends(get_db)
 ) -> TokenResponse:
+    await limit_login_attempts(request, body.email)
     _user, tokens = await AuthService(session).login(
         email=body.email,
         password=body.password,
