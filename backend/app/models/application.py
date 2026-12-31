@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from sqlalchemy import (
     JSON,
@@ -120,6 +120,9 @@ class Application(Base):
     status_changes: Mapped[list["ApplicationStatusChange"]] = relationship(
         order_by="ApplicationStatusChange.changed_at", passive_deletes=True
     )
+
+    # Not stored: the service counts it for the side that is looking.
+    unread_messages: ClassVar[int] = 0
 
     @property
     def resume_file_name(self) -> str | None:

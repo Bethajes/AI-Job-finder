@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.application import Application
+from app.models.application_message import MessageReport
 from app.models.company import Company
 from app.models.job import Job
 from app.models.job_report import JobReport, ReportStatus
@@ -278,9 +279,8 @@ class AdminRepository:
             "companies_by_verification": self._count_grouped(
                 companies_by_verification_rows
             ),
-            "open_reports": await self.session.scalar(
-                select(func.count(JobReport.id)).where(JobReport.status == ReportStatus.open)
-            ),
+            "open_reports": await self._count_open(JobReport),
+            "open_message_reports": await self._count_open(MessageReport),
             "new_users_7d": await _count(User, User.created_at, window_7d),
             "new_users_30d": await _count(User, User.created_at, window_30d),
             "new_jobs_7d": await _count(Job, Job.created_at, window_7d),
@@ -354,6 +354,10 @@ class AdminRepository:
             "jobs_by_employment_type": self._count_grouped(type_rows),
             "average_applications_per_job": round(float(avg_apps or 0), 2),
         }
+
+    async def _count_open(self, report: type[JobReport] | type[MessageReport]) -> int:
+        statement = select(func.count(report.id)).where(report.status == ReportStatus.open)
+        return (await self.session.execute(statement)).scalar_one()
 
     # ── Reports ─────────────────────────────────────────────────────────
 

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { ArrowLeft, Mail, MapPin, Phone } from 'lucide-react';
+import { MessagesCard } from '@/components/applicants/MessagesCard';
 import { NotesCard } from '@/components/applicants/NotesCard';
 import { ResumeButton } from '@/components/applicants/ResumeButton';
 import { StatusActions } from '@/components/applicants/StatusActions';
@@ -119,6 +120,7 @@ function Details({ application }: { application: ApplicationDetail }) {
               {application.cover_letter || t('No cover letter.')}
             </p>
           </Section>
+          <MessagesCard applicationId={application.id} company={job.company_name} />
           {profile?.bio && (
             <Section title={t('About')}>
               <p className="whitespace-pre-wrap text-sm">{profile.bio}</p>

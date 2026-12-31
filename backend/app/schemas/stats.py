@@ -18,6 +18,7 @@ class DashboardStatsResponse(BaseModel):
     total_companies: int
     companies_by_verification: dict[str, int]
     open_reports: int = 0
+    open_message_reports: int = 0
     new_users_7d: int
     new_users_30d: int
     new_jobs_7d: int

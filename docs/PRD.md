@@ -1,4 +1,4 @@
-# Product requirements: V1
+# Product requirements
 
 ## Why
 
@@ -11,7 +11,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - **Employers**, who run one or more companies, on a computer or a phone
 - **Administrators**, JobFinder's own team
 
-## What V1 does
+## What it does
 
 **Job seekers** (mobile app)
 - Register, confirm the email address, reset the password, delete the account
@@ -22,7 +22,8 @@ are real, applications get an answer, and everything works on a phone with a slo
 - See the open jobs that fit their skills, profession, city and experience, with the reasons
 - Save jobs, apply with a CV and a letter, follow each step, withdraw
 - Be told about status changes and jobs that match their skills, and choose what to hear about
-- Report a suspicious job
+- Write to the employer inside an application, and read their answers
+- Report a suspicious job or message
 
 **Employers** (web)
 - Create companies and ask for verification
@@ -30,10 +31,12 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Draft, publish, edit, close and reopen jobs, with a deadline after which a job closes itself
 - Read applications, download CVs, keep private notes, and move people through
   the steps up to an interview, an offer and a hire
+- Write to an applicant. Everyone in the team can read and answer. A message can be reported.
 - See how many people view and apply
 
 **Administrators** (web)
-- Verify and suspend companies, moderate jobs, answer reports, manage users
+- Verify and suspend companies, moderate jobs, answer reports about jobs and
+  messages, manage users
 - See statistics, follow applications without personal documents, and read a log of every
   administrator's changes
 
@@ -41,6 +44,8 @@ are real, applications get an answer, and everything works on a phone with a slo
 
 - A person has one active application for each job. After a rejection or a withdrawal they can apply again.
 - Every step of an application is told to the applicant and cannot be undone.
+- Either side can start writing. A rejection or a withdrawal ends the conversation, and both can still read it.
+- Administrators read a message only when it was reported.
 - A CV can be read only by its owner and by employers who received it.
 - A job that was public is closed and never deleted by its employer, so applicants keep their history.
 - Jobs of suspended companies, and jobs that were taken down, are not visible to anyone else.
@@ -58,6 +63,6 @@ are real, applications get an answer, and everything works on a phone with a slo
 
 The product makes no promise about legal, tax or labour rules.
 
-## Not in V1
+## Not built
 
-Signing in with Google, matching or reading CVs with AI, chat, payments and subscriptions.
+Signing in with Google, matching or reading CVs with AI, payments and subscriptions.

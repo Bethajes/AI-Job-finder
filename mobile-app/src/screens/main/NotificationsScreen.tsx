@@ -7,6 +7,7 @@ import { listStyles } from '../../constants/styles';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { useMarkRead, useNotifications } from '../../hooks/useNotifications';
 import { t } from '../../i18n';
+import { openNews } from '../../navigation/openNews';
 import { AppNotification } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
 import { formatDateTime } from '../../utils/format';
@@ -17,13 +18,9 @@ export function NotificationsScreen() {
   const { mutate: markRead } = useMarkRead();
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
-  const open = ({ id, read_at, data }: AppNotification) => {
+  const open = ({ id, type, read_at, data }: AppNotification) => {
     if (!read_at) markRead(id);
-    if (data.application_id) {
-      navigation.navigate('ApplicationDetail', { applicationId: data.application_id });
-    } else if (data.job_id) {
-      navigation.navigate('JobDetail', { jobId: data.job_id });
-    }
+    openNews(navigation, type, data);
   };
 
   return (

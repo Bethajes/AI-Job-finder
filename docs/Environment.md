@@ -17,7 +17,7 @@ Real values never go into git. Each folder has an example file to copy.
 | `SUPER_ADMIN_EMAILS` | `[]` | JSON list of administrators with extra rights |
 | `REDIS_URL` | localhost | Shares rate limits and statistics between workers. Without Redis each worker keeps its own. |
 | `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_PERIOD` | 100, 60 | General limit, and its period in seconds |
-| `AUTH_RATE_LIMIT_REQUESTS`, `LOGIN_RATE_LIMIT_REQUESTS` | 60, 10 | See [Security.md](Security.md#rate-limits) |
+| `AUTH_RATE_LIMIT_REQUESTS`, `LOGIN_RATE_LIMIT_REQUESTS`, `MESSAGE_RATE_LIMIT_REQUESTS` | 60, 10, 20 | See [Security.md](Security.md#rate-limits) |
 | `ENABLE_RATE_LIMIT` | `False` | Turns limits on outside production |
 | `CLIENT_IP_HEADER` | empty | `cf-connecting-ip` on Render, `x-real-ip` on Railway |
 | `TRUSTED_PROXY_COUNT` | 0 | Number of proxies of your own, if you run the server yourself |

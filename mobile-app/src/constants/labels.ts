@@ -79,6 +79,14 @@ export const REPORT_REASONS = optionsOf({
   other: 'Something else',
 });
 
+export const MESSAGE_REPORT_REASONS = optionsOf({
+  'asks-for-money': 'Asks for money',
+  scam: 'Looks like a scam',
+  harassment: 'Insults or harassment',
+  discrimination: 'Discrimination',
+  other: 'Something else',
+});
+
 const ALL: Record<string, Text> = {
   ...EMPLOYMENT_TYPE_LABELS,
   ...WORK_ARRANGEMENT_LABELS,

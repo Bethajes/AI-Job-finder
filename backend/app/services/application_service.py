@@ -29,6 +29,7 @@ from app.models.job import Job, JobStatus
 from app.models.user import User, UserRole
 from app.repositories.application_repository import ApplicationRepository
 from app.repositories.company_repository import CompanyRepository
+from app.repositories.message_repository import MessageRepository
 from app.services.resume_service import ResumeService, SentResume, read_legacy_resume
 
 logger = logging.getLogger(__name__)
@@ -231,8 +232,10 @@ class ApplicationService:
             raise NotFoundException(detail="Application not found")
 
         if application.applicant_id == user.id:
+            await self._count_unread([application], is_applicant=True)
             return application, True
         if await self._user_manages_job(user, application):
+            await self._count_unread([application], is_applicant=False)
             return application, False
 
         raise NotFoundException(detail="Application not found")
@@ -265,7 +268,7 @@ class ApplicationService:
         limit: int = 20,
     ) -> tuple[Sequence[Application], int]:
         self._validate_date_range(applied_after, applied_before)
-        return await self.repository.list_for_applicant(
+        items, total = await self.repository.list_for_applicant(
             applicant_id=user.id,
             status=status,
             applied_after=_ensure_aware(applied_after),
@@ -274,6 +277,8 @@ class ApplicationService:
             offset=(page - 1) * limit,
             limit=limit,
         )
+        await self._count_unread(items, is_applicant=True)
+        return items, total
 
     async def list_company_applications(
         self,
@@ -292,7 +297,7 @@ class ApplicationService:
     ) -> tuple[Sequence[Application], int]:
         """Applications to every company of this employer."""
         self._validate_date_range(applied_after, applied_before)
-        return await self.repository.list_for_employer(
+        items, total = await self.repository.list_for_employer(
             user_id=user.id,
             company_id=company_id,
             job_id=job_id,
@@ -305,6 +310,8 @@ class ApplicationService:
             offset=(page - 1) * limit,
             limit=limit,
         )
+        await self._count_unread(items, is_applicant=False)
+        return items, total
 
     async def update_notes(
         self, *, user: User, application_id: uuid.UUID, notes: str | None
@@ -324,6 +331,16 @@ class ApplicationService:
         return await self.repository.statistics_for_owner(user.id, company_id)
 
     # ── Helpers ─────────────────────────────────────────────────────────
+
+    async def _count_unread(
+        self, applications: Sequence[Application], *, is_applicant: bool
+    ) -> None:
+        """Fill in `unread_messages` for the side that is looking."""
+        counts = await MessageRepository(self.session).count_unread(
+            [application.id for application in applications], from_applicant=not is_applicant
+        )
+        for application in applications:
+            application.unread_messages = counts.get(application.id, 0)
 
     async def _get_open_job(self, job_id: uuid.UUID) -> Job:
         result = await self.session.execute(

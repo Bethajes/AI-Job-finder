@@ -3,6 +3,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { jobsApi } from '../../api';
 import {
   Avatar,
   Button,
@@ -14,8 +15,9 @@ import {
   Screen,
   SectionTitle,
 } from '../../components/common';
-import { ApplyModal, ReportJobSheet, SearchJobCard } from '../../components/jobs';
-import { labelOf } from '../../constants/labels';
+import { ApplyModal, SearchJobCard } from '../../components/jobs';
+import { ReportSheet } from '../../components/ReportSheet';
+import { REPORT_REASONS, labelOf } from '../../constants/labels';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAppliedJobIds } from '../../hooks/useApplications';
 import { useJob } from '../../hooks/useJobs';
@@ -132,7 +134,16 @@ export function JobDetailScreen({ route }: Props) {
       ))}
 
       {sheet === 'apply' ? <ApplyModal job={job} onClose={close} /> : null}
-      {sheet === 'report' ? <ReportJobSheet jobId={jobId} onClose={close} /> : null}
+      {sheet === 'report' ? (
+        <ReportSheet
+          title={t('Report this job')}
+          note={t('The employer does not see who sent a report.')}
+          thanks={t('Thank you. Our team will look at this job.')}
+          reasons={REPORT_REASONS}
+          onSend={(reason, details) => jobsApi.report(jobId, reason, details)}
+          onClose={close}
+        />
+      ) : null}
     </Screen>
   );
 }

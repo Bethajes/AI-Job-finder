@@ -12,6 +12,7 @@ import {
   Flag,
   LayoutDashboard,
   LogOut,
+  MessageSquareWarning,
   Settings,
   Users,
   type LucideIcon,
@@ -25,6 +26,7 @@ import { cn } from '@/lib/utils';
 const NAV_ITEMS: { href: string; label: Text; icon: LucideIcon }[] = [
   { href: '/', label: 'Overview', icon: LayoutDashboard },
   { href: '/reports', label: 'Reported jobs', icon: Flag },
+  { href: '/reported-messages', label: 'Reported messages', icon: MessageSquareWarning },
   { href: '/companies', label: 'Companies', icon: Building2 },
   { href: '/jobs', label: 'Jobs', icon: Briefcase },
   { href: '/users', label: 'Users', icon: Users },

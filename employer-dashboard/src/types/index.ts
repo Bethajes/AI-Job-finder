@@ -216,10 +216,33 @@ export interface Application {
   updated_at: string;
   viewed_at?: string | null;
   interview_date?: string | null;
+  /** From the applicant, and not seen by anyone in the team. */
+  unread_messages: number;
   job: ApplicationJobBrief;
   applicant: ApplicantSummary;
   employer_notes?: string | null;
 }
+
+export interface ChatMessage {
+  id: string;
+  /** Empty when an administrator removed it. */
+  body: string | null;
+  is_removed: boolean;
+  from_applicant: boolean;
+  /** Empty when that person's account no longer exists. */
+  sender_name: string | null;
+  read_at: string | null;
+  created_at: string;
+  is_reported: boolean;
+}
+
+export const MESSAGE_REPORT_REASONS = translated<string>({
+  scam: "Looks like a scam",
+  "asks-for-money": "Asks for money",
+  harassment: "Insults or harassment",
+  discrimination: "Discrimination",
+  other: "Something else",
+});
 
 export type VerificationStatus = "unverified" | "pending" | "approved" | "rejected";
 

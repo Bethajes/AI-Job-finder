@@ -29,6 +29,8 @@ V2 has started:
 | Several people for one company | Done |
 | Amharic in the three apps | Done, with emails and notifications |
 | Job matching by skills, place and experience, without AI | Done |
+| Failed emails are tried again | Done |
+| Messages between employers and applicants, with reports | Done |
 
 ## Before a launch
 
@@ -43,4 +45,4 @@ V2 has started:
 
 ## Later, if approved
 
-Signing in with Google, AI matching and CV analysis, messaging, subscriptions and payments.
+Signing in with Google, AI matching and CV analysis, subscriptions and payments.

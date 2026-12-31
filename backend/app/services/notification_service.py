@@ -269,6 +269,43 @@ async def announce_application_status(application_id: uuid.UUID, status: Applica
 
 
 @_background
+async def announce_message(application_id: uuid.UUID, from_applicant: bool) -> None:
+    """Without the text: it may be private, and an administrator can remove it."""
+    async with AsyncSessionLocal() as session:
+        application = await _load_application(session, application_id)
+        if application is None:
+            return
+        applicant, job = application.applicant, application.job
+        if from_applicant:
+            people = await CompanyRepository(session).list_people(job.company)
+            name = f"{applicant.first_name} {applicant.last_name}"
+        else:
+            people = [applicant]
+            name = job.company.name
+        await NotificationService(session).notify(
+            people,
+            type=NotificationType.new_message,
+            title="New message",
+            body="{name} wrote to you about {job}.",
+            values={"name": name, "job": job.title},
+            data={"application_id": application.id, "job_id": job.id},
+            push_preference="application_updates",
+        )
+        for person in people:
+            if preferences_of(person)["application_updates"]:
+                await _email(
+                    person,
+                    email_templates.new_message_html(
+                        person.language,
+                        person.first_name,
+                        name,
+                        job.title,
+                        to_employer=from_applicant,
+                    ),
+                )
+
+
+@_background
 async def announce_withdrawal(application_id: uuid.UUID) -> None:
     async with AsyncSessionLocal() as session:
         application = await _load_application(session, application_id)

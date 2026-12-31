@@ -67,7 +67,13 @@ export function ApplicationsScreen() {
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${item.job.title}, ${item.job.company_name}`}
+            accessibilityLabel={[
+              item.job.title,
+              item.job.company_name,
+              item.unread_messages && t('New messages: {count}', { count: item.unread_messages }),
+            ]
+              .filter(Boolean)
+              .join(', ')}
             onPress={() => navigation.navigate('ApplicationDetail', { applicationId: item.id })}
             style={styles.item}
           >
@@ -78,6 +84,11 @@ export function ApplicationsScreen() {
               </Text>
               <Text style={styles.muted}>{item.job.company_name}</Text>
               <ApplicationStatusBadge status={item.status} />
+              {item.unread_messages ? (
+                <Text style={styles.unread}>
+                  {t('New messages: {count}', { count: item.unread_messages })}
+                </Text>
+              ) : null}
               <Text style={styles.muted}>
                 {item.status === 'interviewed' && item.interview_date
                   ? t('Interview on {interview_date}', { interview_date: formatInterview(item.interview_date) })
@@ -127,5 +138,6 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, gap: spacing.xs },
   title: { fontSize: fontSize.md, fontFamily: fontFamily.bold, color: colors.text },
+  unread: { fontSize: fontSize.sm, fontFamily: fontFamily.bold, color: colors.primary },
   muted: { fontSize: fontSize.sm, color: colors.textMuted },
 });

@@ -27,7 +27,7 @@ export function ApplicantTable({ applications }: { applications: Application[] }
             </TableRow>
           </TableHeader>
           <TableBody>
-            {applications.map(({ id, applicant, job, applied_at, status }) => (
+            {applications.map(({ id, applicant, job, applied_at, status, unread_messages }) => (
               <TableRow key={id}>
                 <TableCell className="max-w-64">
                   <Link
@@ -40,6 +40,11 @@ export function ApplicantTable({ applications }: { applications: Application[] }
                     {[applicant.headline, applicant.location && translate(applicant.location)].filter(Boolean).join(' · ') ||
                       applicant.email}
                   </p>
+                  {unread_messages > 0 && (
+                    <p className="text-xs font-medium text-primary">
+                      {t('New messages: {count}', { count: unread_messages })}
+                    </p>
+                  )}
                 </TableCell>
                 <TableCell className="max-w-56 truncate">{job.title}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">

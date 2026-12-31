@@ -15,6 +15,7 @@ see. Use a staging deployment with real accounts, and write down the date and re
 
 - [ ] A cheap Android phone and an iPhone: register, complete the profile, search, apply
 - [ ] The same on a slow mobile connection
+- [ ] A message from the employer reaches the phone, a tap opens the conversation, and the keyboard does not hide the text field
 - [ ] Aeroplane mode in the middle: a clear message, and nobody is signed out
 - [ ] Large text and a screen reader
 - [ ] The three apps in Amharic, read by a native speaker

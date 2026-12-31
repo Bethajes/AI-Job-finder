@@ -42,6 +42,7 @@ On in production, for each `RATE_LIMIT_PERIOD` (60 seconds):
 | --- | --- | --- |
 | Sign-in, registration, reset, password change | `AUTH_RATE_LIMIT_REQUESTS` | address |
 | Sign-in attempts | `LOGIN_RATE_LIMIT_REQUESTS` | account |
+| Sending messages | `MESSAGE_RATE_LIMIT_REQUESTS` | account |
 | Uploads, applying, reporting, admin routes | `RATE_LIMIT_REQUESTS` | address |
 
 Ethiopian mobile networks put many people behind one address. That is why the limit for an
@@ -61,6 +62,15 @@ send these headers, so set only the one that your host overwrites:
 - CVs are private and are only served through the API: to their owner, and to an employer who
   received one with an application, until the applicant withdraws it. Administrators cannot
   open them.
+
+## Messages
+
+- Only the applicant and the people of the company can read a conversation. For everyone else,
+  administrators included, it answers 404.
+- An administrator sees a message only after the other side reported it, and never the messages
+  around it. Removing it hides the text from both sides and is written to the audit log.
+- Emails and notifications say who wrote and about which job, not what.
+- Messages are not encrypted end to end: whoever can read the database can read them.
 
 ## Logs
 

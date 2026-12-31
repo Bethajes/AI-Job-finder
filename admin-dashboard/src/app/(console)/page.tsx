@@ -29,7 +29,12 @@ export default function OverviewPage() {
           {t('Needs attention')}
         </h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatTile label={t('Open reports')} value={stats.open_reports} href="/reports" />
+          <StatTile label={t('Job reports')} value={stats.open_reports} href="/reports" />
+          <StatTile
+            label={t('Message reports')}
+            value={stats.open_message_reports}
+            href="/reported-messages"
+          />
           <StatTile
             label={t('Companies to verify')}
             value={stats.companies_by_verification.pending ?? 0}

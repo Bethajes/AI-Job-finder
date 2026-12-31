@@ -21,6 +21,7 @@ import { SplashScreen } from '../screens/SplashScreen';
 import { EmployerScreen } from '../screens/main/EmployerScreen';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
 import { JobDetailScreen } from '../screens/main/JobDetailScreen';
+import { MessagesScreen } from '../screens/main/MessagesScreen';
 import { NotificationsScreen } from '../screens/main/NotificationsScreen';
 import { RecommendedJobsScreen } from '../screens/main/RecommendedJobsScreen';
 import { SavedJobsScreen } from '../screens/main/SavedJobsScreen';
@@ -35,6 +36,7 @@ import { useAuthStore } from '../store';
 import { AuthStack } from './AuthStack';
 import { InLanguage } from './InLanguage';
 import { MainTabs } from './MainTabs';
+import { openNews } from './openNews';
 import { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -63,6 +65,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       },
       JobDetail: 'jobs/:jobId',
       ApplicationDetail: 'applications/:applicationId',
+      Messages: 'applications/:applicationId/messages',
       Notifications: 'notifications',
       SavedJobs: 'saved',
       RecommendedJobs: 'recommended',
@@ -135,6 +138,7 @@ function SeekerStack() {
       <Stack.Screen name="MainTabs" component={TabsWithPush} />
       <Stack.Screen name="JobDetail" component={JobDetailScreen} />
       <Stack.Screen name="ApplicationDetail" component={ApplicationDetailScreen} />
+      <Stack.Screen name="Messages" component={MessagesScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="SavedJobs" component={SavedJobsScreen} />
       <Stack.Screen name="RecommendedJobs" component={RecommendedJobsScreen} />
@@ -154,13 +158,7 @@ function TabsWithPush() {
 
   useEffect(() => {
     void registerPush();
-    return onPushOpened(({ application_id, job_id }) => {
-      if (application_id) {
-        navigation.navigate('ApplicationDetail', { applicationId: application_id });
-      } else if (job_id) {
-        navigation.navigate('JobDetail', { jobId: job_id });
-      }
-    });
+    return onPushOpened(({ type, ...data }) => openNews(navigation, type, data));
   }, [navigation]);
 
   return <MainTabs />;
