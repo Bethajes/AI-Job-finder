@@ -20,7 +20,11 @@ describe('redirects', () => {
     expect(redirect('/login', false)).toBeNull();
   });
 
-  it('opens a shared job for everyone', () => {
+  it('opens the public pages for everyone', () => {
+    for (const path of ['/job', '/job?q=nurse', '/company/abay', '/robots.txt', '/sitemap.xml']) {
+      expect(redirect(path, false)).toBeNull();
+    }
+    expect(redirect('/jobs', false)).not.toBeNull();
     expect(redirect('/job/1', false)).toBeNull();
     expect(redirect('/job/1', true)).toBeNull();
     expect(redirect('/jobs/1/edit', false)).toBe('/login?next=%2Fjobs%2F1%2Fedit');

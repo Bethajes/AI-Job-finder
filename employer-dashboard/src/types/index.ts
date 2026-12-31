@@ -180,6 +180,38 @@ export interface Page<T> {
   has_previous: boolean;
 }
 
+/** GET /jobs/search */
+export type JobSearchItem = Pick<
+  Job,
+  | "id"
+  | "title"
+  | "company"
+  | "employment_type"
+  | "work_arrangement"
+  | "is_remote"
+  | "is_featured"
+  | "location"
+  | "salary_min"
+  | "salary_max"
+  | "currency"
+  | "posted_date"
+  | "application_deadline"
+>;
+
+export interface JobSearchPage extends Page<JobSearchItem> {
+  /** No job has the words. These only resemble them. */
+  is_similar: boolean;
+}
+
+/** GET /companies/{slug} */
+export interface PublicCompanyProfile extends CompanyBrief {
+  description?: string | null;
+  industry?: string | null;
+  company_size?: string | null;
+  website?: string | null;
+  open_jobs: number;
+}
+
 /** GET /jobs/mine */
 export interface OwnJob extends Job {
   /** Taken down by a moderator. */
@@ -321,6 +353,9 @@ export interface AppNotification {
   read_at: string | null;
   created_at: string;
 }
+
+export const labelOf = (options: { value: string; label: string }[], value?: string | null) =>
+  options.find((option) => option.value === value)?.label;
 
 export function formatSalary(job: Pick<Job, "salary_min" | "salary_max" | "currency">): string {
   const fmt = (n: number) =>

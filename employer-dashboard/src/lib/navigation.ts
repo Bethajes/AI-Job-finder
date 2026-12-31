@@ -1,7 +1,8 @@
 export const SESSION_COOKIE = "jobfinder_employer";
 
-/** Pages for people who may have no account: a shared job. */
-export const isPublicPage = (pathname: string) => pathname.startsWith("/job/");
+/** Pages for people who may have no account: jobs and companies, and what search engines read. */
+export const isPublicPage = (pathname: string) =>
+  /^\/(job|job\/.*|company\/.*|robots\.txt|sitemap\.xml)$/.test(pathname);
 
 /**
  * Only follow a `next` parameter that stays on this site. Anything else, such

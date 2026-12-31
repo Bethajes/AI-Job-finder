@@ -1,4 +1,5 @@
 export { Button } from './Button';
+export { IconButton } from './IconButton';
 export { Input } from './Input';
 export type { InputProps } from './Input';
 export { Loading } from './Loading';

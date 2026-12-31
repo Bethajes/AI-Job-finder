@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { jobsApi } from '../../api';
 import {
@@ -12,13 +12,13 @@ import {
   Chips,
   ErrorCard,
   Fact,
+  IconButton,
   Loading,
   Screen,
   SectionTitle,
 } from '../../components/common';
 import { ApplyModal, SearchJobCard, VerifiedBadge } from '../../components/jobs';
 import { ReportSheet } from '../../components/ReportSheet';
-import { EMPLOYER_APP_URL } from '../../config';
 import { REPORT_REASONS, labelOf } from '../../constants/labels';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAppliedJobIds } from '../../hooks/useApplications';
@@ -29,6 +29,7 @@ import { RootStackParamList } from '../../navigation/types';
 import { JobDetailResponse } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
 import { formatDate, formatSalaryRange, placeOf } from '../../utils/format';
+import { shareLink } from '../../utils/share';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'JobDetail'>;
 
@@ -154,33 +155,15 @@ export function JobDetailScreen({ navigation, route }: Props) {
   );
 }
 
-async function share(job: JobDetailResponse) {
-  const message = [
-    `${job.title}, ${job.company.name}`,
-    placeOf(job),
-    formatSalaryRange(job.salary_min, job.salary_max, job.currency),
-    t('Found on JobFinder'),
-    `${EMPLOYER_APP_URL}/job/${job.id}`,
-  ].join('\n');
-  // Rejects when the person closes the share sheet on the web.
-  await Share.share({ message }).catch(() => undefined);
-}
-
-function IconButton({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress}>
-      <Ionicons name={icon} size={24} color={colors.primary} />
-    </Pressable>
+const share = (job: JobDetailResponse) =>
+  shareLink(
+    [
+      `${job.title}, ${job.company.name}`,
+      placeOf(job),
+      formatSalaryRange(job.salary_min, job.salary_max, job.currency),
+    ],
+    `/job/${job.id}`,
   );
-}
 
 function BulletList({ title, items }: { title: string; items: string[] }) {
   return items.length ? (

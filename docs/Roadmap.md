@@ -41,6 +41,7 @@ V2 has started:
 | Saved searches with alerts for new jobs | Done |
 | Company pages in the app, and following a company | Done |
 | Web pages for shared jobs, with previews | Done. Not yet tried on Telegram or WhatsApp. |
+| Finding jobs and companies on the web, without the app | Done. Search engines can find them once the site is online. |
 
 ## Before a launch
 

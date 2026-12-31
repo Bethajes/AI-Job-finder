@@ -9,6 +9,7 @@ import {
   Card,
   ErrorCard,
   Fact,
+  IconButton,
   Loading,
   Screen,
   SectionTitle,
@@ -22,6 +23,7 @@ import { t, translate } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
 import { Company } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
+import { shareLink } from '../../utils/share';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Company'>;
 
@@ -52,6 +54,15 @@ export function CompanyScreen({ route }: Props) {
         void queryClient.invalidateQueries({ queryKey: jobsKeys.list({ company_id: company.id }) });
       }}
       isRefreshing={isRefetching}
+      action={
+        <IconButton
+          icon="share-social-outline"
+          label={t('Share')}
+          onPress={() =>
+            void shareLink([company.name], `/company/${encodeURIComponent(company.slug)}`)
+          }
+        />
+      }
     >
       <Card style={styles.card}>
         <View style={styles.header}>
