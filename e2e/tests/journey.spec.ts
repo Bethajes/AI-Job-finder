@@ -324,6 +324,8 @@ test('the two sides write to each other', async () => {
   await expect(seeker.getByText('No messages yet')).toBeVisible();
   await field('Your message').fill('Is the interview in your office?');
   await tap('Send');
+  // The field is emptied once the message is stored. Its own text would match as well.
+  await expect(field('Your message')).toHaveValue('');
   await expect(seeker.getByText('Is the interview in your office?')).toBeVisible();
 
   await employer.goto(`${EMPLOYER_APP}/applicants`);
