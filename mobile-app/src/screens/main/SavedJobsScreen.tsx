@@ -7,6 +7,7 @@ import { JobCard } from '../../components/jobs';
 import { listStyles } from '../../constants/styles';
 import { useInfiniteSavedJobs, useToggleSavedJob } from '../../hooks/useSavedJobs';
 import { t } from '../../i18n';
+import { openJobs } from '../../navigation/openJobs';
 import { extractErrorMessage } from '../../utils/errors';
 import { formatDate } from '../../utils/format';
 
@@ -55,7 +56,7 @@ export function SavedJobsScreen() {
               title={t('No saved jobs')}
               message={t('Tap the bookmark on a job to keep it here.')}
               action={t('Find jobs')}
-              onAction={() => navigation.navigate('MainTabs', { screen: 'Jobs' })}
+              onAction={() => openJobs(navigation)}
             />
           )
         }

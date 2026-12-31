@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,7 +18,7 @@ import {
   JobSearchBar,
   SearchJobCard,
 } from '../../components/jobs';
-import { ErrorCard, StateCard } from '../../components/common';
+import { ErrorCard, Loading, StateCard, showError, showMessage } from '../../components/common';
 import { listStyles } from '../../constants/styles';
 import {
   colors,
@@ -27,13 +28,25 @@ import {
   spacing,
 } from '../../constants/theme';
 import { useInfiniteJobs } from '../../hooks/useJobs';
+import { useSaveSearch, useSavedSearches } from '../../hooks/useSavedSearches';
 import { t } from '../../i18n';
+import { MainTabParamList } from '../../navigation/types';
 import { JobFilters } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
+import { isSameSearch, toSavedSearch } from '../../utils/searches';
 
+/** Starts empty, or with a saved search. */
 export function JobsScreen() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState<JobFilters>({});
+  const { params } = useRoute<RouteProp<MainTabParamList, 'Jobs'>>();
+  const { data, isLoading } = useSavedSearches();
+  if (params?.search && isLoading) return <Loading />;
+  const start = data?.find(({ id }) => id === params?.search)?.filters;
+  return <JobSearch key={params?.opened} start={start} />;
+}
+
+function JobSearch({ start: { q = '', ...startFilters } = {} }: { start?: JobFilters }) {
+  const [searchQuery, setSearchQuery] = useState(q);
+  const [filters, setFilters] = useState<JobFilters>(startFilters);
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
 
   const effectiveFilters = useMemo<JobFilters>(
@@ -64,7 +77,7 @@ export function JobsScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>{t('Find jobs')}</Text>
         <View style={styles.controlsRow}>
-          <JobSearchBar onSearch={setSearchQuery} />
+          <JobSearchBar onSearch={setSearchQuery} initialText={q} />
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={t('Open filters')}
@@ -79,20 +92,23 @@ export function JobsScreen() {
             ) : null}
           </TouchableOpacity>
         </View>
-        {activeFilterCount > 0 ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={() => setFilters({})}
-            style={styles.clearFilters}
-          >
-            <Ionicons name="close-circle" size={14} color={colors.textMuted} />
-            <Text style={styles.clearFiltersText}>
-              {activeFilterCount === 1
-                ? t('Clear the filter')
-                : t('Clear {count} filters', { count: activeFilterCount })}
-            </Text>
-          </TouchableOpacity>
-        ) : null}
+        <View style={styles.actionsRow}>
+          <SaveSearchButton filters={effectiveFilters} />
+          {activeFilterCount > 0 ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => setFilters({})}
+              style={styles.headerAction}
+            >
+              <Ionicons name="close-circle" size={14} color={colors.textMuted} />
+              <Text style={styles.clearFiltersText}>
+                {activeFilterCount === 1
+                  ? t('Clear the filter')
+                  : t('Clear {count} filters', { count: activeFilterCount })}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
 
       {isLoading ? (
@@ -131,7 +147,7 @@ export function JobsScreen() {
               title={t('No jobs found')}
               message={
                 searchQuery || activeFilterCount
-                  ? t('Try other words, or fewer filters.')
+                  ? t('Try other words or fewer filters, or save this search to hear about new jobs.')
                   : t('New jobs will show here as soon as employers publish them.')
               }
               action={activeFilterCount ? t('Clear the filters') : undefined}
@@ -155,6 +171,44 @@ export function JobsScreen() {
         onApply={setFilters}
       />
     </SafeAreaView>
+  );
+}
+
+/** Nothing while the search is empty, and a link to the list when it is saved. */
+function SaveSearchButton({ filters }: { filters: JobFilters }) {
+  const navigation = useNavigation();
+  const { data: searches } = useSavedSearches();
+  const save = useSaveSearch();
+  const wanted = toSavedSearch(filters);
+  if (!searches || !wanted) return null;
+
+  const isSaved = searches.some((search) => isSameSearch(search.filters, wanted));
+  const label = isSaved ? t('Search saved') : t('Save this search');
+  const press = () => {
+    if (isSaved) {
+      navigation.navigate('SavedSearches');
+      return;
+    }
+    save.mutate(wanted, {
+      onSuccess: () => showMessage(t('Saved. You will hear about new jobs that match.')),
+      onError: (failure) => showError(extractErrorMessage(failure)),
+    });
+  };
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={save.isPending}
+      onPress={press}
+      style={styles.headerAction}
+    >
+      <Ionicons
+        name={isSaved ? 'notifications' : 'notifications-outline'}
+        size={16}
+        color={colors.primaryDark}
+      />
+      <Text style={styles.saveText}>{label}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -208,11 +262,22 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     color: colors.white,
   },
-  clearFilters: {
+  actionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: spacing.md,
+  },
+  headerAction: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
+    minHeight: 32,
     gap: 4,
+  },
+  saveText: {
+    fontSize: fontSize.sm,
+    fontFamily: fontFamily.medium,
+    color: colors.primaryDark,
   },
   clearFiltersText: {
     fontSize: fontSize.sm - 1,

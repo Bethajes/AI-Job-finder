@@ -32,6 +32,7 @@ from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User, UserRole
 from app.repositories.company_repository import CompanyRepository
 from app.repositories.notification_repository import DeviceTokenRepository
 from app.repositories.saved_job_repository import SavedJobRepository
+from app.repositories.saved_search_repository import SavedSearchRepository
 from app.services.email_service import EmailService
 from app.utils import email_templates
 from app.utils.email_templates import STATUS_LABELS, VERIFICATION_REOPENED, VERIFICATION_RESULTS
@@ -382,7 +383,8 @@ async def announce_withdrawal(application_id: uuid.UUID) -> None:
 
 @_background
 async def announce_new_job(job_id: uuid.UUID) -> None:
-    """Alert the job seekers that a newly published job suits."""
+    """Alert the job seekers who saved a search that finds a newly published job,
+    and those whose profile it suits. Nobody is told twice."""
     async with AsyncSessionLocal() as session:
         result = await session.execute(
             select(Job).where(Job.id == job_id).options(selectinload(Job.company))
@@ -391,12 +393,18 @@ async def announce_new_job(job_id: uuid.UUID) -> None:
         if job is None or not job.is_open:
             return
         service = NotificationService(session)
-        seekers = await service.find_seekers_for(job)
-        if seekers:
+        searching = [
+            user
+            for user in await SavedSearchRepository(session).find_people_for(job.id)
+            if preferences_of(user)["new_jobs"]
+        ]
+        told = {user.id for user in searching}
+        suited = [user for user in await service.find_seekers_for(job) if user.id not in told]
+        for seekers in filter(None, (searching, suited)):
             await service.notify(
                 seekers,
                 type=NotificationType.new_job,
-                title="New job for you",
+                title="New job for your search" if seekers is searching else "New job for you",
                 body="{job} at {company}",
                 values={"job": job.title, "company": job.company.name},
                 data={"job_id": job.id},

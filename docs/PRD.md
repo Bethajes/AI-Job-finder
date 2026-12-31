@@ -23,6 +23,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - See the open jobs that fit their skills, profession, city and experience, with the reasons
 - Share a job. The link opens in any browser, without the app or an account
 - Save jobs, apply with a CV and a letter, follow each step, withdraw
+- Save up to ten searches, and be told when a new job matches one of them
 - Be told about status changes and jobs that match their skills, and choose what to hear about
 - Be reminded the day before an interview, and when a saved job closes within two days
 - Write to the employer inside an application, and read their answers

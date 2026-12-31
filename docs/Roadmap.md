@@ -34,6 +34,7 @@ V2 has started:
 | Reminders before interviews and before saved jobs close | Done |
 | A CV made from the profile, without AI | Done |
 | Searching and sorting applicants by fixed rules, without AI | Done |
+| Saved searches with alerts for new jobs | Done |
 | Web pages for shared jobs, with previews | Done. Not yet tried on Telegram or WhatsApp. |
 
 ## Before a launch

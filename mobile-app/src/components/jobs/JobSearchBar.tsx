@@ -14,14 +14,16 @@ import { t } from '../../i18n';
 
 interface JobSearchBarProps {
   onSearch: (query: string) => void;
+  initialText?: string;
   placeholder?: string;
 }
 
 export function JobSearchBar({
   onSearch,
+  initialText = '',
   placeholder = t('Job title or keyword'),
 }: JobSearchBarProps) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const debouncedText = useDebouncedValue(text.trim(), 500);
 
   useEffect(() => {
@@ -83,6 +85,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // On the web, a field is otherwise too wide for a small screen.
+    minWidth: 0,
     paddingVertical: spacing.sm + 3,
     fontSize: fontSize.md,
     fontFamily: fontFamily.regular,

@@ -66,6 +66,9 @@ Who: – is anyone, "any" is every signed-in user.
 | GET | `/saved-jobs/me` | any | Saved jobs. Filters: `page`, `limit` |
 | POST | `/saved-jobs/{job_id}` | any | Save |
 | DELETE | `/saved-jobs/{job_id}` | any | Remove |
+| GET | `/saved-searches` | seeker | Searches whose new jobs the person hears about |
+| POST | `/saved-searches` | seeker | Save one, up to 10. At least one of `q`, `company`, `location`, `industry`, `employment_type`, `experience_level`, `education_level`, `work_arrangement`, `salary_min`, `salary_max` |
+| DELETE | `/saved-searches/{search_id}` | seeker | Remove |
 
 ## Companies
 

@@ -134,6 +134,10 @@ export const serverTexts: Record<string, string> = {
   'Upload a JPEG, PNG or WebP image': 'JPEG፣ PNG ወይም WebP ምስል ይጫኑ',
   'Upload your CV as a PDF or Word document': 'ሲቪዎን በPDF ወይም በWord ይጫኑ',
   'Verification email sent': 'የማረጋገጫ ኢሜይል ተልኳል',
+  'You already saved this search': 'ይህን ፍለጋ አስቀድመው አስቀምጠዋል',
+  'You can keep 10 searches. Remove one before adding another':
+    '10 ፍለጋዎች ብቻ ማስቀመጥ ይቻላል። ሌላ ከማከልዎ በፊት አንዱን ያስወግዱ',
+  'Search not found': 'ፍለጋው አልተገኘም',
   'You can keep 5 CVs. Remove one before adding another':
     '5 ሲቪዎች ብቻ ማስቀመጥ ይቻላል። ሌላ ከማከልዎ በፊት አንዱን ያስወግዱ',
   'This conversation is closed': 'ይህ ውይይት ተዘግቷል',

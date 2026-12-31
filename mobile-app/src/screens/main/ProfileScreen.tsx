@@ -105,6 +105,12 @@ export function ProfileScreen() {
           onPress={() => navigation.navigate('SavedJobs')}
         />
         <MenuRow
+          icon="notifications-outline"
+          label={t('Saved searches')}
+          detail={t('Hear about new jobs that match')}
+          onPress={() => navigation.navigate('SavedSearches')}
+        />
+        <MenuRow
           icon="settings-outline"
           label={t('Settings')}
           detail={t('Notifications, password, account')}

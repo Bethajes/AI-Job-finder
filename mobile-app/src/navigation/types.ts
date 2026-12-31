@@ -8,7 +8,8 @@ export type AuthStackParamList = {
 
 export type MainTabParamList = {
   Home: undefined;
-  Jobs: undefined;
+  /** The saved search to start with. */
+  Jobs: { search: string; opened: string } | undefined;
   Applications: undefined;
   Profile: undefined;
 };
@@ -20,6 +21,7 @@ export type RootStackParamList = {
   Messages: { applicationId: string };
   Notifications: undefined;
   SavedJobs: undefined;
+  SavedSearches: undefined;
   RecommendedJobs: undefined;
   Personal: undefined;
   Skills: undefined;
