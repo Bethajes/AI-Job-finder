@@ -17,6 +17,7 @@ import api, {
   storeTokens,
 } from "@/lib/api";
 import type { AuthTokens, User } from "@/types";
+import { t } from "@/i18n";
 
 interface AuthContextValue {
   user: User | null;
@@ -70,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const me = await fetchMe();
       if (me.role !== "admin") {
         clearTokens();
-        throw new WrongAccountError("This dashboard is for JobFinder administrators only");
+        throw new WrongAccountError(t("This dashboard is for JobFinder administrators only"));
       }
       setUser(me);
       router.push(next ?? "/");
@@ -100,6 +101,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
+  if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
   return ctx;
 }

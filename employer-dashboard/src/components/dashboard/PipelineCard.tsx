@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { t } from '@/i18n';
 import { APPLICATION_STATUSES, APPLICATION_STATUS_LABELS, type RecruitmentStatistics } from '@/types';
 
 /** How many applications are at each stage, as bars with their number. */
@@ -8,8 +9,8 @@ export function PipelineCard({ counts }: { counts: RecruitmentStatistics['applic
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Where applicants are</CardTitle>
-        <CardDescription>All applications by status</CardDescription>
+        <CardTitle>{t('Where applicants are')}</CardTitle>
+        <CardDescription>{t('All applications by status')}</CardDescription>
       </CardHeader>
       <CardContent>
         <ul className="space-y-1">

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, FormError, FormField } from '../common';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { t, Text as Phrase } from '../../i18n';
 import { RegisterFormValues, registerSchema } from '../../utils/validators';
 
 interface RegisterFormProps {
@@ -15,11 +16,11 @@ interface RegisterFormProps {
 
 const roleOptions: {
   value: RegisterFormValues['role'];
-  label: string;
-  description: string;
+  label: Phrase;
+  description: Phrase;
 }[] = [
-  { value: 'job_seeker', label: 'Job Seeker', description: 'Find and apply for jobs' },
-  { value: 'employer', label: 'Employer', description: 'Post jobs and hire talent' },
+  { value: 'job_seeker', label: 'Job seeker', description: 'Find and apply for jobs' },
+  { value: 'employer', label: 'Employer', description: 'Post jobs and find people' },
 ];
 
 export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormProps) {
@@ -46,7 +47,7 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
         <FormField
           control={control}
           name="first_name"
-          label="First name"
+          label={t('First name')}
           autoCapitalize="words"
           autoComplete="given-name"
           containerStyle={styles.nameField}
@@ -54,7 +55,7 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
         <FormField
           control={control}
           name="last_name"
-          label="Last name"
+          label={t('Last name')}
           autoCapitalize="words"
           autoComplete="family-name"
           containerStyle={styles.nameField}
@@ -63,7 +64,7 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
       <FormField
         control={control}
         name="email"
-        label="Email"
+        label={t('Email')}
         placeholder="you@example.com"
         keyboardType="email-address"
         autoCapitalize="none"
@@ -73,7 +74,7 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
       <FormField
         control={control}
         name="phone"
-        label="Phone (optional)"
+        label={t('Phone (optional)')}
         placeholder="0911 23 45 67"
         keyboardType="phone-pad"
         autoComplete="tel"
@@ -82,8 +83,8 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
       <FormField
         control={control}
         name="password"
-        label="Password"
-        hint="At least 8 characters"
+        label={t('Password')}
+        hint={t('At least 8 characters')}
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
@@ -93,7 +94,7 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
         name="role"
         render={({ field: { onChange, value } }) => (
           <View style={styles.roleGroup}>
-            <Text style={styles.roleLabel}>I am joining as</Text>
+            <Text style={styles.roleLabel}>{t('I am joining as')}</Text>
             <View style={styles.roleRow}>
               {roleOptions.map((option) => {
                 const isSelected = value === option.value;
@@ -106,9 +107,9 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
                     style={[styles.roleCard, isSelected && styles.roleCardSelected]}
                   >
                     <Text style={[styles.roleTitle, isSelected && styles.roleTitleSelected]}>
-                      {option.label}
+                      {t(option.label)}
                     </Text>
-                    <Text style={styles.roleDescription}>{option.description}</Text>
+                    <Text style={styles.roleDescription}>{t(option.description)}</Text>
                   </Pressable>
                 );
               })}
@@ -121,7 +122,7 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
       />
       <FormError message={error} />
       <Button
-        title="Create account"
+        title={t('Create account')}
         onPress={() => void handleSubmit(onSubmit)()}
         loading={loading}
       />

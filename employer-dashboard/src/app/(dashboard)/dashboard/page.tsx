@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useApplications, useRecruitmentStatistics } from '@/hooks/useApplications';
 import { useAuth } from '@/hooks/useAuth';
 import { useMyCompanies } from '@/hooks/useCompany';
+import { t } from '@/i18n';
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -28,11 +29,11 @@ export default function DashboardPage() {
       <div className="space-y-6">
         <InvitationsBanner />
         <EmptyState
-          title={`Welcome, ${user?.first_name}`}
-          description="Start with your company. Then you can post jobs and receive applications."
+          title={t('Welcome, {first_name}', { first_name: user?.first_name })}
+          description={t('Start with your company. Then you can post jobs and receive applications.')}
           action={
             <Button asChild>
-              <Link href="/profile">Add your company</Link>
+              <Link href="/profile">{t('Add your company')}</Link>
             </Button>
           }
         />
@@ -41,23 +42,23 @@ export default function DashboardPage() {
   }
 
   const tiles = [
-    { label: 'Published jobs', value: statistics.jobs_by_status.published ?? 0, href: '/jobs' },
+    { label: t('Published jobs'), value: statistics.jobs_by_status.published ?? 0, href: '/jobs' },
     {
-      label: 'New applicants',
+      label: t('New applicants'),
       value: statistics.applications_by_status.applied ?? 0,
       href: '/applicants?status=applied',
     },
-    { label: 'All applications', value: statistics.total_applications, href: '/applicants' },
-    { label: 'Job views', value: statistics.total_views, href: '/jobs' },
+    { label: t('All applications'), value: statistics.total_applications, href: '/applicants' },
+    { label: t('Job views'), value: statistics.total_views, href: '/jobs' },
   ];
 
   return (
     <div className="space-y-6">
       <InvitationsBanner />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <h1 className="text-2xl font-bold">{t('Dashboard')}</h1>
         <Button asChild>
-          <Link href="/jobs/new">Post a job</Link>
+          <Link href="/jobs/new">{t('Post a job')}</Link>
         </Button>
       </div>
 
@@ -80,7 +81,7 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Latest applicants</CardTitle>
+            <CardTitle>{t('Latest applicants')}</CardTitle>
           </CardHeader>
           <CardContent>
             {recent.items.length ? (
@@ -101,14 +102,14 @@ export default function DashboardPage() {
                 ))}
               </ul>
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">No applicants yet.</p>
+              <p className="py-8 text-center text-sm text-muted-foreground">{t('No applicants yet.')}</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Jobs with the most applicants</CardTitle>
+            <CardTitle>{t('Jobs with the most applicants')}</CardTitle>
           </CardHeader>
           <CardContent>
             {statistics.top_jobs.length ? (
@@ -121,14 +122,12 @@ export default function DashboardPage() {
                     >
                       {job.title}
                     </Link>
-                    <span className="shrink-0 text-muted-foreground">
-                      Applied {job.applications_count} · Viewed {job.views_count}
-                    </span>
+                    <span className="shrink-0 text-muted-foreground">{t('Applied {applications_count} · Viewed {views_count}', { applications_count: job.applications_count, views_count: job.views_count })}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">No jobs yet.</p>
+              <p className="py-8 text-center text-sm text-muted-foreground">{t('No jobs yet.')}</p>
             )}
           </CardContent>
         </Card>

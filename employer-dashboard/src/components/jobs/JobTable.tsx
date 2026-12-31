@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { format } from 'date-fns';
 import { MapPin, MoreHorizontal, Pencil, Send, Trash2, Users, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -25,6 +24,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useCloseJob, useDeleteJob, usePublishJob } from '@/hooks/useJobs';
+import { t, translate, type Text } from '@/i18n';
+import { formatDate } from '@/lib/dates';
 import { getApiErrorMessage } from '@/lib/api';
 import { formatSalary, type OwnJob } from '@/types';
 
@@ -32,7 +33,7 @@ type Action = 'publish' | 'close' | 'delete';
 
 const CONFIRMATIONS: Record<
   Action,
-  { title: string; description: string; label: string; done: string }
+  { title: Text; description: Text; label: Text; done: Text }
 > = {
   publish: {
     title: 'Publish this job?',
@@ -64,7 +65,7 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
     if (!pending) return;
     try {
       await mutations[pending.action].mutateAsync(pending.job.id);
-      toast.success(CONFIRMATIONS[pending.action].done);
+      toast.success(t(CONFIRMATIONS[pending.action].done));
     } catch (error) {
       toast.error(getApiErrorMessage(error));
       throw error;
@@ -78,14 +79,14 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Job</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Salary</TableHead>
-                <TableHead className="text-right">Views</TableHead>
-                <TableHead className="text-right">Applicants</TableHead>
-                <TableHead>Published</TableHead>
+                <TableHead>{t('Job')}</TableHead>
+                <TableHead>{t('Status')}</TableHead>
+                <TableHead>{t('Salary')}</TableHead>
+                <TableHead className="text-right">{t('Views')}</TableHead>
+                <TableHead className="text-right">{t('Applicants')}</TableHead>
+                <TableHead>{t('Published')}</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t('Actions')}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -101,7 +102,7 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
                     </Link>
                     <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                       <MapPin className="size-3" aria-hidden />
-                      {job.work_arrangement === 'remote' ? 'Remote' : job.location || 'No city'}
+                      {job.work_arrangement === 'remote' ? t('Remote') : (job.location && translate(job.location)) || t('No city')}
                       {' · '}
                       {job.company.name}
                     </p>
@@ -120,7 +121,7 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
                     </Link>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {job.posted_date ? format(new Date(job.posted_date), 'd MMM yyyy') : 'Not yet'}
+                    {formatDate(job.posted_date) || t('Not yet')}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -128,7 +129,7 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Actions for ${job.title}`}
+                          aria-label={t('Actions for {title}', { title: job.title })}
                         >
                           <MoreHorizontal />
                         </Button>
@@ -136,25 +137,25 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                           <Link href={`/jobs/${job.id}/edit`}>
-                            <Pencil /> Edit
+                            <Pencil /> {t('Edit')}
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                           <Link href={`/applicants?job=${job.id}`}>
-                            <Users /> Applicants
+                            <Users /> {t('Applicants')}
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         {job.status === 'published' ? (
                           <DropdownMenuItem onClick={() => setPending({ action: 'close', job })}>
-                            <XCircle /> Close
+                            <XCircle /> {t('Close')}
                           </DropdownMenuItem>
                         ) : (
                           !job.is_hidden && (
                             <DropdownMenuItem
                               onClick={() => setPending({ action: 'publish', job })}
                             >
-                              <Send /> {job.status === 'draft' ? 'Publish' : 'Reopen'}
+                              <Send /> {job.status === 'draft' ? t('Publish') : t('Reopen')}
                             </DropdownMenuItem>
                           )
                         )}
@@ -163,7 +164,7 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
                             variant="destructive"
                             onClick={() => setPending({ action: 'delete', job })}
                           >
-                            <Trash2 /> Delete
+                            <Trash2 /> {t('Delete')}
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -180,9 +181,9 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && setPending(null)}
-          title={confirmation.title}
-          description={`${pending.job.title}. ${confirmation.description}`}
-          confirmLabel={confirmation.label}
+          title={t(confirmation.title)}
+          description={`${pending.job.title}. ${t(confirmation.description)}`}
+          confirmLabel={t(confirmation.label)}
           destructive={pending.action === 'delete'}
           onConfirm={run}
         />

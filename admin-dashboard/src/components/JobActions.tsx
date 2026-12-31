@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActionDialog, type PendingAction } from '@/components/ActionDialog';
 import { RowMenu } from '@/components/RowMenu';
 import { useAdminAction } from '@/hooks/useAdmin';
+import { t } from '@/i18n';
 import type { JobRow, ModerationAction } from '@/types';
 
 /** Everything a moderator can do with a job. */
@@ -25,85 +26,85 @@ export function JobActions({ job, onDetails }: { job: JobRow; onDetails: () => v
       <RowMenu
         label={job.title}
         actions={[
-          { label: 'Details', onSelect: onDetails },
+          { label: t('Details'), onSelect: onDetails },
           job.is_hidden
             ? {
-                label: 'Show again',
+                label: t('Show again'),
                 onSelect: () =>
                   setPending({
-                    title: `Show ${job.title} again?`,
-                    description: 'If it is published, job seekers can find it and apply.',
-                    confirmLabel: 'Show again',
-                    run: moderate('unhide', 'Job is visible again'),
+                    title: t('Show {title} again?', { title: job.title }),
+                    description: t('If it is published, job seekers can find it and apply.'),
+                    confirmLabel: t('Show again'),
+                    run: moderate('unhide', t('Job is visible again')),
                   }),
               }
             : {
-                label: 'Take down',
+                label: t('Take down'),
                 destructive: true,
                 onSelect: () =>
                   setPending({
-                    title: `Take down ${job.title}?`,
+                    title: t('Take down {title}?', { title: job.title }),
                     description:
-                      'Job seekers no longer see it, and the employer is told why. You can undo this.',
-                    confirmLabel: 'Take down',
+                      t('Job seekers no longer see it, and the employer is told why. You can undo this.'),
+                    confirmLabel: t('Take down'),
                     destructive: true,
-                    note: { label: 'Reason, sent to the employer', required: true },
-                    run: moderate('hide', 'Job taken down'),
+                    note: { label: t('Reason, sent to the employer'), required: true },
+                    run: moderate('hide', t('Job taken down')),
                   }),
               },
           job.status !== 'closed' && {
-            label: 'Reject and close',
+            label: t('Reject and close'),
             destructive: true,
             onSelect: () =>
               setPending({
-                title: `Reject ${job.title}?`,
-                description: 'The job is closed and taken down, and the employer is told why.',
-                confirmLabel: 'Reject and close',
+                title: t('Reject {title}?', { title: job.title }),
+                description: t('The job is closed and taken down, and the employer is told why.'),
+                confirmLabel: t('Reject and close'),
                 destructive: true,
-                note: { label: 'Reason, sent to the employer', required: true },
-                run: moderate('reject', 'Job rejected'),
+                note: { label: t('Reason, sent to the employer'), required: true },
+                run: moderate('reject', t('Job rejected')),
               }),
           },
           job.status !== 'published' && {
-            label: 'Approve and publish',
+            label: t('Approve and publish'),
             onSelect: () =>
               setPending({
-                title: `Publish ${job.title}?`,
-                description: 'Job seekers can see it and apply right away.',
-                confirmLabel: 'Approve and publish',
-                run: moderate('approve', 'Job published'),
+                title: t('Publish {title}?', { title: job.title }),
+                description: t('Job seekers can see it and apply right away.'),
+                confirmLabel: t('Approve and publish'),
+                run: moderate('approve', t('Job published')),
               }),
           },
           {
-            label: job.is_flagged ? 'Remove from review' : 'Put in review',
+            label: job.is_flagged ? t('Remove from review') : t('Put in review'),
             onSelect: () =>
               mutate(
                 job.is_flagged
-                  ? request('unflag', 'Removed from review')
-                  : request('flag', 'Put in review')
+                  ? request('unflag', t('Removed from review'))
+                  : request('flag', t('Put in review'))
               ),
           },
           {
-            label: job.is_featured ? 'Stop featuring' : 'Feature',
+            label: job.is_featured ? t('Stop featuring') : t('Feature'),
             onSelect: () =>
               mutate(
                 job.is_featured
-                  ? request('unfeature', 'No longer featured')
-                  : request('feature', 'Job is featured')
+                  ? request('unfeature', t('No longer featured'))
+                  : request('feature', t('Job is featured'))
               ),
           },
           {
-            label: 'Delete for good',
+            label: t('Delete for good'),
             destructive: true,
             onSelect: () =>
               setPending({
-                title: `Delete ${job.title} for good?`,
+                title: t('Delete {title} for good?', { title: job.title }),
                 description:
-                  'This also removes all applications to it. It cannot be undone. Take it down instead if you may need it later.',
-                confirmLabel: 'Delete for good',
+                  t('This also removes all applications to it. It cannot be undone. Take it down instead if you may need it later.'),
+                confirmLabel: t('Delete for good'),
                 destructive: true,
                 run: () =>
-                  mutateAsync({ method: 'delete', path: `jobs/${job.id}`, done: 'Job deleted' }),
+                  mutateAsync({ method: 'delete', path: `jobs/${job.id}`, done: t('Job deleted') }),
               }),
           },
         ]}

@@ -7,9 +7,10 @@ import { StatTile } from '@/components/StatTile';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminItem } from '@/hooks/useAdmin';
-import { humanize } from '@/lib/format';
+import { t } from '@/i18n';
 import {
   APPLICATION_STATUS_LABELS,
+  EMPLOYMENT_TYPE_LABELS,
   type ActivityReport,
   type DashboardStats,
   type JobStats,
@@ -29,48 +30,45 @@ export default function AnalyticsPage() {
   }
 
   const daysToFill = performance.data.average_days_to_fill;
-  const typeLabels = Object.fromEntries(
-    Object.keys(performance.data.jobs_by_employment_type).map((type) => [type, humanize(type)])
-  );
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Analytics" />
+      <PageHeader title={t('Analytics')} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatTile label="Active today" value={activity.data.active_users_daily} />
-        <StatTile label="Active this week" value={activity.data.active_users_weekly} />
-        <StatTile label="Active this month" value={activity.data.active_users_monthly} />
-        <StatTile label="Applications this week" value={activity.data.applications_last_7d} />
+        <StatTile label={t('Active today')} value={activity.data.active_users_daily} />
+        <StatTile label={t('Active this week')} value={activity.data.active_users_weekly} />
+        <StatTile label={t('Active this month')} value={activity.data.active_users_monthly} />
+        <StatTile label={t('Applications this week')} value={activity.data.applications_last_7d} />
         <StatTile
-          label="Applications per job"
+          label={t('Applications per job')}
           value={performance.data.average_applications_per_job.toFixed(1)}
         />
         <StatTile
-          label="Days to fill a job"
-          value={daysToFill == null ? 'No data' : daysToFill.toFixed(0)}
+          label={t('Days to fill a job')}
+          value={daysToFill == null ? t('No data') : daysToFill.toFixed(0)}
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <BreakdownCard
-          title="Applications by status"
+          title={t('Applications by status')}
           counts={stats.data.applications_by_status as Record<string, number>}
           labels={APPLICATION_STATUS_LABELS}
         />
         <BreakdownCard
-          title="Jobs by type"
+          title={t('Jobs by type')}
           counts={performance.data.jobs_by_employment_type}
-          labels={typeLabels}
+          labels={EMPLOYMENT_TYPE_LABELS}
         />
-        <BreakdownCard title="Jobs by industry" counts={performance.data.jobs_by_industry} />
+        <BreakdownCard title={t('Jobs by industry')} counts={performance.data.jobs_by_industry} />
         <BreakdownCard
-          title="Jobs by category"
+          title={t('Jobs by category')}
           counts={Object.fromEntries(
             jobStats.data.popular_categories.map(({ category, job_count }) => [category, job_count])
           )}
         />
         <RankedList
-          title="Jobs with the most applications"
+          title={t('Jobs with the most applications')}
           rows={performance.data.top_jobs_by_applications.map((job) => ({
             id: job.job_id,
             name: job.title,
@@ -79,7 +77,7 @@ export default function AnalyticsPage() {
           }))}
         />
         <RankedList
-          title="Most active users"
+          title={t('Most active users')}
           rows={activity.data.most_active_users.map((user) => ({
             id: user.user_id,
             name: user.full_name,
@@ -118,7 +116,7 @@ function RankedList({
             ))}
           </ol>
         ) : (
-          <p className="py-6 text-center text-sm text-muted-foreground">Nothing to show yet.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{t('Nothing to show yet.')}</p>
         )}
       </CardContent>
     </Card>

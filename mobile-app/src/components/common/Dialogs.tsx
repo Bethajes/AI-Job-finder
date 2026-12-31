@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { t } from '../../i18n';
 import { Button } from './Button';
 
 interface Question {
@@ -77,7 +78,7 @@ export function Dialogs() {
               <Text style={styles.message}>{question.message}</Text>
               <View style={styles.actions}>
                 <Button
-                  title="Cancel"
+                  title={t('Cancel')}
                   variant="ghost"
                   fullWidth={false}
                   onPress={() => question.answer(false)}

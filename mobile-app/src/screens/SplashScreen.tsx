@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, fontFamily, fontSize, spacing } from '../constants/theme';
+import { t } from '../i18n';
 
 export function SplashScreen() {
   return (
@@ -13,7 +14,7 @@ export function SplashScreen() {
         resizeMode="contain"
       />
       <Text style={styles.title}>JobFinder</Text>
-      <Text style={styles.subtitle}>Jobs across Ethiopia</Text>
+      <Text style={styles.subtitle}>{t('Jobs across Ethiopia')}</Text>
       <ActivityIndicator
         style={styles.spinner}
         size="large"

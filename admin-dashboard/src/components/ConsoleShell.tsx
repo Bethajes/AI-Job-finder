@@ -14,13 +14,15 @@ import {
   LogOut,
   Settings,
   Users,
+  type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
+import { t, type Text } from '@/i18n';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
+const NAV_ITEMS: { href: string; label: Text; icon: LucideIcon }[] = [
   { href: '/', label: 'Overview', icon: LayoutDashboard },
   { href: '/reports', label: 'Reported jobs', icon: Flag },
   { href: '/companies', label: 'Companies', icon: Building2 },
@@ -50,10 +52,10 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
           <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Briefcase className="size-4" aria-hidden />
           </span>
-          <span className="font-semibold">JobFinder admin</span>
+          <span className="font-semibold">{t('JobFinder admin')}</span>
         </div>
         <nav
-          aria-label="Main"
+          aria-label={t('Main')}
           className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-1 md:flex-col md:py-3"
         >
           {NAV_ITEMS.map((item) => {
@@ -71,7 +73,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
                 )}
               >
                 <item.icon className="hidden size-4 md:block" aria-hidden />
-                {item.label}
+                {t(item.label)}
               </Link>
             );
           })}
@@ -83,7 +85,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
             className="w-full justify-start text-slate-300 hover:bg-slate-800 hover:text-white"
             onClick={() => void logout()}
           >
-            <LogOut /> Sign out
+            <LogOut /> {t('Sign out')}
           </Button>
         </div>
       </aside>

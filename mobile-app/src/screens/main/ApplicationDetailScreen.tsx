@@ -17,6 +17,7 @@ import { ApplicationStatusBadge } from '../../components/jobs';
 import { statusLabel } from '../../constants/labels';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { useApplication, useWithdrawApplication } from '../../hooks/useApplications';
+import { t } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
 import { ApplicationStatus } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
@@ -35,7 +36,7 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
 
   if (!data) {
     return (
-      <Screen title="Application">
+      <Screen title={t('Application')}>
         {isLoading ? (
           <Loading />
         ) : (
@@ -47,20 +48,20 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
 
   const askToWithdraw = async () => {
     const confirmed = await confirm({
-      title: 'Withdraw this application?',
-      message: `${data.job.company_name} will see that you are no longer interested. You cannot undo this.`,
-      confirmLabel: 'Withdraw',
+      title: t('Withdraw this application?'),
+      message: t('{company_name} will see that you are no longer interested. You cannot undo this.', { company_name: data.job.company_name }),
+      confirmLabel: t('Withdraw'),
       destructive: true,
     });
     if (!confirmed) return;
     withdraw.mutate(data.id, {
-      onSuccess: () => showMessage('Your application was withdrawn.'),
+      onSuccess: () => showMessage(t('Your application was withdrawn.')),
       onError: (failure) => showError(extractErrorMessage(failure)),
     });
   };
 
   return (
-    <Screen title="Application" onRefresh={() => void refetch()} isRefreshing={isRefetching}>
+    <Screen title={t('Application')} onRefresh={() => void refetch()} isRefreshing={isRefetching}>
       <Card style={styles.card}>
         <Text accessibilityRole="header" style={styles.title}>
           {data.job.title}
@@ -68,17 +69,17 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
         <Text style={styles.muted}>{data.job.company_name}</Text>
         <ApplicationStatusBadge status={data.status} />
         {data.status === 'interviewed' && data.interview_date ? (
-          <Text style={styles.interview}>Interview: {formatDateTime(data.interview_date)}</Text>
+          <Text style={styles.interview}>{t('Interview: {interview_date}', { interview_date: formatDateTime(data.interview_date) })}</Text>
         ) : null}
         <Button
-          title="See the job"
+          title={t('See the job')}
           variant="outline"
           fullWidth={false}
           onPress={() => navigation.navigate('JobDetail', { jobId: data.job_id })}
         />
       </Card>
 
-      <SectionTitle>History</SectionTitle>
+      <SectionTitle>{t('History')}</SectionTitle>
       <Card style={styles.card}>
         {data.status_changes.map(({ status, changed_at }) => (
           <View key={`${status}${changed_at}`} style={styles.step}>
@@ -89,15 +90,15 @@ export function ApplicationDetailScreen({ route, navigation }: Props) {
         ))}
       </Card>
 
-      <SectionTitle>What you sent</SectionTitle>
+      <SectionTitle>{t('What you sent')}</SectionTitle>
       <Card style={styles.card}>
-        <Text style={styles.body}>CV: {data.resume_file_name ?? 'not available'}</Text>
+        <Text style={styles.body}>{t('CV: {name}', { name: data.resume_file_name ?? t('not available') })}</Text>
         {data.cover_letter ? <Text style={styles.body}>{data.cover_letter}</Text> : null}
       </Card>
 
       {FINISHED.includes(data.status) ? null : (
         <Button
-          title="Withdraw application"
+          title={t('Withdraw application')}
           variant="danger"
           loading={withdraw.isPending}
           onPress={() => void askToWithdraw()}

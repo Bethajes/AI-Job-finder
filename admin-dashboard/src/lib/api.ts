@@ -1,5 +1,6 @@
 import axios from "axios";
 import { SESSION_COOKIE } from "@/lib/navigation";
+import { t, translate } from "@/i18n";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
@@ -102,17 +103,17 @@ api.interceptors.response.use(
 /** Signed in correctly, but with an account this dashboard does not serve. */
 export class WrongAccountError extends Error {}
 
-export function getApiErrorMessage(error: unknown, fallback = "Something went wrong"): string {
+export function getApiErrorMessage(error: unknown, fallback = t("Something went wrong")): string {
   if (error instanceof WrongAccountError) return error.message;
   if (axios.isAxiosError(error) && !error.response) {
-    return "Cannot reach the server. Check your connection and try again.";
+    return t('Cannot reach the server. Check your connection and try again.');
   }
   if (axios.isAxiosError(error)) {
     const detail = error.response?.data?.detail;
-    if (typeof detail === "string") return detail;
+    if (typeof detail === "string") return translate(detail);
     if (Array.isArray(detail)) {
       const first = detail[0];
-      if (first?.msg) return String(first.msg).replace(/^Value error, /, "");
+      if (first?.msg) return translate(String(first.msg).replace(/^Value error, /, ""));
     }
   }
   return fallback;

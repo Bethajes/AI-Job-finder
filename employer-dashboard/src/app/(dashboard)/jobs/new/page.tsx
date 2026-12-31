@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMyCompanies } from '@/hooks/useCompany';
 import { useCreateJob, usePublishJob } from '@/hooks/useJobs';
+import { t } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
 import type { JobFormOutput } from '@/lib/validations';
 
@@ -26,16 +27,16 @@ export default function NewJobPage() {
   if (!companies.length) {
     return (
       <EmptyState
-        title={data.length ? 'Your company is suspended' : 'Add your company first'}
+        title={data.length ? t('Your company is suspended') : t('Add your company first')}
         description={
           data.length
-            ? 'Contact JobFinder support to post jobs again.'
-            : 'Job seekers want to know who is hiring, so every job belongs to a company.'
+            ? t('Contact JobFinder support to post jobs again.')
+            : t('Job seekers want to know who is hiring, so every job belongs to a company.')
         }
         action={
           !data.length && (
             <Button asChild>
-              <Link href="/profile">Add your company</Link>
+              <Link href="/profile">{t('Add your company')}</Link>
             </Button>
           )
         }
@@ -48,7 +49,7 @@ export default function NewJobPage() {
     try {
       job = await createJob.mutateAsync(values);
     } catch (saveError) {
-      toast.error(getApiErrorMessage(saveError, 'Could not save the job'));
+      toast.error(getApiErrorMessage(saveError, t('Could not save the job')));
       return;
     }
     if (publish) {
@@ -56,23 +57,23 @@ export default function NewJobPage() {
         await publishJob.mutateAsync(job.id);
       } catch (publishError) {
         // The draft exists. Continue there, so that a new try does not add a second one.
-        toast.error(`Saved as a draft. ${getApiErrorMessage(publishError)}`);
+        toast.error(t('Saved as a draft. {value}', { value: getApiErrorMessage(publishError) }));
         router.push(`/jobs/${job.id}/edit`);
         return;
       }
     }
-    toast.success(publish ? 'Job published' : 'Draft saved');
+    toast.success(publish ? t('Job published') : t('Draft saved'));
     router.push('/jobs');
   }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold">Post a job</h1>
+      <h1 className="text-2xl font-bold">{t('Post a job')}</h1>
       <JobForm
         companies={companies}
         actions={[
-          { label: 'Publish', onSubmit: (values) => save(values, true) },
-          { label: 'Save as draft', onSubmit: (values) => save(values, false) },
+          { label: t('Publish'), onSubmit: (values) => save(values, true) },
+          { label: t('Save as draft'), onSubmit: (values) => save(values, false) },
         ]}
       />
     </div>

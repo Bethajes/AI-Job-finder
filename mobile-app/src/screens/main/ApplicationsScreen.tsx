@@ -16,6 +16,7 @@ import { APPLICATION_STATUSES } from '../../constants/labels';
 import { listStyles } from '../../constants/styles';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { useMyApplications } from '../../hooks/useApplications';
+import { t } from '../../i18n';
 import { extractErrorMessage } from '../../utils/errors';
 import { formatDate, formatDateTime } from '../../utils/format';
 
@@ -33,7 +34,7 @@ export function ApplicationsScreen() {
   })).filter((option) => option.count > 0);
 
   return (
-    <Screen title="My applications" back={false} scroll={false} action={<NotificationsButton />}>
+    <Screen title={t('My applications')} back={false} scroll={false} action={<NotificationsButton />}>
       {filters.length > 1 ? (
         <View style={styles.filters}>
           <ScrollView
@@ -42,7 +43,7 @@ export function ApplicationsScreen() {
             contentContainerStyle={styles.filterRow}
           >
             <Chip
-              label={`All (${all.length})`}
+              label={t('All ({count})', { count: all.length })}
               selected={!status}
               onPress={() => setStatus(null)}
             />
@@ -79,8 +80,8 @@ export function ApplicationsScreen() {
               <ApplicationStatusBadge status={item.status} />
               <Text style={styles.muted}>
                 {item.status === 'interviewed' && item.interview_date
-                  ? `Interview on ${formatDateTime(item.interview_date)}`
-                  : `Sent on ${formatDate(item.applied_at)}`}
+                  ? t('Interview on {interview_date}', { interview_date: formatDateTime(item.interview_date) })
+                  : t('Sent on {applied_at}', { applied_at: formatDate(item.applied_at) })}
               </Text>
             </View>
           </Pressable>
@@ -96,9 +97,9 @@ export function ApplicationsScreen() {
           ) : (
             <StateCard
               icon="document-text-outline"
-              title="No applications yet"
-              message="Jobs you apply for show here, with every step the employer takes."
-              action="Find jobs"
+              title={t('No applications yet')}
+              message={t('Jobs you apply for show here, with every step the employer takes.')}
+              action={t('Find jobs')}
               onAction={() => navigation.navigate('MainTabs', { screen: 'Jobs' })}
             />
           )

@@ -1,8 +1,9 @@
 'use client';
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { format } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { t } from '@/i18n';
+import { formatDay } from '@/lib/dates';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -12,7 +13,7 @@ function fillDays(counts: { date: string; count: number }[]) {
   const today = Date.now();
   return Array.from({ length: 30 }, (_, index) => {
     const date = new Date(today - (29 - index) * DAY).toISOString().slice(0, 10);
-    return { date: format(new Date(`${date}T00:00:00`), 'd MMM'), count: byDate.get(date) ?? 0 };
+    return { date: formatDay(`${date}T00:00:00`), count: byDate.get(date) ?? 0 };
   });
 }
 
@@ -23,16 +24,16 @@ export function ApplicationsChart({ counts }: { counts: { date: string; count: n
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Applications per day</CardTitle>
-        <CardDescription>{total} in the last 30 days</CardDescription>
+        <CardTitle>{t('Applications per day')}</CardTitle>
+        <CardDescription>{t('{total} in the last 30 days', { total })}</CardDescription>
       </CardHeader>
       <CardContent>
         {total === 0 ? (
           <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">
-            No applications in the last 30 days.
+            {t('No applications in the last 30 days.')}
           </p>
         ) : (
-          <div role="img" aria-label={`${total} applications in the last 30 days`}>
+          <div role="img" aria-label={t('{total} applications in the last 30 days', { total })}>
             <ResponsiveContainer width="100%" height={224}>
               <BarChart data={days} margin={{ top: 4, right: 0, bottom: 0, left: -28 }}>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -52,7 +53,7 @@ export function ApplicationsChart({ counts }: { counts: { date: string; count: n
                 <Tooltip cursor={{ fill: 'var(--muted)' }} />
                 <Bar
                   dataKey="count"
-                  name="Applications"
+                  name={t('Applications')}
                   fill="var(--primary)"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={16}

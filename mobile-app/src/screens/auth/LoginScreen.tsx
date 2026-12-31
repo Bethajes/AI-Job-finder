@@ -13,8 +13,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LoginForm } from '../../components/auth';
+import { LanguageChoice } from '../../components/LanguageChoice';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAuth } from '../../hooks/useAuth';
+import { t } from '../../i18n';
 import { extractErrorMessage } from '../../utils/errors';
 import { AuthStackParamList } from '../../navigation/types';
 import { LoginFormValues } from '../../utils/validators';
@@ -31,7 +33,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
       try {
         await login({ email: values.email, password: values.password });
       } catch (failure) {
-        setError(extractErrorMessage(failure, 'Could not sign in.'));
+        setError(extractErrorMessage(failure, t('Could not sign in.')));
       }
     },
     [login],
@@ -55,10 +57,13 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
               style={styles.logo}
               resizeMode="contain"
             />
-            <Text style={styles.title}>Welcome back</Text>
+            <Text style={styles.title}>{t('Welcome back')}</Text>
             <Text style={styles.subtitle}>
-              Sign in to JobFinder
+              {t('Sign in to JobFinder')}
             </Text>
+          </View>
+          <View style={styles.language}>
+            <LanguageChoice />
           </View>
           <LoginForm onSubmit={handleSubmit} loading={isLoading} error={error} />
           <TouchableOpacity
@@ -66,7 +71,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             onPress={() => navigation.navigate('ForgotPassword')}
             style={styles.linkButton}
           >
-            <Text style={styles.linkHighlight}>Forgot your password?</Text>
+            <Text style={styles.linkHighlight}>{t('Forgot your password?')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
@@ -74,8 +79,8 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             style={styles.linkButton}
           >
             <Text style={styles.linkText}>
-              Don&apos;t have an account?{' '}
-              <Text style={styles.linkHighlight}>Register</Text>
+              {t("Don't have an account?")}{' '}
+              <Text style={styles.linkHighlight}>{t('Register')}</Text>
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -85,6 +90,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  language: { alignItems: 'center', marginBottom: spacing.md },
   safe: {
     flex: 1,
     backgroundColor: colors.surface,

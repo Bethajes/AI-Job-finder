@@ -1,3 +1,16 @@
+import { t, translated, type Text } from "@/i18n";
+
+/** Choices for a picker. */
+function optionsOf<K extends string>(texts: Record<K, Text>): { value: K; label: string }[] {
+  const labels = translated(texts);
+  return (Object.keys(texts) as K[]).map((value) => ({
+    value,
+    get label() {
+      return labels[value];
+    },
+  }));
+}
+
 export type UserRole = "job_seeker" | "employer" | "admin";
 
 export type EmploymentType =
@@ -21,19 +34,19 @@ export type ApplicationStatus =
   | "rejected"
   | "withdrawn";
 
-export const EMPLOYMENT_TYPES: { value: EmploymentType; label: string }[] = [
-  { value: "full-time", label: "Full time" },
-  { value: "part-time", label: "Part time" },
-  { value: "contract", label: "Contract" },
-  { value: "internship", label: "Internship" },
-];
+export const EMPLOYMENT_TYPES = optionsOf<Exclude<EmploymentType, "remote">>({
+  "full-time": "Full time",
+  "part-time": "Part time",
+  contract: "Contract",
+  internship: "Internship",
+});
 
 export type WorkArrangement = "on-site" | "hybrid" | "remote";
-export const WORK_ARRANGEMENTS: { value: WorkArrangement; label: string }[] = [
-  { value: "on-site", label: "On site" },
-  { value: "hybrid", label: "Hybrid" },
-  { value: "remote", label: "Remote" },
-];
+export const WORK_ARRANGEMENTS = optionsOf<WorkArrangement>({
+  "on-site": "On site",
+  hybrid: "Hybrid",
+  remote: "Remote",
+});
 
 export type EducationLevel =
   | "none"
@@ -43,27 +56,27 @@ export type EducationLevel =
   | "bachelor"
   | "master"
   | "doctorate";
-export const EDUCATION_LEVELS: { value: EducationLevel; label: string }[] = [
-  { value: "none", label: "No formal education needed" },
-  { value: "high-school", label: "High school" },
-  { value: "tvet", label: "TVET certificate" },
-  { value: "diploma", label: "Diploma" },
-  { value: "bachelor", label: "Bachelor's degree" },
-  { value: "master", label: "Master's degree" },
-  { value: "doctorate", label: "Doctorate" },
-];
+export const EDUCATION_LEVELS = optionsOf<EducationLevel>({
+  none: "No formal education needed",
+  "high-school": "High school",
+  tvet: "TVET certificate",
+  diploma: "Diploma",
+  bachelor: "Bachelor's degree",
+  master: "Master's degree",
+  doctorate: "Doctorate",
+});
 
-export const EXPERIENCE_LEVELS: { value: ExperienceLevel; label: string }[] = [
-  { value: "entry", label: "Entry level or graduate" },
-  { value: "mid", label: "Mid level" },
-  { value: "senior", label: "Senior" },
-  { value: "lead", label: "Lead" },
-];
+export const EXPERIENCE_LEVELS = optionsOf<ExperienceLevel>({
+  entry: "Entry level or graduate",
+  mid: "Mid level",
+  senior: "Senior",
+  lead: "Lead",
+});
 
 export const JOB_STATUSES: JobStatus[] = ["draft", "published", "closed", "expired"];
 
 /** What people see for each status. The API keeps the short names. */
-export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
+export const APPLICATION_STATUS_LABELS = translated<ApplicationStatus>({
   applied: "New",
   viewed: "Under review",
   shortlisted: "Shortlisted",
@@ -72,15 +85,23 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   hired: "Accepted",
   rejected: "Rejected",
   withdrawn: "Withdrawn",
-};
+});
 export const APPLICATION_STATUSES = Object.keys(APPLICATION_STATUS_LABELS) as ApplicationStatus[];
 
-export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
+export type LanguageLevel = "basic" | "conversational" | "fluent" | "native";
+export const LANGUAGE_LEVEL_LABELS = translated<LanguageLevel>({
+  basic: "Basic",
+  conversational: "Conversational",
+  fluent: "Fluent",
+  native: "Native",
+});
+
+export const JOB_STATUS_LABELS = translated<JobStatus>({
   draft: "Draft",
   published: "Published",
   closed: "Closed",
   expired: "Expired",
-};
+});
 
 export interface User {
   id: string;
@@ -237,7 +258,7 @@ export interface ApplicationDetail extends Application {
   applicant_profile: {
     bio: string | null;
     skills: string[] | null;
-    languages: { name: string; proficiency: string }[] | null;
+    languages: { name: string; proficiency: LanguageLevel }[] | null;
     education: EducationEntry[] | null;
     work_experience: WorkEntry[] | null;
   } | null;
@@ -270,9 +291,9 @@ export function formatSalary(job: Pick<Job, "salary_min" | "salary_max" | "curre
     new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
   if (job.salary_min && job.salary_max)
     return `${fmt(job.salary_min)} - ${fmt(job.salary_max)} ${job.currency}`;
-  if (job.salary_min) return `From ${fmt(job.salary_min)} ${job.currency}`;
-  if (job.salary_max) return `Up to ${fmt(job.salary_max)} ${job.currency}`;
-  return "Negotiable";
+  if (job.salary_min) return t("From {amount} {currency}", { amount: fmt(job.salary_min), currency: job.currency });
+  if (job.salary_max) return t("Up to {amount} {currency}", { amount: fmt(job.salary_max), currency: job.currency });
+  return t("Negotiable");
 }
 
 export interface EducationEntry {

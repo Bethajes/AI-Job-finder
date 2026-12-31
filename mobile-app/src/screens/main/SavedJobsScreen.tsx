@@ -6,6 +6,7 @@ import { ErrorCard, Loading, Screen, StateCard } from '../../components/common';
 import { JobCard } from '../../components/jobs';
 import { listStyles } from '../../constants/styles';
 import { useInfiniteSavedJobs, useToggleSavedJob } from '../../hooks/useSavedJobs';
+import { t } from '../../i18n';
 import { extractErrorMessage } from '../../utils/errors';
 import { formatDate } from '../../utils/format';
 
@@ -15,7 +16,7 @@ export function SavedJobsScreen() {
   const toggleSaved = useToggleSavedJob();
 
   return (
-    <Screen title="Saved jobs" scroll={false}>
+    <Screen title={t('Saved jobs')} scroll={false}>
       <FlatList
         data={query.data?.pages.flatMap((page) => page.items) ?? []}
         keyExtractor={(item) => item.id}
@@ -30,9 +31,9 @@ export function SavedJobsScreen() {
             job={{ ...job, companyName: job.company_name, companyLogo: job.company_logo_url }}
             note={
               !job.is_open
-                ? 'Closed'
+                ? t('Closed')
                 : job.application_deadline
-                  ? `Apply before ${formatDate(job.application_deadline)}`
+                  ? t('Apply before {application_deadline}', { application_deadline: formatDate(job.application_deadline) })
                   : undefined
             }
             isSaved
@@ -51,9 +52,9 @@ export function SavedJobsScreen() {
           ) : (
             <StateCard
               icon="bookmark-outline"
-              title="No saved jobs"
-              message="Tap the bookmark on a job to keep it here."
-              action="Find jobs"
+              title={t('No saved jobs')}
+              message={t('Tap the bookmark on a job to keep it here.')}
+              action={t('Find jobs')}
               onAction={() => navigation.navigate('MainTabs', { screen: 'Jobs' })}
             />
           )

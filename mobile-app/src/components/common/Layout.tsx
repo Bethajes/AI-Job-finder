@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-nativ
 
 import { imageUrl } from '../../config';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { t } from '../../i18n';
 import { Button } from './Button';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -130,7 +131,7 @@ export function Chip({
       {onRemove ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Remove ${label}`}
+          accessibilityLabel={t('Remove {label}', { label })}
           hitSlop={10}
           onPress={onRemove}
         >
@@ -175,9 +176,9 @@ export function ErrorCard({ message, onRetry }: { message: string; onRetry: () =
   return (
     <StateCard
       icon="cloud-offline-outline"
-      title="Could not load this"
+      title={t('Could not load this')}
       message={message}
-      action="Try again"
+      action={t('Try again')}
       onAction={onRetry}
     />
   );

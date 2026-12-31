@@ -19,6 +19,7 @@ import {
   useUpdateCompany,
   type CompanyPayload,
 } from '@/hooks/useCompany';
+import { t } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
 import type { CompanyProfile } from '@/types';
 
@@ -52,7 +53,7 @@ export default function CompanyProfilePage() {
           ))}
         {company && (
           <Button variant="ghost" onClick={() => setAdding(!adding)}>
-            {adding ? 'Cancel' : (<><Plus /> Add another company</>)}
+            {adding ? t('Cancel') : (<><Plus /> {t('Add another company')}</>)}
           </Button>
         )}
       </div>
@@ -77,22 +78,22 @@ function NewCompany({ onCreated }: { onCreated: (company: CompanyProfile) => voi
   async function onSubmit(payload: CompanyPayload) {
     try {
       const company = await create.mutateAsync(payload);
-      toast.success('Company created. You can post jobs now.');
+      toast.success(t('Company created. You can post jobs now.'));
       onCreated(company);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not create the company'));
+      toast.error(getApiErrorMessage(error, t('Could not create the company')));
     }
   }
 
   return (
     <>
       <div>
-        <h1 className="text-xl font-semibold">Add your company</h1>
+        <h1 className="text-xl font-semibold">{t('Add your company')}</h1>
         <p className="text-sm text-muted-foreground">
-          Job seekers see this next to every job you post.
+          {t('Job seekers see this next to every job you post.')}
         </p>
       </div>
-      <CompanyProfileForm submitLabel="Create company" onSubmit={onSubmit} />
+      <CompanyProfileForm submitLabel={t('Create company')} onSubmit={onSubmit} />
     </>
   );
 }
@@ -104,9 +105,9 @@ function CompanyEditor({ company }: { company: CompanyProfile }) {
   async function onSubmit(payload: CompanyPayload) {
     try {
       await update.mutateAsync(payload);
-      toast.success('Company updated');
+      toast.success(t('Company updated'));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not save the company'));
+      toast.error(getApiErrorMessage(error, t('Could not save the company')));
     }
   }
 
@@ -114,9 +115,9 @@ function CompanyEditor({ company }: { company: CompanyProfile }) {
     return (
       <Card>
         <CardContent className="py-10 text-center">
-          <p className="font-medium">{company.name} is suspended</p>
+          <p className="font-medium">{t('{name} is suspended', { name: company.name })}</p>
           <p className="text-sm text-muted-foreground">
-            Its jobs are hidden and it cannot be edited. Contact JobFinder support.
+            {t('Its jobs are hidden and it cannot be edited. Contact JobFinder support.')}
           </p>
         </CardContent>
       </Card>
@@ -126,7 +127,7 @@ function CompanyEditor({ company }: { company: CompanyProfile }) {
   return (
     <>
       <LogoCard company={company} />
-      <CompanyProfileForm company={company} submitLabel="Save changes" onSubmit={onSubmit} />
+      <CompanyProfileForm company={company} submitLabel={t('Save changes')} onSubmit={onSubmit} />
       <TeamCard company={company} />
       {company.owner_id === user?.id && (
         <VerificationCard key={company.verification_status} company={company} />

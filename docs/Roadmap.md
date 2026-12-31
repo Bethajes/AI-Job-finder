@@ -27,7 +27,7 @@ V2 has started:
 | --- | --- |
 | Search that forgives typing mistakes | Done |
 | Several people for one company | Done |
-| Amharic in the three apps | Planned |
+| Amharic in the three apps | Done, except emails and notifications |
 | Job matching by skills, place and experience, without AI | Planned |
 
 ## Before a launch
@@ -37,7 +37,7 @@ V2 has started:
 
 ## Good next steps
 
-- Amharic: move the texts of the three apps into language files
+- A review of the Amharic by a native speaker, then emails and notifications in Amharic
 - Push messages on iPhones (needs the Firebase SDK in the iOS app)
 - Sessions in `HttpOnly` cookies for the dashboards, once everything has its own domain
 

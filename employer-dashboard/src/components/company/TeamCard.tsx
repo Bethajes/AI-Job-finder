@@ -26,6 +26,8 @@ import {
   useRemoveMember,
   useTeam,
 } from '@/hooks/useTeam';
+import { t } from '@/i18n';
+import { formatDate } from '@/lib/dates';
 import { getApiErrorMessage } from '@/lib/api';
 import { invitationSchema, type InvitationFormValues } from '@/lib/validations';
 import type { CompanyProfile, TeamPerson } from '@/types';
@@ -44,9 +46,9 @@ export function TeamCard({ company }: { company: CompanyProfile }) {
     if (!leaving) return;
     try {
       await (isMe ? leave : remove).mutateAsync(leaving.id);
-      toast.success(isMe ? `You left ${company.name}` : 'Removed from the team');
+      toast.success(isMe ? t('You left {name}', { name: company.name }) : t('Removed from the team'));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not change the team'));
+      toast.error(getApiErrorMessage(error, t('Could not change the team')));
       throw error;
     }
   }
@@ -54,19 +56,18 @@ export function TeamCard({ company }: { company: CompanyProfile }) {
   async function cancelInvitation(id: string) {
     try {
       await cancel.mutateAsync(id);
-      toast.success('Invitation cancelled');
+      toast.success(t('Invitation cancelled'));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not cancel the invitation'));
+      toast.error(getApiErrorMessage(error, t('Could not cancel the invitation')));
     }
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Team</CardTitle>
+        <CardTitle>{t('Team')}</CardTitle>
         <CardDescription>
-          Members manage jobs, applicants and the company page. Only the owner changes the team and
-          asks for verification.
+          {t('Members manage jobs, applicants and the company page. Only the owner changes the team and asks for verification.')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -83,11 +84,11 @@ export function TeamCard({ company }: { company: CompanyProfile }) {
                 detail={person.email}
               >
                 {person.id === team.owner.id ? (
-                  <Badge variant="secondary">Owner</Badge>
+                  <Badge variant="secondary">{t('Owner')}</Badge>
                 ) : (
                   (isOwner || person.id === user?.id) && (
                     <Button variant="outline" size="sm" onClick={() => setLeaving(person)}>
-                      {isOwner ? 'Remove' : 'Leave'}
+                      {isOwner ? t('Remove') : t('Leave')}
                     </Button>
                   )
                 )}
@@ -97,7 +98,7 @@ export function TeamCard({ company }: { company: CompanyProfile }) {
               <Row
                 key={id}
                 title={email}
-                detail={`Invited, open until ${new Date(expires_at).toLocaleDateString('en-GB')}`}
+                detail={t('Invited, open until {date}', { date: formatDate(expires_at) })}
               >
                 <Button
                   variant="outline"
@@ -105,7 +106,7 @@ export function TeamCard({ company }: { company: CompanyProfile }) {
                   disabled={cancel.isPending}
                   onClick={() => void cancelInvitation(id)}
                 >
-                  Cancel invitation
+                  {t('Cancel invitation')}
                 </Button>
               </Row>
             ))}
@@ -116,13 +117,13 @@ export function TeamCard({ company }: { company: CompanyProfile }) {
       <ConfirmDialog
         open={leaving !== null}
         onOpenChange={(open) => !open && setLeaving(null)}
-        title={isMe ? `Leave ${company.name}?` : `Remove ${leaving?.first_name} from the team?`}
+        title={isMe ? t('Leave {name}?', { name: company.name }) : t('Remove {first_name} from the team?', { first_name: leaving?.first_name })}
         description={
           isMe
-            ? 'You lose access to its jobs and applicants. The owner can invite you again.'
-            : 'They lose access to the jobs and applicants right away. Jobs they wrote stay.'
+            ? t('You lose access to its jobs and applicants. The owner can invite you again.')
+            : t('They lose access to the jobs and applicants right away. Jobs they wrote stay.')
         }
-        confirmLabel={isMe ? 'Leave' : 'Remove'}
+        confirmLabel={isMe ? t('Leave') : t('Remove')}
         destructive
         onConfirm={confirmLeaving}
       />
@@ -165,10 +166,10 @@ function InviteForm({ companyId }: { companyId: string }) {
   async function onSubmit({ email }: InvitationFormValues) {
     try {
       await invite.mutateAsync(email);
-      toast.success(`${email} is invited`);
+      toast.success(t('{email} is invited', { email }));
       reset();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not send the invitation'));
+      toast.error(getApiErrorMessage(error, t('Could not send the invitation')));
     }
   }
 
@@ -176,14 +177,14 @@ function InviteForm({ companyId }: { companyId: string }) {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <FormField
         id="invite_email"
-        label="Invite a colleague"
+        label={t('Invite a colleague')}
         error={errors.email?.message}
-        hint="They sign in here with an employer account that uses this confirmed email address."
+        hint={t('They sign in here with an employer account that uses this confirmed email address.')}
       >
         <Input type="email" placeholder="name@company.et" {...register('email')} />
       </FormField>
       <Button type="submit" variant="outline" disabled={isSubmitting}>
-        {isSubmitting ? 'Sending…' : 'Send invitation'}
+        {isSubmitting ? t('Sending…') : t('Send invitation')}
       </Button>
     </form>
   );

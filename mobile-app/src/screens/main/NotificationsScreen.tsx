@@ -6,6 +6,7 @@ import { ErrorCard, Loading, Screen, StateCard } from '../../components/common';
 import { listStyles } from '../../constants/styles';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { useMarkRead, useNotifications } from '../../hooks/useNotifications';
+import { t } from '../../i18n';
 import { AppNotification } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
 import { formatDateTime } from '../../utils/format';
@@ -27,12 +28,12 @@ export function NotificationsScreen() {
 
   return (
     <Screen
-      title="Notifications"
+      title={t('Notifications')}
       scroll={false}
       action={
         items.some((item) => !item.read_at) ? (
           <Pressable accessibilityRole="button" hitSlop={10} onPress={() => markRead(undefined)}>
-            <Text style={styles.link}>Mark all as read</Text>
+            <Text style={styles.link}>{t('Mark all as read')}</Text>
           </Pressable>
         ) : undefined
       }
@@ -49,7 +50,7 @@ export function NotificationsScreen() {
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${item.read_at ? '' : 'Unread. '}${item.title}. ${item.body}`}
+            accessibilityLabel={`${item.read_at ? '' : `${t('Unread')}. `}${item.title}. ${item.body}`}
             onPress={() => open(item)}
             style={[styles.item, !item.read_at && styles.unread]}
           >
@@ -72,8 +73,8 @@ export function NotificationsScreen() {
           ) : (
             <StateCard
               icon="notifications-outline"
-              title="No notifications"
-              message="News about your applications, and new jobs that fit your profile, will show here."
+              title={t('No notifications')}
+              message={t('News about your applications, and new jobs that fit your profile, will show here.')}
             />
           )
         }

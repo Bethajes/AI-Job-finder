@@ -1,14 +1,18 @@
 import { z } from 'zod';
+import { t, Text } from '../i18n';
+
+/** A message in the language of the moment when the form is checked. */
+const say = (text: Text, values?: Record<string, number>) => ({ error: () => t(text, values) });
 
 export const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_BYTES = 72;
 
-const email = z.string().trim().pipe(z.email('Enter a valid email address'));
-const name = z.string().trim().min(1, 'Required').max(100, 'Use at most 100 characters');
+const email = z.string().trim().pipe(z.email(say('Enter a valid email address')));
+const name = z.string().trim().min(1, say('Required')).max(100, say('Use at most {count} characters', { count: 100 }));
 const newPassword = z
   .string()
-  .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
-  .refine((value) => byteLength(value) <= PASSWORD_MAX_BYTES, 'This password is too long');
+  .min(PASSWORD_MIN_LENGTH, say('Use at least {count} characters', { count: PASSWORD_MIN_LENGTH }))
+  .refine((value) => byteLength(value) <= PASSWORD_MAX_BYTES, say('This password is too long'));
 
 function byteLength(value: string): number {
   return encodeURIComponent(value).replace(/%../g, 'x').length;
@@ -25,15 +29,15 @@ const phone = z
       /^(?:(?:\+|00)?251|0)?[1-579]\d{8}$/.test(digits) ||
       /^(?:\+|00)(?!251)[1-9]\d{7,14}$/.test(digits)
     );
-  }, 'Enter a valid phone number, for example 0911234567');
+  }, say('Enter a valid phone number, for example 0911234567'));
 
 const optionalText = (max: number) =>
-  z.string().trim().max(max, `Use at most ${max} characters`);
-const requiredText = z.string().trim().min(1, 'Required').max(150, 'Use at most 150 characters');
+  z.string().trim().max(max, say('Use at most {count} characters', { count: max }));
+const requiredText = z.string().trim().min(1, say('Required')).max(150, say('Use at most {count} characters', { count: 150 }));
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1, 'Enter your password'),
+  password: z.string().min(1, say('Enter your password')),
 });
 
 export const forgotPasswordSchema = z.object({ email });
@@ -48,12 +52,12 @@ export const registerSchema = z.object({
 });
 
 export const changePasswordSchema = z.object({
-  current_password: z.string().min(1, 'Enter your current password'),
+  current_password: z.string().min(1, say('Enter your current password')),
   new_password: newPassword,
 });
 
 export const deleteAccountSchema = z.object({
-  password: z.string().min(1, 'Enter your password'),
+  password: z.string().min(1, say('Enter your password')),
 });
 
 export const personalSchema = z.object({
@@ -65,8 +69,8 @@ export const personalSchema = z.object({
   experience_years: z
     .string()
     .trim()
-    .regex(/^\d*$/, 'Enter a whole number')
-    .refine((value) => Number(value) <= 60, 'Enter at most 60'),
+    .regex(/^\d*$/, say('Enter a whole number'))
+    .refine((value) => Number(value) <= 60, say('Enter at most 60')),
   bio: optionalText(2000),
 });
 
@@ -80,7 +84,7 @@ export const educationSchema = z
   })
   .refine((value) => !value.start_year || !value.end_year || value.start_year <= value.end_year, {
     path: ['end_year'],
-    message: 'The end year is before the start year',
+    ...say('The end year is before the start year'),
   });
 
 export const experienceSchema = z
@@ -88,8 +92,8 @@ export const experienceSchema = z
     job_title: requiredText,
     company: requiredText,
     location: optionalText(100),
-    start_month: z.string().min(1, 'Choose a month'),
-    start_year: z.string().min(1, 'Choose a year'),
+    start_month: z.string().min(1, say('Choose a month')),
+    start_year: z.string().min(1, say('Choose a year')),
     is_current: z.boolean(),
     end_month: z.string(),
     end_year: z.string(),
@@ -101,13 +105,13 @@ export const experienceSchema = z
       context.addIssue({ code: 'custom', path: [path], message });
 
     if (value.start_month && value.start_year && start > thisMonth()) {
-      problem('start_year', 'The start is in the future');
+      problem('start_year', t('The start is in the future'));
     }
     if (value.is_current) return;
-    if (!value.end_month) problem('end_month', 'Choose a month');
-    if (!value.end_year) problem('end_year', 'Choose a year');
+    if (!value.end_month) problem('end_month', t('Choose a month'));
+    if (!value.end_year) problem('end_year', t('Choose a year'));
     if (value.end_month && value.end_year && `${value.end_year}-${value.end_month}` < start) {
-      problem('end_year', 'The end is before the start');
+      problem('end_year', t('The end is before the start'));
     }
   });
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
+import { t } from '../../i18n';
 
 interface LoadingProps {
   message?: string;
@@ -9,7 +10,7 @@ interface LoadingProps {
 }
 
 export const Loading = React.memo(function Loading({
-  message = 'Loading…',
+  message = t('Loading…'),
   fullscreen = false,
 }: LoadingProps) {
   return (

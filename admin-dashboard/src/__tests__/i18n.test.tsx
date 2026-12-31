@@ -1,0 +1,39 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it } from 'vitest';
+import { InLanguage, LanguageChoice } from '@/components/LanguageChoice';
+import { setLanguage, t, translate } from '@/i18n';
+import { am } from '@/i18n/am';
+
+const namesIn = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+
+afterEach(() => act(() => setLanguage('en')));
+
+it('keeps the names to fill in, in every translation', () => {
+  for (const [english, amharic] of Object.entries(am)) {
+    expect([english, namesIn(amharic)]).toEqual([english, namesIn(english)]);
+  }
+});
+
+it('changes what is on the screen and remembers the choice', () => {
+  const Title = () => <h1>{t('Users')}</h1>;
+  render(
+    <InLanguage>
+      <Title />
+      <LanguageChoice />
+    </InLanguage>
+  );
+  expect(screen.getByRole('heading').textContent).toBe('Users');
+
+  fireEvent.click(screen.getByRole('button', { name: 'አማርኛ' }));
+
+  expect(screen.getByRole('heading').textContent).toBe(am['Users']);
+  expect(document.documentElement.lang).toBe('am');
+  expect(localStorage.getItem('language')).toBe('am');
+});
+
+it('translates what it knows from the API and leaves the rest', () => {
+  act(() => setLanguage('am'));
+  expect(translate('Adama')).toBe('አዳማ');
+  expect(translate('Company not found.')).toBe('ድርጅቱ አልተገኘም');
+  expect(translate('constructor')).toBe('constructor');
+});

@@ -4,6 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 import { jobsApi } from '../../api';
 import { REPORT_REASONS } from '../../constants/labels';
 import { colors, fontSize, spacing } from '../../constants/theme';
+import { t } from '../../i18n';
 import { extractErrorMessage } from '../../utils/errors';
 import { Button } from '../common/Button';
 import { showMessage } from '../common/Dialogs';
@@ -19,14 +20,14 @@ export function ReportJobSheet({ jobId, onClose }: { jobId: string; onClose: () 
 
   const send = async () => {
     if (!reason) {
-      setError('Choose what is wrong.');
+      setError(t('Choose what is wrong.'));
       return;
     }
     setIsSending(true);
     try {
       await jobsApi.report(jobId, reason, details.trim());
       onClose();
-      showMessage('Thank you. Our team will look at this job.');
+      showMessage(t('Thank you. Our team will look at this job.'));
     } catch (failure) {
       setError(extractErrorMessage(failure));
       setIsSending(false);
@@ -36,18 +37,18 @@ export function ReportJobSheet({ jobId, onClose }: { jobId: string; onClose: () 
   return (
     <Sheet
       visible
-      title="Report this job"
+      title={t('Report this job')}
       onClose={onClose}
       footer={
         <Button
-          title="Send report"
+          title={t('Send report')}
           loading={isSending}
           onPress={() => void send()}
           style={styles.send}
         />
       }
     >
-      <Text style={styles.text}>The employer does not see who sent a report.</Text>
+      <Text style={styles.text}>{t('The employer does not see who sent a report.')}</Text>
       <Chips>
         {REPORT_REASONS.map(({ value, label }) => (
           <Chip
@@ -59,7 +60,7 @@ export function ReportJobSheet({ jobId, onClose }: { jobId: string; onClose: () 
         ))}
       </Chips>
       <Input
-        label="What happened?"
+        label={t('What happened?')}
         value={details}
         onChangeText={setDetails}
         multiline

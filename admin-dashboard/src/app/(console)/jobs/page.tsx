@@ -10,6 +10,7 @@ import { SearchInput } from '@/components/SearchInput';
 import { StatusPill } from '@/components/StatusPill';
 import { TextButton } from '@/components/TextButton';
 import { useAdminList } from '@/hooks/useAdmin';
+import { t, translate } from '@/i18n';
 import { formatDate } from '@/lib/format';
 import { JOB_STATUS_LABELS, optionsOf, type JobRow } from '@/types';
 
@@ -29,67 +30,67 @@ export default function JobsPage() {
 
   return (
     <div>
-      <PageHeader title="Jobs">
-        <SearchInput label="Search jobs" onSearch={(search) => change({ search })} />
+      <PageHeader title={t('Jobs')}>
+        <SearchInput label={t('Search jobs')} onSearch={(search) => change({ search })} />
         <ChoiceSelect
-          aria-label="Status"
+          aria-label={t('Status')}
           className="w-40"
           value={filters.status}
           onChange={(status) => change({ status })}
           options={optionsOf(JOB_STATUS_LABELS)}
-          emptyLabel="Any status"
+          emptyLabel={t('Any status')}
         />
         <ChoiceSelect
-          aria-label="Moderation"
+          aria-label={t('Moderation')}
           className="w-40"
           value={show}
           onChange={(next) => change({ show: next })}
-          options={optionsOf({ flagged: 'In review', hidden: 'Taken down' })}
-          emptyLabel="All jobs"
+          options={optionsOf({ flagged: t('In review'), hidden: t('Taken down') })}
+          emptyLabel={t('All jobs')}
         />
       </PageHeader>
 
       <DataTable
         query={query}
-        emptyTitle="No jobs match"
+        emptyTitle={t('No jobs match')}
         onPage={(page) => change({ page })}
         columns={[
           {
-            header: 'Job',
+            header: t('Job'),
             className: 'max-w-64',
             cell: (job) => (
               <>
                 <TextButton onClick={() => setOpenId(job.id)}>{job.title}</TextButton>
                 <p className="truncate text-xs text-muted-foreground">
-                  {[job.company.name, job.location].filter(Boolean).join(' · ')}
+                  {[job.company.name, job.location && translate(job.location)].filter(Boolean).join(' · ')}
                 </p>
               </>
             ),
           },
           {
-            header: 'Status',
+            header: t('Status'),
             cell: (job) => (
               <div className="flex flex-wrap gap-1">
                 <StatusPill tone={TONES[job.status]}>{JOB_STATUS_LABELS[job.status]}</StatusPill>
-                {job.is_flagged && <StatusPill tone="waiting">In review</StatusPill>}
-                {job.is_hidden && <StatusPill tone="bad">Taken down</StatusPill>}
-                {job.is_featured && <StatusPill tone="neutral">Featured</StatusPill>}
+                {job.is_flagged && <StatusPill tone="waiting">{t('In review')}</StatusPill>}
+                {job.is_hidden && <StatusPill tone="bad">{t('Taken down')}</StatusPill>}
+                {job.is_featured && <StatusPill tone="neutral">{t('Featured')}</StatusPill>}
               </div>
             ),
           },
           {
-            header: 'Views',
+            header: t('Views'),
             className: 'text-right tabular-nums',
             cell: (job) => job.views_count,
           },
           {
-            header: 'Applications',
+            header: t('Applications'),
             className: 'text-right tabular-nums',
             cell: (job) => job.applications_count,
           },
-          { header: 'Published', cell: (job) => formatDate(job.posted_date) || 'Not yet' },
+          { header: t('Published'), cell: (job) => formatDate(job.posted_date) || t('Not yet') },
           {
-            header: 'Actions',
+            header: t('Actions'),
             hideHeader: true,
             cell: (job) => <JobActions job={job} onDetails={() => setOpenId(job.id)} />,
           },

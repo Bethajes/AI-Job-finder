@@ -1,4 +1,5 @@
 import { AxiosError } from 'axios';
+import { t, translate } from '../i18n';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -9,25 +10,25 @@ export function isSessionInvalidError(error: unknown): boolean {
 
 export function extractErrorMessage(
   error: unknown,
-  fallback = 'Something went wrong. Please try again.',
+  fallback = t('Something went wrong. Please try again.'),
 ): string {
   if (error instanceof AxiosError) {
     const data: unknown = error.response?.data;
     if (isRecord(data)) {
       const detail = data.detail;
-      if (typeof detail === 'string') return detail;
+      if (typeof detail === 'string') return translate(detail);
       if (Array.isArray(detail)) {
         const first = detail.find(isRecord);
         if (first && typeof first.msg === 'string') {
-          return first.msg.replace(/^Value error, /, '');
+          return translate(first.msg.replace(/^Value error, /, ''));
         }
       }
     }
     if (error.code === 'ECONNABORTED') {
-      return 'The request timed out. Please check your connection.';
+      return t('The request timed out. Please check your connection.');
     }
     if (!error.response) {
-      return 'Cannot reach the server. Please check your connection.';
+      return t('Cannot reach the server. Please check your connection.');
     }
     return fallback;
   }

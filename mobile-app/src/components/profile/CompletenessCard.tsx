@@ -3,6 +3,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { t, Text as Phrase } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
 import { ProfileCompleteness } from '../../types';
 import { Button } from '../common/Button';
@@ -11,7 +12,7 @@ import { Card } from '../common/Layout';
 type FormScreen = 'Personal' | 'Skills' | 'Education' | 'Experience' | 'Resumes';
 
 /** The most useful first: employers see these before anything else. */
-const STEPS: { field: string; label: string; screen: FormScreen }[] = [
+const STEPS: { field: string; label: Phrase; screen: FormScreen }[] = [
   { field: 'resume', label: 'Add your CV', screen: 'Resumes' },
   { field: 'title', label: 'Add your profession', screen: 'Personal' },
   { field: 'skills', label: 'Add your skills', screen: 'Skills' },
@@ -29,7 +30,7 @@ export function CompletenessCard({ completeness, missing_fields }: ProfileComple
   if (completeness >= 100 || !next) return null;
   return (
     <Card style={styles.card}>
-      <Text style={styles.title}>Your profile is {completeness}% complete</Text>
+      <Text style={styles.title}>{t('Your profile is {completeness}% complete', { completeness })}</Text>
       <View
         accessibilityRole="progressbar"
         aria-valuemin={0}
@@ -40,7 +41,7 @@ export function CompletenessCard({ completeness, missing_fields }: ProfileComple
         <View style={[styles.bar, { width: `${completeness}%` }]} />
       </View>
       <Button
-        title={next.label}
+        title={t(next.label)}
         variant="outline"
         fullWidth={false}
         onPress={() => navigation.navigate(next.screen)}

@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { t } from '@/i18n';
 
 export interface RowAction {
   label: string;
@@ -19,7 +20,7 @@ export function RowMenu({ label, actions }: { label: string; actions: (RowAction
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Actions for ${label}`}>
+        <Button variant="ghost" size="icon" aria-label={t('Actions for {label}', { label })}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>

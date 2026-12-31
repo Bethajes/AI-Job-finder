@@ -10,6 +10,7 @@ import {
   spacing,
 } from '../../constants/theme';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { t } from '../../i18n';
 
 interface JobSearchBarProps {
   onSearch: (query: string) => void;
@@ -18,7 +19,7 @@ interface JobSearchBarProps {
 
 export function JobSearchBar({
   onSearch,
-  placeholder = 'Job title or keyword',
+  placeholder = t('Job title or keyword'),
 }: JobSearchBarProps) {
   const [text, setText] = useState('');
   const debouncedText = useDebouncedValue(text.trim(), 500);
@@ -49,12 +50,12 @@ export function JobSearchBar({
         returnKeyType="search"
         autoCapitalize="none"
         autoCorrect={false}
-        accessibilityLabel="Search jobs"
+        accessibilityLabel={t('Search jobs')}
       />
       {text.length > 0 ? (
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={t('Clear search')}
           onPress={clear}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >

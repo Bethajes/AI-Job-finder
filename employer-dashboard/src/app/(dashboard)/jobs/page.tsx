@@ -12,6 +12,7 @@ import { JobTable } from '@/components/jobs/JobTable';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOwnJobs } from '@/hooks/useJobs';
+import { t } from '@/i18n';
 import { JOB_STATUSES, JOB_STATUS_LABELS } from '@/types';
 
 export default function JobsPage() {
@@ -26,13 +27,13 @@ export default function JobsPage() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-bold">Jobs</h1>
+        <h1 className="mr-auto text-2xl font-bold">{t('Jobs')}</h1>
         <SearchInput
-          label="Search jobs"
+          label={t('Search jobs')}
           onSearch={(q) => setFilters((current) => ({ ...current, q, page: 1 }))}
         />
         <ChoiceSelect
-          aria-label="Filter by status"
+          aria-label={t('Filter by status')}
           className="w-40"
           value={filters.status}
           onChange={(status) => setFilters({ ...filters, status, page: 1 })}
@@ -40,11 +41,11 @@ export default function JobsPage() {
             value: status,
             label: JOB_STATUS_LABELS[status],
           }))}
-          emptyLabel="All statuses"
+          emptyLabel={t('All statuses')}
         />
         <Button asChild>
           <Link href="/jobs/new">
-            <Plus /> Post a job
+            <Plus /> {t('Post a job')}
           </Link>
         </Button>
       </div>
@@ -61,14 +62,14 @@ export default function JobsPage() {
         <JobTable jobs={data.items} />
       ) : (
         <EmptyState
-          title={filtered ? 'No jobs match' : 'No jobs yet'}
+          title={filtered ? t('No jobs match') : t('No jobs yet')}
           description={
-            filtered ? 'Try another word or status.' : 'Post your first job to receive applications.'
+            filtered ? t('Try another word or status.') : t('Post your first job to receive applications.')
           }
           action={
             !filtered && (
               <Button asChild>
-                <Link href="/jobs/new">Post a job</Link>
+                <Link href="/jobs/new">{t('Post a job')}</Link>
               </Button>
             )
           }

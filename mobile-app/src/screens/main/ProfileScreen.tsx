@@ -29,6 +29,7 @@ import {
   useResumes,
   useUploadPhoto,
 } from '../../hooks/useProfile';
+import { t, translate } from '../../i18n';
 import { pickPhoto } from '../../services/fileUpload';
 import { SeekerProfile } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
@@ -49,15 +50,15 @@ export function ProfileScreen() {
 
   const signOut = async () => {
     const confirmed = await confirm({
-      title: 'Sign out?',
-      message: 'You will need your password to sign in again.',
-      confirmLabel: 'Sign out',
+      title: t('Sign out?'),
+      message: t('You will need your password to sign in again.'),
+      confirmLabel: t('Sign out'),
     });
     if (confirmed) await logout();
   };
 
   return (
-    <Screen title="Profile" back={false} onRefresh={refresh} isRefreshing={profile.isRefetching}>
+    <Screen title={t('Profile')} back={false} onRefresh={refresh} isRefreshing={profile.isRefetching}>
       <Card style={styles.card}>
         <View style={styles.header}>
           <Avatar name={name} uri={profile.data?.profile_picture_url} size={72} />
@@ -65,15 +66,15 @@ export function ProfileScreen() {
             <Text accessibilityRole="header" style={styles.name}>
               {name}
             </Text>
-            <Text style={styles.text}>{profile.data?.title ?? 'No profession yet'}</Text>
+            <Text style={styles.text}>{profile.data?.title ?? t('No profession yet')}</Text>
             <Text style={styles.muted}>
-              {[user.email, user.phone, profile.data?.city].filter(Boolean).join('\n')}
+              {[user.email, user.phone, profile.data?.city && translate(profile.data.city)].filter(Boolean).join('\n')}
             </Text>
           </View>
         </View>
         <PhotoButtons hasPhoto={Boolean(profile.data?.profile_picture_url)} />
         {profile.data?.bio ? <Text style={styles.text}>{profile.data.bio}</Text> : null}
-        <Button title="Edit" variant="outline" onPress={() => navigation.navigate('Personal')} />
+        <Button title={t('Edit')} variant="outline" onPress={() => navigation.navigate('Personal')} />
       </Card>
 
       {user.is_verified ? null : <VerifyEmailCard email={user.email} />}
@@ -90,27 +91,27 @@ export function ProfileScreen() {
       <Card>
         <MenuRow
           icon="document-text-outline"
-          label="Your CVs"
+          label={t('Your CVs')}
           detail={
             resumes.data?.length
               ? (resumes.data.find((item) => item.is_default) ?? resumes.data[0]).file_name
-              : 'Add a CV to apply faster'
+              : t('Add a CV to apply faster')
           }
           onPress={() => navigation.navigate('Resumes')}
         />
         <MenuRow
           icon="bookmark-outline"
-          label="Saved jobs"
+          label={t('Saved jobs')}
           onPress={() => navigation.navigate('SavedJobs')}
         />
         <MenuRow
           icon="settings-outline"
-          label="Settings"
-          detail="Notifications, password, account"
+          label={t('Settings')}
+          detail={t('Notifications, password, account')}
           onPress={() => navigation.navigate('Settings')}
         />
       </Card>
-      <Button title="Sign out" variant="ghost" onPress={() => void signOut()} />
+      <Button title={t('Sign out')} variant="ghost" onPress={() => void signOut()} />
     </Screen>
   );
 }
@@ -135,7 +136,7 @@ function PhotoButtons({ hasPhoto }: { hasPhoto: boolean }) {
   return (
     <View style={styles.row}>
       <Button
-        title={hasPhoto ? 'Change photo' : 'Add a photo'}
+        title={hasPhoto ? t('Change photo') : t('Add a photo')}
         variant="ghost"
         fullWidth={false}
         loading={upload.isPending}
@@ -143,7 +144,7 @@ function PhotoButtons({ hasPhoto }: { hasPhoto: boolean }) {
       />
       {hasPhoto ? (
         <Button
-          title="Remove photo"
+          title={t('Remove photo')}
           variant="ghost"
           fullWidth={false}
           loading={remove.isPending}
@@ -164,9 +165,9 @@ function VerifyEmailCard({ email }: { email: string }) {
   };
   return (
     <Card style={styles.card}>
-      <Text style={styles.text}>Confirm your email address with the link we sent to {email}.</Text>
+      <Text style={styles.text}>{t('Confirm your email address with the link we sent to {email}.', { email })}</Text>
       <Button
-        title="Send the link again"
+        title={t('Send the link again')}
         variant="outline"
         fullWidth={false}
         onPress={() => void resend()}
@@ -180,44 +181,45 @@ function Background({ profile }: { profile: SeekerProfile }) {
   const { skills, languages, work_experience: jobs, education } = profile;
   return (
     <>
-      <SectionTitle action="Edit" onAction={() => navigation.navigate('Skills')}>
-        Skills and languages
+      <SectionTitle action={t('Edit')} onAction={() => navigation.navigate('Skills')}>
+        {t('Skills and languages')}
       </SectionTitle>
       {skills?.length || languages?.length ? (
         <Chips>
           {skills?.map((skill) => <Chip key={skill} label={skill} />)}
           {languages?.map(({ name, proficiency }) => (
-            <Chip key={`language-${name}`} label={`${name}, ${labelOf(proficiency).toLowerCase()}`} />
+            <Chip key={`language-${name}`} label={`${translate(name)}, ${labelOf(proficiency).toLowerCase()}`} />
           ))}
         </Chips>
       ) : (
-        <Text style={styles.muted}>Skills help us to tell you about jobs that fit.</Text>
+        <Text style={styles.muted}>{t('Skills help us to tell you about jobs that fit.')}</Text>
       )}
 
-      <SectionTitle action="Add" onAction={() => navigation.navigate('Experience')}>
-        Work experience
+      <SectionTitle action={t('Add')} onAction={() => navigation.navigate('Experience')}>
+        {t('Work experience')}
       </SectionTitle>
       {jobs?.map((job, index) => (
         <Entry
           key={index}
           title={job.job_title}
           subtitle={job.company}
-          detail={`${formatMonth(job.start_date ?? '')} to ${
-            job.end_date ? formatMonth(job.end_date) : 'now'
-          }`}
+          detail={t('{start} to {end}', {
+            start: formatMonth(job.start_date ?? ''),
+            end: job.end_date ? formatMonth(job.end_date) : t('now'),
+          })}
           onPress={() => navigation.navigate('Experience', { index })}
         />
       ))}
 
-      <SectionTitle action="Add" onAction={() => navigation.navigate('Education')}>
-        Education
+      <SectionTitle action={t('Add')} onAction={() => navigation.navigate('Education')}>
+        {t('Education')}
       </SectionTitle>
       {education?.map((item, index) => (
         <Entry
           key={index}
           title={[item.degree, item.field_of_study].filter(Boolean).join(', ')}
           subtitle={item.institution}
-          detail={[item.start_year, item.end_year].filter(Boolean).join(' to ')}
+          detail={[item.start_year, item.end_year].filter(Boolean).join(' – ')}
           onPress={() => navigation.navigate('Education', { index })}
         />
       ))}
@@ -237,7 +239,7 @@ function Entry({
   onPress: () => void;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${title}`} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('Edit {title}', { title })} onPress={onPress}>
       <Card>
         <Text style={styles.entryTitle}>{title}</Text>
         <Text style={styles.text}>{subtitle}</Text>

@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Button, FormError, Screen, confirm } from '../common';
+import { t } from '../../i18n';
 
 interface EntryScreenProps {
   title: string;
@@ -23,9 +24,9 @@ export function EntryScreen({
 }: EntryScreenProps) {
   const askToRemove = async (remove: () => void) => {
     const confirmed = await confirm({
-      title: 'Remove this entry?',
-      message: 'It will no longer be in your profile.',
-      confirmLabel: 'Remove',
+      title: t('Remove this entry?'),
+      message: t('It will no longer be in your profile.'),
+      confirmLabel: t('Remove'),
       destructive: true,
     });
     if (confirmed) remove();
@@ -35,13 +36,13 @@ export function EntryScreen({
     <Screen
       title={title}
       form
-      footer={<Button title="Save" onPress={onSave} loading={isSaving} />}
+      footer={<Button title={t('Save')} onPress={onSave} loading={isSaving} />}
     >
       {children}
       <FormError message={error} />
       {onRemove ? (
         <Button
-          title="Remove"
+          title={t('Remove')}
           variant="danger"
           disabled={isSaving}
           onPress={() => void askToRemove(onRemove)}

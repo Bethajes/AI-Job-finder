@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { authApi, setOnUnauthorized } from '../api';
+import { t } from '../i18n';
 import { unregisterPush } from '../services/push';
 import { queryClient } from '../services/queryClient';
 import { LoginPayload, RegisterPayload, User } from '../types';
@@ -54,7 +55,7 @@ export const useAuthStore = create<AuthState>()(
           set({ user, isAuthenticated: true });
         } catch (error) {
           await clearSession();
-          set({ error: extractErrorMessage(error, 'Invalid email or password.') });
+          set({ error: extractErrorMessage(error, t('Invalid email or password.')) });
           throw error;
         } finally {
           set({ isLoading: false });
@@ -71,7 +72,7 @@ export const useAuthStore = create<AuthState>()(
           set({ user, isAuthenticated: true });
         } catch (error) {
           await clearSession();
-          set({ error: extractErrorMessage(error, 'Registration failed. Please try again.') });
+          set({ error: extractErrorMessage(error, t('Registration failed. Please try again.')) });
           throw error;
         } finally {
           set({ isLoading: false });

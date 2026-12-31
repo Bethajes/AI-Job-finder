@@ -9,6 +9,7 @@ import { JobStatusBadge } from '@/components/jobs/JobStatusBadge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useJob, usePublishJob, useUpdateJob } from '@/hooks/useJobs';
+import { t } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
 import type { JobFormOutput } from '@/lib/validations';
 
@@ -28,22 +29,20 @@ export default function EditJobPage() {
     try {
       await updateJob.mutateAsync(values);
       if (publish) await publishJob.mutateAsync(id);
-      toast.success(publish ? 'Job published' : 'Changes saved');
+      toast.success(publish ? t('Job published') : t('Changes saved'));
       router.push('/jobs');
     } catch (saveError) {
-      toast.error(getApiErrorMessage(saveError, 'Could not save the job'));
+      toast.error(getApiErrorMessage(saveError, t('Could not save the job')));
     }
   }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">Edit job</h1>
+        <h1 className="text-2xl font-bold">{t('Edit job')}</h1>
         <JobStatusBadge status={job.status} />
         <Button variant="outline" size="sm" className="ml-auto" asChild>
-          <Link href={`/applicants?job=${job.id}`}>
-            Applicants ({job.applications_count})
-          </Link>
+          <Link href={`/applicants?job=${job.id}`}>{t('Applicants ({applications_count})', { applications_count: job.applications_count })}</Link>
         </Button>
       </div>
       <JobForm
@@ -51,12 +50,12 @@ export default function EditJobPage() {
         job={job}
         companies={[job.company]}
         actions={[
-          { label: 'Save changes', onSubmit: (values) => save(values, false) },
+          { label: t('Save changes'), onSubmit: (values) => save(values, false) },
           ...(isPublished
             ? []
             : [
                 {
-                  label: job.status === 'draft' ? 'Save and publish' : 'Save and reopen',
+                  label: job.status === 'draft' ? t('Save and publish') : t('Save and reopen'),
                   onSubmit: (values: JobFormOutput) => save(values, true),
                 },
               ]),

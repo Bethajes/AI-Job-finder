@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Briefcase } from 'lucide-react';
 import { NAV_ITEMS } from '@/components/dashboard/navigation';
+import { t } from '@/i18n';
 import { cn } from '@/lib/utils';
 
 function isActive(pathname: string, href: string) {
@@ -20,7 +21,7 @@ export function Sidebar() {
         </span>
         <span className="font-semibold">JobFinder</span>
       </Link>
-      <nav aria-label="Main" className="flex-1 space-y-1 p-3">
+      <nav aria-label={t('Main')} className="flex-1 space-y-1 p-3">
         {NAV_ITEMS.map((item) => (
           <Link
             key={item.href}
@@ -34,7 +35,7 @@ export function Sidebar() {
             )}
           >
             <item.icon className="size-4" aria-hidden />
-            {item.label}
+            {t(item.label)}
           </Link>
         ))}
       </nav>
@@ -46,7 +47,7 @@ export function Sidebar() {
 export function BottomBar() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="grid grid-cols-5 border-t bg-background md:hidden">
+    <nav aria-label={t('Main')} className="grid grid-cols-5 border-t bg-background md:hidden">
       {NAV_ITEMS.map((item) => (
         <Link
           key={item.href}
@@ -58,7 +59,7 @@ export function BottomBar() {
           )}
         >
           <item.icon className="size-5" aria-hidden />
-          {item.label}
+          {t(item.label)}
         </Link>
       ))}
     </nav>

@@ -12,6 +12,7 @@ import { SearchInput } from '@/components/SearchInput';
 import { StatusPill } from '@/components/StatusPill';
 import { TextButton } from '@/components/TextButton';
 import { useAdminAction, useAdminList } from '@/hooks/useAdmin';
+import { t, translate } from '@/i18n';
 import { formatDate, formatDateTime } from '@/lib/format';
 import {
   VERIFICATION_LABELS,
@@ -60,114 +61,114 @@ function Companies() {
 
   return (
     <div>
-      <PageHeader title="Companies">
-        <SearchInput label="Search companies" onSearch={(search) => change({ search })} />
+      <PageHeader title={t('Companies')}>
+        <SearchInput label={t('Search companies')} onSearch={(search) => change({ search })} />
         <ChoiceSelect
-          aria-label="Verification"
+          aria-label={t('Verification')}
           className="w-48"
           value={filters.verification_status}
           onChange={(verification_status) => change({ verification_status })}
           options={optionsOf(VERIFICATION_LABELS)}
-          emptyLabel="Any verification"
+          emptyLabel={t('Any verification')}
         />
       </PageHeader>
 
       <DataTable
         query={query}
-        emptyTitle="No companies match"
+        emptyTitle={t('No companies match')}
         onPage={(page) => change({ page })}
         columns={[
           {
-            header: 'Company',
+            header: t('Company'),
             className: 'max-w-64',
             cell: (company) => (
               <>
                 <TextButton onClick={() => setOpenId(company.id)}>{company.name}</TextButton>
                 <p className="truncate text-xs text-muted-foreground">
-                  {[company.industry, company.city].filter(Boolean).join(' · ')}
+                  {[company.industry, company.city].flatMap((name) => (name ? translate(name) : [])).join(' · ')}
                 </p>
               </>
             ),
           },
           {
-            header: 'Verification',
+            header: t('Verification'),
             cell: ({ verification_status: status }) => (
               <StatusPill tone={TONES[status]}>{VERIFICATION_LABELS[status]}</StatusPill>
             ),
           },
           {
-            header: 'Status',
+            header: t('Status'),
             cell: (company) =>
-              company.is_active ? 'Active' : <StatusPill tone="bad">Suspended</StatusPill>,
+              company.is_active ? t('Active') : <StatusPill tone="bad">{t('Suspended')}</StatusPill>,
           },
-          { header: 'Added', cell: (company) => formatDate(company.created_at) },
+          { header: t('Added'), cell: (company) => formatDate(company.created_at) },
           {
-            header: 'Actions',
+            header: t('Actions'),
             hideHeader: true,
             cell: (company) => (
               <RowMenu
                 label={company.name}
                 actions={[
-                  { label: 'Details', onSelect: () => setOpenId(company.id) },
+                  { label: t('Details'), onSelect: () => setOpenId(company.id) },
                   company.verification_status !== 'approved' && {
-                    label: 'Verify',
+                    label: t('Verify'),
                     onSelect: () =>
                       setPending({
-                        title: `Verify ${company.name}?`,
+                        title: t('Verify {name}?', { name: company.name }),
                         description:
-                          'Check the registration number and note under Details first. Job seekers then see the company as verified.',
-                        confirmLabel: 'Verify',
-                        note: { label: 'Note to the owner' },
-                        run: verify(company, 'approved', 'Company verified'),
+                          t('Check the registration number and note under Details first. Job seekers then see the company as verified.'),
+                        confirmLabel: t('Verify'),
+                        note: { label: t('Note to the owner') },
+                        run: verify(company, 'approved', t('Company verified')),
                       }),
                   },
                   company.verification_status !== 'rejected' && {
                     label:
                       company.verification_status === 'approved'
-                        ? 'Withdraw verification'
-                        : 'Reject verification',
+                        ? t('Withdraw verification')
+                        : t('Reject verification'),
                     destructive: true,
                     onSelect: () =>
                       setPending({
-                        title: `Do not verify ${company.name}?`,
-                        description: 'The owner is told why and can ask again.',
-                        confirmLabel: 'Do not verify',
+                        title: t('Do not verify {name}?', { name: company.name }),
+                        description: t('The owner is told why and can ask again.'),
+                        confirmLabel: t('Do not verify'),
                         destructive: true,
-                        note: { label: 'Reason, sent to the owner', required: true },
-                        run: verify(company, 'rejected', 'The owner was told'),
+                        note: { label: t('Reason, sent to the owner'), required: true },
+                        run: verify(company, 'rejected', t('The owner was told')),
                       }),
                   },
                   company.is_active
                     ? {
-                        label: 'Suspend',
+                        label: t('Suspend'),
                         destructive: true,
                         onSelect: () =>
                           setPending({
-                            title: `Suspend ${company.name}?`,
+                            title: t('Suspend {name}?', { name: company.name }),
                             description:
-                              'Its jobs disappear from the search and nobody can apply. You can lift this later.',
-                            confirmLabel: 'Suspend',
+                              t('Its jobs disappear from the search and nobody can apply. You can lift this later.'),
+                            confirmLabel: t('Suspend'),
                             destructive: true,
                             run: () =>
                               mutateAsync({
                                 method: 'delete',
                                 path: `companies/${company.id}`,
-                                done: 'Company suspended',
+                                done: t('Company suspended'),
                               }),
                           }),
                       }
                     : {
-                        label: 'Lift suspension',
+                        label: t('Lift suspension'),
                         onSelect: () =>
                           setPending({
-                            title: `Lift the suspension of ${company.name}?`,
-                            description: 'Its published jobs become visible again.',
-                            confirmLabel: 'Lift suspension',
+                            title: t('Lift the suspension of {name}?', { name: company.name }),
+                            description: t('Its published jobs become visible again.'),
+                            confirmLabel: t('Lift suspension'),
                             run: () =>
                               mutateAsync({
                                 method: 'post',
                                 path: `companies/${company.id}/reactivate`,
-                                done: 'Suspension lifted',
+                                done: t('Suspension lifted'),
                               }),
                           }),
                       },
@@ -182,24 +183,24 @@ function Companies() {
         <DetailDialog<CompanyDetail>
           path={`companies/${openId}`}
           title={(company) => company.name}
-          description="Profile and verification request"
+          description={t('Profile and verification request')}
           onClose={() => setOpenId(null)}
           rows={(company) => [
-            ['Owner', `${company.owner.full_name}\n${company.owner.email}`],
-            ['Verification', VERIFICATION_LABELS[company.verification_status]],
-            ['Registration no.', company.registration_number],
-            ['Note from owner', company.verification_note],
-            ['Requested', formatDateTime(company.verification_submitted_at)],
-            ['Verified', formatDateTime(company.verified_at)],
-            ['Last note to owner', company.admin_notes],
-            ['Website', company.website],
-            ['Industry', company.industry],
-            ['Employees', company.company_size],
-            ['City', company.city],
-            ['Address', company.address],
-            ['About', company.description],
-            ['Jobs', company.job_count],
-            ['Applications', company.total_applications],
+            [t('Owner'), `${company.owner.full_name}\n${company.owner.email}`],
+            [t('Verification'), VERIFICATION_LABELS[company.verification_status]],
+            [t('Registration no.'), company.registration_number],
+            [t('Note from owner'), company.verification_note],
+            [t('Requested'), formatDateTime(company.verification_submitted_at)],
+            [t('Verified'), formatDateTime(company.verified_at)],
+            [t('Last note to owner'), company.admin_notes],
+            [t('Website'), company.website],
+            [t('Industry'), company.industry && translate(company.industry)],
+            [t('Employees'), company.company_size],
+            [t('City'), company.city && translate(company.city)],
+            [t('Address'), company.address],
+            [t('About'), company.description],
+            [t('Jobs'), company.job_count],
+            [t('Applications'), company.total_applications],
           ]}
         />
       )}

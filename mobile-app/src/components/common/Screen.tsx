@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
+import { t } from '../../i18n';
 
 interface ScreenProps {
   title: string;
@@ -85,7 +86,7 @@ export function BackButton() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Go back"
+      accessibilityLabel={t('Go back')}
       hitSlop={10}
       onPress={() => navigation.goBack()}
     >

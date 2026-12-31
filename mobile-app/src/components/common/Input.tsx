@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { t } from '../../i18n';
 
 export interface InputProps extends TextInputProps {
   label?: string;
@@ -43,7 +44,7 @@ export const Input = React.memo(
           {isPasswordField ? (
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+              accessibilityLabel={showPassword ? t('Hide password') : t('Show password')}
               onPress={() => setShowPassword((visible) => !visible)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >

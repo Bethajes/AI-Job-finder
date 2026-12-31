@@ -1,4 +1,5 @@
 import { Briefcase } from 'lucide-react';
+import { LanguageChoice } from '@/components/LanguageChoice';
 import {
   Card,
   CardContent,
@@ -40,6 +41,9 @@ export function AuthCard({ title, description, children, footer }: AuthCardProps
             </CardFooter>
           )}
         </Card>
+        <div className="mt-4">
+          <LanguageChoice />
+        </div>
       </div>
     </main>
   );

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { format } from 'date-fns';
 import { StatusBadge } from '@/components/applicants/StatusBadge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -10,6 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { t, translate } from '@/i18n';
+import { formatDate } from '@/lib/dates';
 import type { Application } from '@/types';
 
 export function ApplicantTable({ applications }: { applications: Application[] }) {
@@ -19,10 +20,10 @@ export function ApplicantTable({ applications }: { applications: Application[] }
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Applicant</TableHead>
-              <TableHead>Job</TableHead>
-              <TableHead>Applied</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>{t('Applicant')}</TableHead>
+              <TableHead>{t('Job')}</TableHead>
+              <TableHead>{t('Applied')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -36,13 +37,13 @@ export function ApplicantTable({ applications }: { applications: Application[] }
                     {applicant.full_name}
                   </Link>
                   <p className="truncate text-xs text-muted-foreground">
-                    {[applicant.headline, applicant.location].filter(Boolean).join(' · ') ||
+                    {[applicant.headline, applicant.location && translate(applicant.location)].filter(Boolean).join(' · ') ||
                       applicant.email}
                   </p>
                 </TableCell>
                 <TableCell className="max-w-56 truncate">{job.title}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">
-                  {format(new Date(applied_at), 'd MMM yyyy')}
+                  {formatDate(applied_at)}
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={status} />

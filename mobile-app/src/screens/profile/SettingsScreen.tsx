@@ -19,18 +19,20 @@ import {
   showError,
   showMessage,
 } from '../../components/common';
+import { LanguageChoice } from '../../components/LanguageChoice';
 import { SwitchRow } from '../../components/profile/SwitchRow';
 import { colors, fontSize, spacing } from '../../constants/theme';
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
 } from '../../hooks/useNotifications';
+import { t, Text as Phrase } from '../../i18n';
 import { useAuthStore } from '../../store';
 import { NotificationPreferences } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
 import { changePasswordSchema, deleteAccountSchema } from '../../utils/validators';
 
-const PREFERENCES: { name: keyof NotificationPreferences; label: string; detail: string }[] = [
+const PREFERENCES: { name: keyof NotificationPreferences; label: Phrase; detail: Phrase }[] = [
   {
     name: 'application_updates',
     label: 'Your applications',
@@ -46,9 +48,9 @@ export function SettingsScreen() {
 
   const signOutEverywhere = async () => {
     const confirmed = await confirm({
-      title: 'Sign out everywhere?',
-      message: 'You will have to sign in again on every phone and computer.',
-      confirmLabel: 'Sign out',
+      title: t('Sign out everywhere?'),
+      message: t('You will have to sign in again on every phone and computer.'),
+      confirmLabel: t('Sign out'),
     });
     if (!confirmed) return;
     try {
@@ -60,18 +62,21 @@ export function SettingsScreen() {
   };
 
   return (
-    <Screen title="Settings">
-      <SectionTitle>Tell me about</SectionTitle>
+    <Screen title={t('Settings')}>
+      <SectionTitle>{t('Tell me about')}</SectionTitle>
       <Preferences />
 
-      <SectionTitle>Security</SectionTitle>
-      <Button title="Change password" variant="outline" onPress={() => setSheet('password')} />
+      <SectionTitle>{t('Language')}</SectionTitle>
+      <LanguageChoice />
+
+      <SectionTitle>{t('Security')}</SectionTitle>
+      <Button title={t('Change password')} variant="outline" onPress={() => setSheet('password')} />
       <Button
-        title="Sign out everywhere"
+        title={t('Sign out everywhere')}
         variant="outline"
         onPress={() => void signOutEverywhere()}
       />
-      <Button title="Delete account" variant="danger" onPress={() => setSheet('delete')} />
+      <Button title={t('Delete account')} variant="danger" onPress={() => setSheet('delete')} />
       <Text style={styles.version}>JobFinder {Constants.expoConfig?.version}</Text>
 
       {sheet === 'password' ? <PasswordSheet onClose={() => setSheet(null)} /> : null}
@@ -92,8 +97,8 @@ function Preferences() {
       {PREFERENCES.map(({ name, label, detail }) => (
         <SwitchRow
           key={name}
-          label={label}
-          detail={detail}
+          label={t(label)}
+          detail={t(detail)}
           value={shown[name]}
           disabled={update.isPending}
           onChange={(value) =>
@@ -120,7 +125,7 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
     try {
       await authApi.changePassword(values);
       onClose();
-      showMessage('Your password was changed.');
+      showMessage(t('Your password was changed.'));
     } catch (failure) {
       setError(extractErrorMessage(failure));
     }
@@ -129,11 +134,11 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       visible
-      title="Change password"
+      title={t('Change password')}
       onClose={onClose}
       footer={
         <Button
-          title="Change password"
+          title={t('Change password')}
           loading={formState.isSubmitting}
           onPress={() => void submit()}
           style={styles.fill}
@@ -143,15 +148,15 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
       <FormField
         control={control}
         name="current_password"
-        label="Current password"
+        label={t('Current password')}
         secureTextEntry
         autoComplete="current-password"
       />
       <FormField
         control={control}
         name="new_password"
-        label="New password"
-        hint="At least 8 characters. Other devices will be signed out."
+        label={t('New password')}
+        hint={t('At least 8 characters. Other devices will be signed out.')}
         secureTextEntry
         autoComplete="new-password"
       />
@@ -174,7 +179,7 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
       await authApi.deleteAccount(password);
       onClose();
       await endSession();
-      showMessage('Your account was deleted.');
+      showMessage(t('Your account was deleted.'));
     } catch (failure) {
       setError(extractErrorMessage(failure));
     }
@@ -183,11 +188,11 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       visible
-      title="Delete account"
+      title={t('Delete account')}
       onClose={onClose}
       footer={
         <Button
-          title="Delete my account"
+          title={t('Delete my account')}
           variant="danger"
           loading={formState.isSubmitting}
           onPress={() => void submit()}
@@ -196,12 +201,12 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
       }
     >
       <Text style={styles.warning}>
-        You will not be able to sign in any more. You cannot undo this.
+        {t('You will not be able to sign in any more. You cannot undo this.')}
       </Text>
       <FormField
         control={control}
         name="password"
-        label="Your password"
+        label={t('Your password')}
         secureTextEntry
         autoComplete="current-password"
       />

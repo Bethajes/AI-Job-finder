@@ -8,6 +8,7 @@ import {
 
 import { savedJobsApi } from '../api';
 import { showError } from '../components/common/Dialogs';
+import { t } from '../i18n';
 import { extractErrorMessage } from '../utils/errors';
 import {
   Job,
@@ -155,7 +156,7 @@ export function useToggleSavedJob() {
       if (context?.previous) {
         queryClient.setQueryData(savedJobsKeys.list(), context.previous);
       }
-      showError(extractErrorMessage(error, 'Could not update your saved jobs.'));
+      showError(extractErrorMessage(error, t('Could not update your saved jobs.')));
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: savedJobsKeys.list() });

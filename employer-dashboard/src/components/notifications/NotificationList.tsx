@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { formatDistanceToNow } from 'date-fns';
 import { notificationHref, useMarkRead } from '@/hooks/useNotifications';
+import { t } from '@/i18n';
+import { formatDateTime } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import type { AppNotification } from '@/types';
 
@@ -29,13 +30,13 @@ export function NotificationList({
                 item.read_at ? 'bg-transparent' : 'bg-primary'
               )}
             >
-              {!item.read_at && <span className="sr-only">Unread</span>}
+              {!item.read_at && <span className="sr-only">{t('Unread')}</span>}
             </span>
             <span className="min-w-0">
               <span className="block font-medium">{item.title}</span>
               <span className="block text-muted-foreground">{item.body}</span>
               <time dateTime={item.created_at} className="text-xs text-muted-foreground">
-                {formatDistanceToNow(new Date(item.created_at), { addSuffix: true })}
+                {formatDateTime(item.created_at)}
               </time>
             </span>
           </Link>

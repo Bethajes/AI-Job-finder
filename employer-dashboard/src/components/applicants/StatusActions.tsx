@@ -7,10 +7,11 @@ import { FormField } from '@/components/FormField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useUpdateApplicationStatus } from '@/hooks/useApplications';
+import { t, type Text } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
 import { APPLICATION_STATUS_LABELS, type ApplicationDetail, type ApplicationStatus } from '@/types';
 
-const ACTIONS: Partial<Record<ApplicationStatus, string>> = {
+const ACTIONS: Partial<Record<ApplicationStatus, Text>> = {
   viewed: 'Start review',
   shortlisted: 'Shortlist',
   interviewed: 'Invite to interview',
@@ -18,6 +19,11 @@ const ACTIONS: Partial<Record<ApplicationStatus, string>> = {
   hired: 'Mark as accepted',
   rejected: 'Reject',
 };
+
+function actionLabel(status: ApplicationStatus): string {
+  const action = ACTIONS[status];
+  return action ? t(action) : APPLICATION_STATUS_LABELS[status];
+}
 
 /** One button for each status that the application can move to. */
 export function StatusActions({ application }: { application: ApplicationDetail }) {
@@ -36,9 +42,9 @@ export function StatusActions({ application }: { application: ApplicationDetail 
           ? { interview_date: new Date(interviewTime).toISOString() }
           : {}),
       });
-      toast.success(`Moved to ${APPLICATION_STATUS_LABELS[next].toLowerCase()}`);
+      toast.success(t('Moved to {value}', { value: APPLICATION_STATUS_LABELS[next].toLowerCase() }));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not change the status'));
+      toast.error(getApiErrorMessage(error, t('Could not change the status')));
       throw error;
     }
   }
@@ -51,25 +57,25 @@ export function StatusActions({ application }: { application: ApplicationDetail 
           variant={status === 'rejected' ? 'outline' : 'default'}
           onClick={() => setNext(status)}
         >
-          {ACTIONS[status] ?? APPLICATION_STATUS_LABELS[status]}
+          {actionLabel(status)}
         </Button>
       ))}
       {next && (
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && setNext(null)}
-          title={`${ACTIONS[next] ?? APPLICATION_STATUS_LABELS[next]}?`}
-          description={`${application.applicant.full_name} is told about this right away, and it cannot be undone.`}
-          confirmLabel={ACTIONS[next] ?? 'Confirm'}
+          title={`${actionLabel(next)}?`}
+          description={t('{full_name} is told about this right away, and it cannot be undone.', { full_name: application.applicant.full_name })}
+          confirmLabel={actionLabel(next)}
           destructive={next === 'rejected'}
           onConfirm={confirm}
         >
           {next === 'interviewed' && (
             <FormField
               id="interview_date"
-              label="Interview time"
+              label={t('Interview time')}
               optional
-              hint="The applicant sees this time."
+              hint={t('The applicant sees this time.')}
             >
               <Input
                 type="datetime-local"

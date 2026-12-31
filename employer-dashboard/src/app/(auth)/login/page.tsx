@@ -11,6 +11,7 @@ import { FormField } from '@/components/FormField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
+import { t } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
 import { safeNextPath } from '@/lib/navigation';
 import { loginSchema, type LoginFormValues } from '@/lib/validations';
@@ -39,37 +40,37 @@ function LoginForm() {
     try {
       await login(values.email, values.password, safeNextPath(searchParams.get('next')));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not sign in. Please try again.'));
+      toast.error(getApiErrorMessage(error, t('Could not sign in. Please try again.')));
     }
   }
 
   return (
     <AuthCard
-      title="Employer sign in"
-      description="Sign in to manage your jobs and applicants."
+      title={t('Employer sign in')}
+      description={t('Sign in to manage your jobs and applicants.')}
       footer={
         <p>
-          New to JobFinder?{' '}
+          {t('New to JobFinder?')}{' '}
           <Link href="/register" className="font-medium text-primary hover:underline">
-            Create an employer account
+            {t('Create an employer account')}
           </Link>
         </p>
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <FormField id="email" label="Email" error={errors.email?.message}>
+        <FormField id="email" label={t('Email')} error={errors.email?.message}>
           <Input type="email" autoComplete="email" placeholder="you@company.et" {...register('email')} />
         </FormField>
-        <FormField id="password" label="Password" error={errors.password?.message}>
+        <FormField id="password" label={t('Password')} error={errors.password?.message}>
           <Input type="password" autoComplete="current-password" {...register('password')} />
         </FormField>
         <div className="text-right">
           <Link href="/forgot-password" className="text-sm text-primary hover:underline">
-            Forgot your password?
+            {t('Forgot your password?')}
           </Link>
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in…' : 'Sign in'}
+          {isSubmitting ? t('Signing in…') : t('Sign in')}
         </Button>
       </form>
     </AuthCard>

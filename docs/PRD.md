@@ -50,8 +50,9 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Salaries are in birr (ETB) by default. Phone numbers are accepted as `09…`, `07…` or `+251…`.
 - Internships, TVET certificates and entry-level work can be searched for.
 - Pictures are made small, answers are compressed, and jobs that were opened stay readable offline.
-- The apps are in English. Labels of statuses and types are kept in one file for each app; other
-  texts are still inside the screens and must be moved out before Amharic can be added.
+- The three apps are in English and Amharic. They start in the language of the phone or browser, and
+  the language can be changed before and after signing in. Jobs stay in the language they were
+  written in.
 
 The product makes no promise about legal, tax or labour rules.
 

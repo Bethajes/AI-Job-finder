@@ -1,3 +1,8 @@
+import { t, translate } from '../i18n';
+const MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+] as const;
+
 const numberFormatter = new Intl.NumberFormat('en-US');
 
 export function formatNumber(value: number): string {
@@ -9,12 +14,16 @@ export function formatSalaryRange(
   salaryMax: number | null,
   currency: string,
 ): string {
-  if (salaryMin == null && salaryMax == null) return 'Negotiable';
+  if (salaryMin == null && salaryMax == null) return t('Negotiable');
   if (salaryMin != null && salaryMax != null && salaryMin !== salaryMax) {
-    return `${currency} ${formatNumber(salaryMin)} to ${formatNumber(salaryMax)}`;
+    return t('{currency} {from} to {to}', {
+      currency,
+      from: formatNumber(salaryMin),
+      to: formatNumber(salaryMax),
+    });
   }
-  if (salaryMin == null) return `Up to ${currency} ${formatNumber(salaryMax ?? 0)}`;
-  if (salaryMax == null) return `From ${currency} ${formatNumber(salaryMin)}`;
+  if (salaryMin == null) return t('Up to {currency} {amount}', { currency, amount: formatNumber(salaryMax ?? 0) });
+  if (salaryMax == null) return t('From {currency} {amount}', { currency, amount: formatNumber(salaryMin) });
   return `${currency} ${formatNumber(salaryMin)}`;
 }
 
@@ -22,11 +31,7 @@ export function formatDate(isoDate: string | null): string {
   if (!isoDate) return '';
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return `${date.getDate()} ${t(MONTHS[date.getMonth()])} ${date.getFullYear()}`;
 }
 
 export function formatDateTime(isoDate: string | null): string {
@@ -37,16 +42,18 @@ export function formatDateTime(isoDate: string | null): string {
   return `${formatDate(isoDate)}, ${time}`;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export const MONTH_OPTIONS = MONTHS.map((label, index) => ({
+export const MONTH_OPTIONS = MONTHS.map((month, index) => ({
   value: String(index + 1).padStart(2, '0'),
-  label,
+  get label() {
+    return t(month);
+  },
 }));
 
 /** "2024-03" as "Mar 2024". */
 export function formatMonth(month: string): string {
   const [year, number] = month.split('-');
-  return `${MONTHS[Number(number) - 1] ?? ''} ${year}`.trim();
+  const name = MONTHS[Number(number) - 1];
+  return name ? `${t(name)} ${year}` : year;
 }
 
 /** The years that someone can pick, newest first. */
@@ -62,7 +69,7 @@ export function placeOf(job: {
   is_remote: boolean;
   location: string | null;
 }): string {
-  if (job.is_remote) return 'Remote';
-  const place = job.location ?? 'Ethiopia';
-  return job.work_arrangement === 'hybrid' ? `${place}, hybrid` : place;
+  if (job.is_remote) return t('Remote');
+  const place = translate(job.location ?? 'Ethiopia');
+  return job.work_arrangement === 'hybrid' ? t('{place}, hybrid', { place }) : place;
 }

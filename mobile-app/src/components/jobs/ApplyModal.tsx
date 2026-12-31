@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { useApplyToJob } from '../../hooks/useApplications';
 import { useResumes } from '../../hooks/useProfile';
+import { t } from '../../i18n';
 import { formatFileSize, pickResume } from '../../services/fileUpload';
 import { Job, PickedFile } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
@@ -41,7 +42,7 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
 
   const send = () => {
     if (!resume) {
-      setError('Add your CV first.');
+      setError(t('Add your CV first.'));
       return;
     }
     setError(null);
@@ -50,7 +51,7 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
       {
         onSuccess: () => {
           onClose();
-          showMessage(`Your application for ${job.title} was sent.`);
+          showMessage(t('Your application for {title} was sent.', { title: job.title }));
         },
         onError: (failure) => setError(extractErrorMessage(failure)),
       },
@@ -60,19 +61,19 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
   return (
     <Sheet
       visible
-      title={`Apply to ${job.company.name}`}
+      title={t('Apply to {name}', { name: job.company.name })}
       onClose={onClose}
       footer={
         <Button
-          title="Send application"
+          title={t('Send application')}
           onPress={send}
           loading={apply.isPending}
           style={styles.send}
         />
       }
     >
-      <Text style={styles.label}>Your CV</Text>
-      {resumesQuery.isLoading ? <Loading message="Loading your CVs" /> : null}
+      <Text style={styles.label}>{t('Your CV')}</Text>
+      {resumesQuery.isLoading ? <Loading message={t('Loading your CVs')} /> : null}
       {resumes.map(({ id, file_name, size_bytes }) => (
         <FileRow
           key={id}
@@ -89,15 +90,15 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
         <FileRow name={picked.name} size={picked.size} selected onPress={() => void pick()} />
       ) : null}
       <Button
-        title={picked ? 'Choose another file' : 'Use a file from this phone'}
+        title={picked ? t('Choose another file') : t('Use a file from this phone')}
         variant="outline"
         onPress={() => void pick()}
       />
-      <Text style={styles.hint}>PDF or Word, up to 5 MB</Text>
+      <Text style={styles.hint}>{t('PDF or Word, up to 5 MB')}</Text>
 
       <Input
-        label="Cover letter (optional)"
-        placeholder="Why are you a good fit for this job?"
+        label={t('Cover letter (optional)')}
+        placeholder={t('Why are you a good fit for this job?')}
         value={letter}
         onChangeText={setLetter}
         multiline
@@ -105,7 +106,7 @@ export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) 
         containerStyle={styles.letter}
       />
       <Text style={styles.hint}>
-        The employer sees your profile, email address and phone number.
+        {t('The employer sees your profile, email address and phone number.')}
       </Text>
       <FormError message={error} />
     </Sheet>
