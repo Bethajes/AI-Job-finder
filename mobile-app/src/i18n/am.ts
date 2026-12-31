@@ -158,7 +158,19 @@ export const am = {
   'Nothing matches “{searchQuery}” exactly. These jobs are similar.':
     'ከ“{searchQuery}” ጋር በትክክል የሚዛመድ የለም። እነዚህ ተመሳሳይ ሥራዎች ናቸው።',
   'No jobs found': 'ሥራ አልተገኘም',
-  'Try other words, or fewer filters.': 'ሌላ ቃል ይሞክሩ ወይም ማጣሪያዎችን ይቀንሱ።',
+  'Try other words or fewer filters, or save this search to hear about new jobs.':
+    'ሌላ ቃል ይሞክሩ፣ ማጣሪያዎችን ይቀንሱ፣ ወይም ስለ አዲስ ሥራዎች ለመስማት ይህን ፍለጋ ያስቀምጡ።',
+  'Save this search': 'ይህን ፍለጋ አስቀምጥ',
+  'Search saved': 'ፍለጋው ተቀምጧል',
+  'Saved. You will hear about new jobs that match.': 'ተቀምጧል። ስለሚዛመዱ አዲስ ሥራዎች እናሳውቅዎታለን።',
+  'Saved searches': 'የተቀመጡ ፍለጋዎች',
+  'Hear about new jobs that match': 'ስለሚዛመዱ አዲስ ሥራዎች ይስሙ',
+  'No saved searches': 'የተቀመጠ ፍለጋ የለም',
+  'Search for jobs, then tap “Save this search” to hear about new ones.':
+    'ሥራ ይፈልጉ፣ ከዚያ ስለ አዲስ ሥራዎች ለመስማት “ይህን ፍለጋ አስቀምጥ” የሚለውን ይንኩ።',
+  'You hear about each new job that matches one of these.':
+    'ከእነዚህ ከአንዱ ጋር ስለሚዛመድ እያንዳንዱ አዲስ ሥራ እናሳውቅዎታለን።',
+  'News about new jobs is turned off': 'ስለ አዲስ ሥራዎች ማሳወቂያ ጠፍቷል',
 
   // A job
   Job: 'ሥራ',
@@ -388,8 +400,8 @@ export const am = {
   'Your applications': 'ማመልከቻዎችዎ',
   'Steps and messages from employers, and interviews': 'የአሠሪዎች እርምጃዎችና መልእክቶች እንዲሁም ቃለ መጠይቆች',
   'New jobs': 'አዳዲስ ሥራዎች',
-  'Jobs that fit your profile, and saved jobs that close soon':
-    'ከመገለጫዎ ጋር የሚስማሙ ሥራዎችና ያስቀመጧቸው በቅርቡ የሚዘጉ ሥራዎች',
+  'Jobs that fit your profile or a saved search, and saved jobs that close soon':
+    'ከመገለጫዎ ወይም ከተቀመጠ ፍለጋ ጋር የሚስማሙ ሥራዎች፣ እና ያስቀመጧቸው በቅርቡ የሚዘጉ ሥራዎች',
   'News from JobFinder': 'ዜና ከJobFinder',
   'Tips and new features': 'ጠቃሚ ምክሮችና አዳዲስ አገልግሎቶች',
   Security: 'ደህንነት',

@@ -42,6 +42,8 @@ not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
   and leaves out characters that the font lacks, such as emoji.
 - The skills of an applicant are compared as words. "Bookkeeping" does not count when the job says
   "keeping books", so employers should not judge by the number alone.
+- A saved search tells about jobs when they are first published, not when an employer changes one later so that it
+  matches. Each new job is its own message, so a very wide search can bring many.
 - iPhones get no push messages. The list in the app and email still work.
 - The Amharic texts have not been reviewed by a native speaker. A notification
   stays in the language it was sent in. Dates use the Gregorian calendar in both languages.

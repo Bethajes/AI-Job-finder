@@ -18,6 +18,7 @@ from app.api.v1.endpoints import (
     notifications,
     profiles,
     saved_jobs,
+    saved_searches,
     users,
 )
 
@@ -30,6 +31,7 @@ api_router.include_router(jobs.router)
 api_router.include_router(applications.router)
 api_router.include_router(messages.router)
 api_router.include_router(saved_jobs.router)
+api_router.include_router(saved_searches.router)
 api_router.include_router(notifications.router)
 api_router.include_router(files.router)
 api_router.include_router(meta.router)

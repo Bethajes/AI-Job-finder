@@ -59,6 +59,9 @@ which has both alphabets. A new one replaces the old one, except where an employ
 recommended jobs. It is an order that the employer chooses, with the skills on the screen: nobody is hidden or
 rejected by it, and applicants are not told a score.
 
+**Saved searches** are compared with a job when it is first published. That is the search the other way round,
+in one query over all saved searches. A test runs the same filters both ways, so a new filter needs both.
+
 **Search** uses PostgreSQL: full-text search with weights for title, description, requirements and place, and
 trigrams for parts of words and company names. When nothing
 matches, it looks for similar words, which forgives typing mistakes and other spellings.

@@ -109,6 +109,21 @@ test('a job seeker registers and completes a profile', async () => {
   await seeker.getByRole('tab', { name: 'Home' }).click();
 });
 
+test('the job seeker saves a search and opens it again', async () => {
+  await seeker.getByRole('tab', { name: 'Jobs' }).click();
+  await field('Search jobs').fill(JOB);
+  await tap('Save this search');
+  await expect(seeker.getByText('Saved. You will hear about new jobs that match.')).toBeVisible();
+  await seeker.getByRole('button', { name: 'Search saved' }).click();
+  await expect(seeker.getByText(`“${JOB}”`, { exact: true })).toBeVisible();
+  await tap('Show jobs');
+  await expect(field('Search jobs')).toHaveValue(JOB);
+  // It went back to the tabs, and did not put new ones on top.
+  await expect(seeker.locator('[aria-label="Search jobs"]')).toHaveCount(1);
+  await tap('Clear search');
+  await seeker.getByRole('tab', { name: 'Home' }).click();
+});
+
 test('an employer registers and creates a company', async () => {
   await employer.goto(`${EMPLOYER_APP}/register`);
   await employer.getByLabel('First name').fill('Dawit');
@@ -176,7 +191,9 @@ test('the job seeker is alerted, finds the job and applies once', async ({ reque
     await seeker.reload();
     await seeker.getByRole('button', { name: /^Notifications, \d+ unread/ }).click({ timeout: 3000 });
   }).toPass();
-  await expect(seeker.getByRole('button', { name: new RegExp(JOB) })).toBeVisible();
+  await expect(
+    seeker.getByRole('button', { name: new RegExp(`New job for your search.*${JOB}`, 's') }),
+  ).toBeVisible();
   await tap('Go back');
   await expect(seeker.getByText(/^Your profession · .*In your city/).first()).toBeVisible();
 

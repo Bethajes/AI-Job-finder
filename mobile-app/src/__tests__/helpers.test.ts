@@ -5,6 +5,7 @@ import { withEntry } from '../components/profile/EntryScreen';
 import { imageUrl } from '../config';
 import { addSkills } from '../screens/profile/SkillsScreen';
 import { validateResumeFile } from '../services/fileUpload';
+import { describeSearch, isSameSearch, toSavedSearch } from '../utils/searches';
 import { extractErrorMessage } from '../utils/errors';
 import { formatMonth, formatSalaryRange } from '../utils/format';
 
@@ -74,4 +75,19 @@ it('finds images that the API keeps itself', () => {
     'http://localhost:8000/api/v1/files/images/photos/a.webp',
   );
   expect(imageUrl('https://res.cloudinary.com/x.webp')).toBe('https://res.cloudinary.com/x.webp');
+});
+
+it('keeps the part of a search that fits future jobs', () => {
+  expect(toSavedSearch({ sort_by: 'posted_date', days_ago: 7, q: '' })).toBeNull();
+  const kept = toSavedSearch({ days_ago: 7, employment_type: ['part-time', 'contract'], q: 'cook' })!;
+  expect(kept).toEqual({ q: 'cook', employment_type: ['contract', 'part-time'] });
+  // The API sends the fields in its own order.
+  expect(isSameSearch(kept, { q: 'cook', employment_type: ['contract', 'part-time'] })).toBe(true);
+  expect(isSameSearch(kept, { q: 'cook' })).toBe(false);
+});
+
+it('describes a search in words', () => {
+  expect(
+    describeSearch({ q: 'driver', location: 'Adama', employment_type: ['full-time'], salary_min: 9000 }),
+  ).toBe('“driver” · Adama · Full time · From ETB 9,000');
 });

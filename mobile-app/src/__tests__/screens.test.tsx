@@ -5,9 +5,17 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { applicationsApi, authApi, jobsApi, messagesApi, profileApi } from '../api';
+import {
+  applicationsApi,
+  authApi,
+  jobsApi,
+  messagesApi,
+  profileApi,
+  savedSearchesApi,
+} from '../api';
 import { Dialogs } from '../components/common';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
+import { JobsScreen } from '../screens/main/JobsScreen';
 import { MessagesScreen } from '../screens/main/MessagesScreen';
 import { RecommendedJobsScreen } from '../screens/main/RecommendedJobsScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
@@ -227,5 +235,32 @@ describe('jobs that fit', () => {
     await show(RecommendedJobsScreen);
     expect(await screen.findByText('Which jobs fit you?')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Go to my skills' })).toBeOnTheScreen();
+  });
+});
+
+describe('saving a search', () => {
+  const nothing = { items: [], has_next: false, is_similar: false } as never;
+  const saved = { id: 's1', filters: { q: 'driver', location: 'Adama' }, created_at: '2026-12-01T07:00:00Z' };
+
+  it('is offered once there is something to search for', async () => {
+    jest.spyOn(jobsApi, 'search').mockResolvedValue(nothing);
+    jest.spyOn(savedSearchesApi, 'list').mockResolvedValueOnce([]).mockResolvedValue([saved]);
+    const save = jest.spyOn(savedSearchesApi, 'save').mockResolvedValue(saved);
+    await show(JobsScreen);
+    expect(await screen.findByText('No jobs found')).toBeOnTheScreen();
+    expect(screen.queryByText('Save this search')).toBeNull();
+
+    await fireEvent.changeText(screen.getByLabelText('Search jobs'), 'cook ');
+    await press('Save this search');
+    await waitFor(() => expect(save.mock.calls[0][0]).toEqual({ q: 'cook' }));
+  });
+
+  it('opens with its words and filters', async () => {
+    const search = jest.spyOn(jobsApi, 'search').mockResolvedValue(nothing);
+    jest.spyOn(savedSearchesApi, 'list').mockResolvedValue([saved]);
+    await show(JobsScreen, { search: 's1', opened: '1' });
+    expect(await screen.findByDisplayValue('driver')).toBeOnTheScreen();
+    expect(await screen.findByText('Search saved')).toBeOnTheScreen();
+    expect(search).toHaveBeenCalledWith(expect.objectContaining(saved.filters));
   });
 });

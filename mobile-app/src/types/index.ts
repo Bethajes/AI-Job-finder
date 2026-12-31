@@ -133,6 +133,14 @@ export interface JobFilters {
   sort_by?: 'relevance' | 'posted_date' | 'salary_max' | 'salary_min';
 }
 
+export type SavedSearchFilters = Omit<JobFilters, 'days_ago' | 'sort_by'>;
+
+export interface SavedSearch {
+  id: string;
+  filters: SavedSearchFilters;
+  created_at: string;
+}
+
 export interface Job {
   id: string;
   title: string;
