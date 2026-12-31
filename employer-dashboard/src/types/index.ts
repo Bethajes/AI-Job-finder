@@ -223,6 +223,8 @@ export interface Application {
   employer_notes?: string | null;
   /** The applicant's skills that the job mentions. */
   matching_skills: string[];
+  /** Where the employer can move it from here. */
+  next_statuses: ApplicationStatus[];
 }
 
 export interface ChatMessage {
@@ -289,7 +291,6 @@ export interface ApplicationDetail extends Application {
     education: EducationEntry[] | null;
     work_experience: WorkEntry[] | null;
   } | null;
-  next_statuses: ApplicationStatus[];
 }
 
 /** GET /applications/company/statistics */

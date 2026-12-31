@@ -478,4 +478,15 @@ export const am = {
   "Insults or harassment": "ስድብ ወይም ትንኮሳ",
   Discrimination: "አድልዎ",
   "Something else": "ሌላ",
+
+  // Several applicants at once
+  "Select everyone on this page": "በዚህ ገጽ ያሉትን ሁሉ ምረጥ",
+  "Select {name}": "{name}ን ምረጥ",
+  "Selected: {count}": "የተመረጡ፦ {count}",
+  "Clear selection": "ምርጫውን አጥፋ",
+  "Moved to {value}: {count}": "ሁኔታቸው ተቀይሯል፦ {value} ({count})",
+  "Changed by someone else in the meantime: {count}": "በዚህ መካከል ሌላ ሰው የቀየራቸው፦ {count}",
+  "Each of them is told about this right away, and it cannot be undone.":
+    "ይህ ለእያንዳንዳቸው ወዲያውኑ ይነገራል፣ መመለስም አይቻልም።",
+  "Selected, but not ready for this step: {count}": "የተመረጡ፣ ግን ለዚህ እርምጃ ያልደረሱ፦ {count}",
 } as const satisfies Record<string, string>;

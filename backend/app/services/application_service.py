@@ -30,6 +30,7 @@ from app.models.user import User, UserRole
 from app.repositories.application_repository import ApplicationRepository
 from app.repositories.company_repository import CompanyRepository
 from app.repositories.message_repository import MessageRepository
+from app.schemas.application import ApplicationsMoved
 from app.services.resume_service import ResumeService, SentResume, read_legacy_resume
 
 logger = logging.getLogger(__name__)
@@ -125,6 +126,7 @@ class ApplicationService:
         data: dict[str, Any],
     ) -> Application:
         """Employer-driven status transition with validation and audit log."""
+        await self.repository.lock(application_id)
         application = await self._get_application_managed_by(user, application_id)
 
         current_status: ApplicationStatus = ApplicationStatus(application.status)
@@ -147,18 +149,10 @@ class ApplicationService:
                 )
             )
 
-        fields: dict[str, Any] = {
-            "status": new_status,
-            "status_change_count": application.status_change_count + 1,
-        }
-        changed_at = _utcnow()
-
-        if new_status == ApplicationStatus.VIEWED and application.viewed_at is None:
-            fields["viewed_at"] = changed_at
-
+        fields: dict[str, Any] = {}
         if data.get("interview_date") is not None:
             interview_date = _ensure_aware(data["interview_date"])
-            if interview_date is not None and interview_date <= changed_at:
+            if interview_date is not None and interview_date <= _utcnow():
                 raise BadRequestException(
                     detail="interview_date must be in the future"
                 )
@@ -167,27 +161,34 @@ class ApplicationService:
         if data.get("employer_notes") is not None:
             fields["employer_notes"] = data["employer_notes"]
 
-        updated = await self.repository.update(application, **fields)
-        await self.repository.record_status(application.id, new_status)
+        await self._move(user, application, new_status, **fields)
         await self.session.commit()
+        return await self._refetch(application_id)
 
-        # Audit trail: log every status change with a timestamp.
-        logger.info(
-            "APPLICATION_STATUS_CHANGE application=%s job=%s '%s' -> '%s' "
-            "at=%s by_employer=%s",
-            application.id,
-            application.job_id,
-            current_status.value,
-            new_status.value,
-            changed_at.isoformat(),
-            user.id,
-        )
-        return await self._refetch(updated.id)
+    async def move_applications(
+        self, *, user: User, application_ids: Sequence[uuid.UUID], status: ApplicationStatus
+    ) -> ApplicationsMoved:
+        """The same step for several applications. Those whose status does not allow
+        it stay as they are, because a colleague can have changed them just before."""
+        applications = await self.repository.lock_for_employer(user.id, application_ids)
+        if len(applications) != len(set(application_ids)):
+            raise NotFoundException(detail="Application not found")
+        moved = ApplicationsMoved(changed=[], skipped=[])
+        for application in applications:
+            current_status = ApplicationStatus(application.status)
+            if status in EMPLOYER_STATUS_TRANSITIONS.get(current_status, set()):
+                await self._move(user, application, status)
+                moved.changed.append(application.id)
+            else:
+                moved.skipped.append(application.id)
+        await self.session.commit()
+        return moved
 
     async def withdraw_application(
         self, *, user: User, application_id: uuid.UUID
     ) -> Application:
         """Applicant-initiated withdrawal from an active application."""
+        await self.repository.lock(application_id)
         application = await self._get_application_of_applicant(user, application_id)
 
         current_status = ApplicationStatus(application.status)
@@ -339,6 +340,30 @@ class ApplicationService:
         return await self.repository.statistics_for_owner(user.id, company_id)
 
     # ── Helpers ─────────────────────────────────────────────────────────
+
+    async def _move(
+        self, user: User, application: Application, status: ApplicationStatus, **fields: Any
+    ) -> None:
+        """Change the status, with its line in the timeline and in the log."""
+        before, changed_at = ApplicationStatus(application.status), _utcnow()
+        if status == ApplicationStatus.VIEWED and application.viewed_at is None:
+            fields["viewed_at"] = changed_at
+        await self.repository.update(
+            application,
+            status=status,
+            status_change_count=application.status_change_count + 1,
+            **fields,
+        )
+        await self.repository.record_status(application.id, status)
+        logger.info(
+            "APPLICATION_STATUS_CHANGE application=%s job=%s '%s' -> '%s' at=%s by_employer=%s",
+            application.id,
+            application.job_id,
+            before.value,
+            status.value,
+            changed_at.isoformat(),
+            user.id,
+        )
 
     async def _count_unread(
         self, applications: Sequence[Application], *, is_applicant: bool

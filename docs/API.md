@@ -120,6 +120,7 @@ Who: – is anyone, "any" is every signed-in user.
 | GET | `/applications/{application_id}` | its two sides | Details, history and `next_statuses` |
 | GET | `/applications/{application_id}/resume` | its two sides | The CV that was sent |
 | PATCH | `/applications/{application_id}/status` | employer | Move to one of `next_statuses` |
+| PATCH | `/applications/status` | employer | Move up to 100 `application_ids` to `viewed`, `shortlisted` or `rejected`. Returns the ids that `changed` and those `skipped` because their status does not allow it |
 | PATCH | `/applications/{application_id}/notes` | employer | Private notes |
 | PATCH | `/applications/{application_id}/withdraw` | seeker | Withdraw |
 | GET | `/applications/{application_id}/messages` | its two sides | The conversation, newest first. `can_write` is false after a rejection or a withdrawal. Filters: `page`, `limit` |

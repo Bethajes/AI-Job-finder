@@ -9,6 +9,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    computed_field,
     field_validator,
     model_validator,
 )
@@ -69,6 +70,19 @@ class ApplicationStatusUpdate(BaseModel):
                 "interview_date can only be set when moving to 'interviewed'"
             )
         return self
+
+
+class ApplicationsMove(BaseModel):
+    """The same step for several applications. An interview needs its own time, and
+    an offer its own decision, so those are made one by one."""
+
+    application_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
+    status: Literal["viewed", "shortlisted", "rejected"]
+
+
+class ApplicationsMoved(BaseModel):
+    changed: list[uuid.UUID]
+    skipped: list[uuid.UUID] = Field(description="Their status does not allow this step")
 
 
 class ApplicationNotesUpdate(BaseModel):
@@ -181,6 +195,12 @@ class ApplicationEmployerView(_ApplicationFields):
     # The applicant's skills that the job mentions.
     matching_skills: list[str] = []
 
+    @computed_field(description="Statuses that the employer can move this application to")
+    @property
+    def next_statuses(self) -> list[ApplicationStatusLiteral]:
+        allowed = EMPLOYER_STATUS_TRANSITIONS.get(ApplicationStatus(self.status), set())
+        return [option.value for option in ApplicationStatus if option in allowed]
+
 
 class ApplicationSeekerView(_ApplicationFields):
     """What the applicant sees. Never the employer's notes."""
@@ -219,26 +239,19 @@ class ApplicationEmployerDetail(ApplicationEmployerView):
     status_changes: list[StatusChange]
     applicant_phone: str | None = None
     applicant_profile: ApplicantProfile | None = None
-    next_statuses: list[ApplicationStatusLiteral] = Field(
-        description="Statuses that the employer can move this application to"
-    )
 
     @classmethod
     def from_application(cls, application: Any) -> "ApplicationEmployerDetail":
         applicant = application.applicant
         profile = applicant.job_seeker_profile
         return cls(
-            **ApplicationEmployerView.model_validate(application).model_dump(),
+            **ApplicationEmployerView.model_validate(application).model_dump(
+                exclude={"next_statuses"}
+            ),
             status_changes=application.status_changes,
             applicant_phone=applicant.phone,
             applicant_profile=ApplicantProfile.model_validate(profile) if profile else None,
-            next_statuses=next_statuses(application.status),
         )
-
-
-def next_statuses(status: str) -> list[str]:
-    allowed = EMPLOYER_STATUS_TRANSITIONS.get(ApplicationStatus(status), set())
-    return [option.value for option in ApplicationStatus if option in allowed]
 
 
 # ── Statistics ──────────────────────────────────────────────────────
