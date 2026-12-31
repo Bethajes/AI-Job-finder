@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core import cache
+from app.core.config import settings
 from app.core.enums import (
     AdminActionType,
     AdminResourceType,
@@ -30,6 +31,10 @@ from app.repositories.admin_repository import AdminRepository
 from app.services.audit_service import AuditService, diff_changes
 
 logger = logging.getLogger(__name__)
+
+
+def is_super_admin(user: User) -> bool:
+    return user.email.lower() in {email.lower() for email in settings.SUPER_ADMIN_EMAILS}
 
 _SORTABLE_USER_FIELDS = {"created_at", "last_login", "email"}
 
@@ -111,6 +116,10 @@ class AdminService:
             if data.get("is_active") is False:
                 raise BadRequestException(detail="Admins cannot deactivate themselves")
 
+        touches_admin = user.role == UserRole.admin or data.get("role") == UserRole.admin.value
+        if touches_admin and user.id != admin.id:
+            self._require_super_admin(admin)
+
         updates: dict[str, Any] = {}
         for field in ("role", "is_active", "is_verified"):
             if data.get(field) is not None:
@@ -152,6 +161,8 @@ class AdminService:
             raise BadRequestException(detail="Admins cannot delete their own account")
 
         user = await self.get_user_detail(user_id)
+        if hard or user.role == UserRole.admin:
+            self._require_super_admin(admin)
 
         if hard:
             if user.role == UserRole.admin:
@@ -298,6 +309,7 @@ class AdminService:
         name = company.name
 
         if hard:
+            self._require_super_admin(admin)
             detail_msg = f"Company {name} permanently deleted"
             await self.session.delete(company)
         else:
@@ -492,6 +504,12 @@ class AdminService:
         return await self.repository.get_job_performance_report()
 
     # ── Helpers ─────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _require_super_admin(admin: User) -> None:
+        """Changing administrators and deleting data for good needs more trust."""
+        if not is_super_admin(admin):
+            raise ForbiddenException(detail="Super admin access required")
 
     @staticmethod
     def _apply(obj: Any, updates: dict[str, Any]) -> Any:

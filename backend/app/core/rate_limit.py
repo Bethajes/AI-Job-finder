@@ -16,9 +16,13 @@ from typing import Any
 
 from fastapi import Depends, HTTPException, Request, status
 
+from app.core.client_ip import get_client_ip
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+# Forget idle callers beyond this many, so memory cannot grow without bound.
+_MAX_TRACKED_KEYS = 10_000
 
 _memory_windows: dict[str, list[float]] = defaultdict(list)
 
@@ -39,20 +43,14 @@ def _redis() -> Any | None:
         return None
 
 
-def _client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
-
-
 async def enforce_rate_limit(request: Request, scope: str) -> None:
     """Raise 429 when the caller exceeds the configured window."""
     if not _enabled():
         return
 
-    key = f"ratelimit:{scope}:{_client_ip(request)}"
-    max_requests = max(1, settings.RATE_LIMIT_REQUESTS)
+    key = f"ratelimit:{scope}:{get_client_ip(request) or 'unknown'}"
+    limit = settings.AUTH_RATE_LIMIT_REQUESTS if scope == "auth" else settings.RATE_LIMIT_REQUESTS
+    max_requests = max(1, limit)
     period = max(1, settings.RATE_LIMIT_PERIOD)
     now = time.monotonic()
 
@@ -77,8 +75,11 @@ async def enforce_rate_limit(request: Request, scope: str) -> None:
 
     if client is None:
         # In-process fallback (per worker).
-        window = _memory_windows[key]
         cutoff = now - period
+        if len(_memory_windows) > _MAX_TRACKED_KEYS:
+            for stale in [k for k, w in _memory_windows.items() if not w or w[-1] < cutoff]:
+                del _memory_windows[stale]
+        window = _memory_windows[key]
         while window and window[0] < cutoff:
             window.pop(0)
         window.append(now)

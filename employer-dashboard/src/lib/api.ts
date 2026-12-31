@@ -23,7 +23,8 @@ const api = axios.create({
 });
 
 function setAuthCookie(token: string) {
-  document.cookie = `accessToken=${token}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `accessToken=${token}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax${secure}`;
 }
 
 export function storeTokens(tokens: { access_token: string; refresh_token: string }) {
@@ -69,7 +70,9 @@ api.interceptors.response.use(
       error.response?.status === 401 &&
       !original._retry &&
       typeof window !== "undefined" &&
-      !original.url.includes("/auth/")
+      !/\/auth\/(login|register|refresh|logout|forgot-password|reset-password|verify-email)/.test(
+        original.url
+      )
     ) {
       original._retry = true;
       refreshPromise = refreshPromise ?? refreshAccessToken();
@@ -87,13 +90,20 @@ api.interceptors.response.use(
   }
 );
 
+/** Signed in correctly, but with an account this dashboard does not serve. */
+export class WrongAccountError extends Error {}
+
 export function getApiErrorMessage(error: unknown, fallback = "Something went wrong"): string {
+  if (error instanceof WrongAccountError) return error.message;
+  if (axios.isAxiosError(error) && !error.response) {
+    return "Cannot reach the server. Check your connection and try again.";
+  }
   if (axios.isAxiosError(error)) {
     const detail = error.response?.data?.detail;
     if (typeof detail === "string") return detail;
     if (Array.isArray(detail)) {
       const first = detail[0];
-      if (first?.msg) return String(first.msg);
+      if (first?.msg) return String(first.msg).replace(/^Value error, /, "");
     }
   }
   return fallback;

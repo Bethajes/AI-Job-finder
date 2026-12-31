@@ -1,227 +1,181 @@
-APP_NAME = "Ethiopian Job Platform"
+"""HTML bodies for transactional email.
 
+Every value that comes from a user is escaped: names, job titles and notes
+would otherwise let one user put markup into mail sent to another.
+"""
 
-def verification_email_html(verification_url: str, first_name: str) -> tuple[str, str]:
-    subject = f"Verify your email - {APP_NAME}"
-    html = f"""
-    <!DOCTYPE html>
-    <html>
-    <head><meta charset="utf-8"></head>
-    <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h2 style="color: #2563eb;">Welcome to {APP_NAME}</h2>
-        <p>Hi {first_name},</p>
-        <p>Thank you for creating an account. Please verify your email address by clicking the button below:</p>
-        <p style="text-align: center; margin: 30px 0;">
-            <a href="{verification_url}"
-               style="background-color: #2563eb; color: white; padding: 12px 30px;
-                      text-decoration: none; border-radius: 6px; font-weight: bold;">
-                Verify Email
-            </a>
-        </p>
-        <p style="color: #6b7280; font-size: 14px;">
-            This link expires in 24 hours. If you did not create an account, please ignore this email.
-        </p>
-        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
-        <p style="color: #9ca3af; font-size: 12px;">{APP_NAME} &copy; 2026</p>
-    </body>
-    </html>
-    """
-    return subject, html
+from html import escape
 
+APP_NAME = "JobFinder"
+_BRAND = "#0f766e"
 
-def welcome_email_html(first_name: str) -> tuple[str, str]:
-    subject = f"Welcome to {APP_NAME}!"
-    html = f"""
-    <!DOCTYPE html>
-    <html>
-    <head><meta charset="utf-8"></head>
-    <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h2 style="color: #2563eb;">Your account is verified!</h2>
-        <p>Hi {first_name},</p>
-        <p>Your email has been successfully verified. Welcome to {APP_NAME}!</p>
-        <p>You can now:</p>
-        <ul>
-            <li>Complete your profile to attract employers</li>
-            <li>Browse and apply for jobs</li>
-            <li>Save jobs for later</li>
-        </ul>
-        <p style="text-align: center; margin: 30px 0;">
-            <a href="https://jobfinder.local"
-               style="background-color: #2563eb; color: white; padding: 12px 30px;
-                      text-decoration: none; border-radius: 6px; font-weight: bold;">
-                Get Started
-            </a>
-        </p>
-        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
-        <p style="color: #9ca3af; font-size: 12px;">{APP_NAME} &copy; 2026</p>
-    </body>
-    </html>
-    """
-    return subject, html
-
-
-def resend_verification_html(verification_url: str, first_name: str) -> tuple[str, str]:
-    subject = f"Verify your email - {APP_NAME}"
-    html = f"""
-    <!DOCTYPE html>
-    <html>
-    <head><meta charset="utf-8"></head>
-    <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h2 style="color: #2563eb;">Email Verification</h2>
-        <p>Hi {first_name},</p>
-        <p>You requested a new verification link. Click below to verify your email:</p>
-        <p style="text-align: center; margin: 30px 0;">
-            <a href="{verification_url}"
-               style="background-color: #2563eb; color: white; padding: 12px 30px;
-                      text-decoration: none; border-radius: 6px; font-weight: bold;">
-                Verify Email
-            </a>
-        </p>
-        <p style="color: #6b7280; font-size: 14px;">
-            This link expires in 24 hours.
-        </p>
-        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
-        <p style="color: #9ca3af; font-size: 12px;">{APP_NAME} &copy; 2026</p>
-    </body>
-    </html>
-    """
-    return subject, html
-
-
-# ── Week 6: Job application notifications ───────────────────────────
-
-
-def _wrap(body_html: str) -> str:
-    return f"""
-    <!DOCTYPE html>
-    <html>
-    <head><meta charset="utf-8"></head>
-    <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        {body_html}
-        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
-        <p style="color: #9ca3af; font-size: 12px;">{APP_NAME} &copy; 2026</p>
-    </body>
-    </html>
-    """
-
-
-def application_confirmation_html(
-    first_name: str,
-    job_title: str,
-    company_name: str,
-) -> tuple[str, str]:
-    subject = f"Application received - {job_title} at {company_name}"
-    body = f"""
-        <h2 style="color: #2563eb;">Application submitted!</h2>
-        <p>Hi {first_name},</p>
-        <p>Your application for <strong>{job_title}</strong> at
-        <strong>{company_name}</strong> has been received.</p>
-        <p>The employer will review your application and get back to you.
-        You can track its status anytime from your dashboard.</p>
-    """
-    return subject, _wrap(body)
-
-
-def new_application_employer_html(
-    employer_first_name: str,
-    applicant_full_name: str,
-    job_title: str,
-) -> tuple[str, str]:
-    subject = f"New application for {job_title}"
-    body = f"""
-        <h2 style="color: #2563eb;">New application received</h2>
-        <p>Hi {employer_first_name},</p>
-        <p><strong>{applicant_full_name}</strong> just applied for your job
-        posting <strong>{job_title}</strong>.</p>
-        <p>Log in to your employer dashboard to review the application,
-        view the resume and update its status.</p>
-    """
-    return subject, _wrap(body)
-
-
-_STATUS_LABELS = {
-    "viewed": "viewed by the hiring team",
+STATUS_LABELS = {
+    "applied": "submitted",
+    "viewed": "under review",
     "shortlisted": "shortlisted",
-    "interviewed": "moved to the interview stage",
-    "offered": "offered the position",
-    "hired": "hired. Congratulations!",
-    "rejected": "not selected this time",
+    "interviewed": "at the interview stage",
+    "offered": "at the offer stage",
+    "hired": "accepted",
+    "rejected": "not successful this time",
     "withdrawn": "withdrawn",
 }
 
 
-def application_status_update_html(
+def _layout(
+    heading: str,
     first_name: str,
-    job_title: str,
-    company_name: str,
-    new_status: str,
+    paragraphs: list[str],
+    *,
+    button: tuple[str, str] | None = None,
+    footnote: str | None = None,
+) -> str:
+    """Wrap already-escaped paragraphs in the shared layout."""
+    body = "".join(f"<p>{text}</p>" for text in paragraphs)
+    if button:
+        label, url = button
+        safe_url = escape(url, quote=True)
+        body += (
+            f'<p style="text-align:center;margin:30px 0"><a href="{safe_url}" '
+            f'style="background:{_BRAND};color:#fff;padding:12px 28px;border-radius:6px;'
+            f'text-decoration:none;font-weight:bold">{escape(label)}</a></p>'
+            f'<p style="color:#6b7280;font-size:13px">If the button does not work, open this '
+            f"address:<br>{safe_url}</p>"
+        )
+    if footnote:
+        body += f'<p style="color:#6b7280;font-size:13px">{footnote}</p>'
+    return (
+        '<!DOCTYPE html><html><head><meta charset="utf-8"></head>'
+        '<body style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;color:#111827">'
+        f'<h2 style="color:{_BRAND}">{escape(heading)}</h2><p>Hi {escape(first_name)},</p>{body}'
+        '<hr style="border:none;border-top:1px solid #e5e7eb;margin:30px 0">'
+        f'<p style="color:#6b7280;font-size:12px">{APP_NAME}</p></body></html>'
+    )
+
+
+def _bold(value: str) -> str:
+    return f"<strong>{escape(value)}</strong>"
+
+
+# ── Account ─────────────────────────────────────────────────────────
+
+
+def verification_email_html(verification_url: str, first_name: str) -> tuple[str, str]:
+    return f"Verify your email - {APP_NAME}", _layout(
+        f"Welcome to {APP_NAME}",
+        first_name,
+        ["Thank you for creating an account. Please confirm that this is your email address."],
+        button=("Verify email", verification_url),
+        footnote="The link works for 24 hours. If you did not create an account, ignore this email.",
+    )
+
+
+def resend_verification_html(verification_url: str, first_name: str) -> tuple[str, str]:
+    return f"Verify your email - {APP_NAME}", _layout(
+        "Verify your email",
+        first_name,
+        ["Here is the new verification link you asked for."],
+        button=("Verify email", verification_url),
+        footnote="The link works for 24 hours.",
+    )
+
+
+def welcome_email_html(first_name: str) -> tuple[str, str]:
+    return f"Your {APP_NAME} account is verified", _layout(
+        "Your email is verified",
+        first_name,
+        [f"Your email address is confirmed and your {APP_NAME} account is ready to use."],
+    )
+
+
+def password_reset_html(reset_url: str, first_name: str) -> tuple[str, str]:
+    return f"Reset your password - {APP_NAME}", _layout(
+        "Reset your password",
+        first_name,
+        ["We received a request to reset the password of your account."],
+        button=("Choose a new password", reset_url),
+        footnote=(
+            "The link works once and expires in 1 hour. If you did not ask for this, "
+            "ignore this email; your password stays the same."
+        ),
+    )
+
+
+def password_changed_html(first_name: str) -> tuple[str, str]:
+    return f"Your password was changed - {APP_NAME}", _layout(
+        "Your password was changed",
+        first_name,
+        [
+            "The password of your account was just changed, and other devices were signed out.",
+            "If this was not you, reset your password now using “Forgot password” on the sign-in page.",
+        ],
+    )
+
+
+# ── Applications ────────────────────────────────────────────────────
+
+
+def application_confirmation_html(
+    first_name: str, job_title: str, company_name: str
 ) -> tuple[str, str]:
-    status_text = _STATUS_LABELS.get(new_status, new_status)
-    subject = f"Update on your application - {job_title} at {company_name}"
-    body = f"""
-        <h2 style="color: #2563eb;">Application status updated</h2>
-        <p>Hi {first_name},</p>
-        <p>Your application for <strong>{job_title}</strong> at
-        <strong>{company_name}</strong> has been {status_text}.</p>
-        <p>Log in to your dashboard for the full details.</p>
-    """
-    return subject, _wrap(body)
+    return f"Application received: {job_title}", _layout(
+        "Application received",
+        first_name,
+        [
+            f"Your application for {_bold(job_title)} at {_bold(company_name)} was submitted.",
+            "We will email you when its status changes.",
+        ],
+    )
+
+
+def new_application_employer_html(
+    employer_first_name: str, applicant_name: str, job_title: str
+) -> tuple[str, str]:
+    return f"New application: {job_title}", _layout(
+        "New application",
+        employer_first_name,
+        [
+            f"{_bold(applicant_name)} applied for {_bold(job_title)}.",
+            "Open your employer dashboard to review the application.",
+        ],
+    )
+
+
+def application_status_update_html(
+    first_name: str, job_title: str, company_name: str, new_status: str
+) -> tuple[str, str]:
+    label = STATUS_LABELS.get(new_status, new_status)
+    return f"Application update: {job_title}", _layout(
+        "Application update",
+        first_name,
+        [
+            f"Your application for {_bold(job_title)} at {_bold(company_name)} "
+            f"is now {_bold(label)}."
+        ],
+    )
 
 
 def application_withdrawn_confirmation_html(
-    first_name: str,
-    job_title: str,
-    company_name: str,
+    first_name: str, job_title: str, company_name: str
 ) -> tuple[str, str]:
-    subject = f"Application withdrawn - {job_title} at {company_name}"
-    body = f"""
-        <h2 style="color: #2563eb;">Application withdrawn</h2>
-        <p>Hi {first_name},</p>
-        <p>Your application for <strong>{job_title}</strong> at
-        <strong>{company_name}</strong> has been withdrawn at your request.</p>
-        <p>You can apply again in the future if the position is still open.</p>
-    """
-    return subject, _wrap(body)
+    return f"Application withdrawn: {job_title}", _layout(
+        "Application withdrawn",
+        first_name,
+        [f"You withdrew your application for {_bold(job_title)} at {_bold(company_name)}."],
+    )
 
 
-_COMPANY_VERIFICATION_LABELS = {
-    "approved": "approved",
-    "rejected": "rejected",
-    "pending": "set back to pending review",
-}
+# ── Companies ───────────────────────────────────────────────────────
 
 
 def company_verification_result_html(
-    owner_first_name: str,
-    company_name: str,
-    status: str,
-    admin_notes: str | None = None,
+    first_name: str, company_name: str, status: str, admin_notes: str | None = None
 ) -> tuple[str, str]:
-    status_text = _COMPANY_VERIFICATION_LABELS.get(status, status)
-    subject = f"Company verification update - {company_name}"
-    notes_block = (
-        f"<p><strong>Moderator note:</strong> {admin_notes}</p>"
-        if admin_notes
-        else ""
-    )
-    if status == "approved":
-        outcome = (
-            "Your company has been verified. You can now publish job "
-            "postings and start receiving applications."
-        )
-    elif status == "rejected":
-        outcome = (
-            "Unfortunately your verification request was not approved. "
-            "Please review the moderator's notes below and resubmit."
-        )
-    else:
-        outcome = "Your company verification status was changed to pending."
-    body = f"""
-        <h2 style="color: #2563eb;">Company verification update</h2>
-        <p>Hi {owner_first_name},</p>
-        <p>The verification status of <strong>{company_name}</strong> has been
-        {status_text}.</p>
-        <p>{outcome}</p>
-        {notes_block}
-    """
-    return subject, _wrap(body)
+    outcomes = {
+        "approved": ("Company verified", "is now verified and shows the verified badge."),
+        "rejected": ("Company verification declined", "could not be verified."),
+    }
+    heading, outcome = outcomes.get(status, ("Company under review", "is being reviewed again."))
+    paragraphs = [f"{_bold(company_name)} {outcome}"]
+    if admin_notes:
+        paragraphs.append(f"Note from the reviewer: {escape(admin_notes)}")
+    return f"{heading}: {company_name}", _layout(heading, first_name, paragraphs)

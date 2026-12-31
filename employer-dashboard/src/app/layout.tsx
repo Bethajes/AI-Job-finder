@@ -15,11 +15,13 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Employer Dashboard | Ethiopian Jobs",
-    template: "%s | Ethiopian Jobs",
+    default: "Employer Dashboard | JobFinder",
+    template: "%s | JobFinder",
   },
+  // Reset and verification links carry a token in the address.
+  referrer: "no-referrer",
   description:
-    "Manage your company profile, job postings and applicants on the Ethiopian Job Platform.",
+    "Manage your company profile, job postings and applicants on JobFinder.",
 };
 
 export default function RootLayout({

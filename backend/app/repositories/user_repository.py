@@ -2,7 +2,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
@@ -23,7 +23,7 @@ class UserRepository:
         role: str = "job_seeker",
     ) -> User:
         user = User(
-            email=email,
+            email=email.strip().lower(),
             phone=phone,
             first_name=first_name,
             last_name=last_name,
@@ -43,9 +43,17 @@ class UserRepository:
 
     async def get_by_email(self, email: str) -> User | None:
         result = await self.session.execute(
-            select(User).where(User.email == email)
+            select(User).where(User.email == email.strip().lower())
         )
         return result.scalar_one_or_none()
+
+    async def get_by_phone(self, phone: str) -> User | None:
+        result = await self.session.execute(select(User).where(User.phone == phone))
+        return result.scalar_one_or_none()
+
+    async def delete_by_id(self, user_id: uuid.UUID) -> None:
+        """Delete in SQL so foreign keys cascade without loading every row."""
+        await self.session.execute(delete(User).where(User.id == user_id))
 
     async def update(self, user: User, **fields) -> User:
         for key, value in fields.items():

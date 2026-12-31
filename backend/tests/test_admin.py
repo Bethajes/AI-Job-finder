@@ -268,7 +268,9 @@ async def test_admin_cannot_change_own_role_or_delete_self(client: AsyncClient):
     assert resp.status_code == 400
 
 
-async def test_admin_update_soft_delete_and_verify_user(client: AsyncClient):
+async def test_admin_update_soft_delete_and_verify_user(client: AsyncClient, monkeypatch):
+    # Permanent deletion is limited to super admins.
+    monkeypatch.setattr(settings, "SUPER_ADMIN_EMAILS", [ADMIN["email"]])
     admin_token = await _register(client, ADMIN)
     await _promote_to_admin(ADMIN["email"])
     headers = await _headers(admin_token)

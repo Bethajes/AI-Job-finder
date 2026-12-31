@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # Redis
     REDIS_URL: str = "redis://localhost:6379/0"
 
+    # Public address of the web app that hosts the verification and password
+    # reset pages linked from emails.
+    WEB_APP_URL: str = "http://localhost:3000"
+
     # CORS
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:8081"]
 
@@ -48,6 +52,11 @@ class Settings(BaseSettings):
     # Rate Limiting
     RATE_LIMIT_REQUESTS: int = 100
     RATE_LIMIT_PERIOD: int = 60
+    # Stricter limit for login, registration and password endpoints.
+    AUTH_RATE_LIMIT_REQUESTS: int = 20
+    # How many reverse proxies sit in front of the API and append to
+    # X-Forwarded-For (1 on Railway, Render or behind a single Caddy/Nginx).
+    TRUSTED_PROXY_COUNT: int = 0
     # Force-enable rate limiting outside production (auto-enabled in prod).
     ENABLE_RATE_LIMIT: bool = False
 

@@ -59,8 +59,7 @@ async def send_application_confirmation(
     )
     if not sent:
         logger.warning(
-            "Application confirmation email failed applicant=%s job=%s",
-            applicant_email,
+            "Application confirmation email failed job=%s",
             job_title,
         )
 
@@ -81,8 +80,7 @@ async def send_employer_new_application_notification(
     )
     if not sent:
         logger.warning(
-            "Employer new-application email failed employer=%s job=%s",
-            employer_email,
+            "Employer new-application email failed job=%s",
             job_title,
         )
 
@@ -104,8 +102,7 @@ async def send_status_update_notification(
     )
     if not sent:
         logger.warning(
-            "Status update email failed applicant=%s job=%s status=%s",
-            applicant_email,
+            "Status update email failed job=%s status=%s",
             job_title,
             new_status.value,
         )
@@ -127,8 +124,7 @@ async def send_withdrawal_confirmation(
     )
     if not sent:
         logger.warning(
-            "Withdrawal confirmation email failed applicant=%s job=%s",
-            applicant_email,
+            "Withdrawal confirmation email failed job=%s",
             job_title,
         )
 
@@ -148,8 +144,7 @@ async def send_company_verification_email(
     sent = await email_service.send_email(to=owner_email, subject=subject, html=html)
     if not sent:
         logger.warning(
-            "Company verification email failed owner=%s company=%s status=%s",
-            owner_email,
+            "Company verification email failed company=%s status=%s",
             company_name,
             status,
         )
@@ -222,7 +217,7 @@ class PushNotificationService:
         return await self.device_repo.upsert_token(user_id, token, device_type)
 
     async def remove_device_token(self, user_id: uuid.UUID, token: str) -> bool:
-        return await self.device_repo.deactivate_by_token(token)
+        return await self.device_repo.delete_for_user(user_id, token)
 
     # ── Event-specific helpers ──────────────────────────────────────────
 

@@ -67,11 +67,13 @@ class DeviceTokenRepository:
         )
         return result.scalars().all()
 
-    async def deactivate_by_token(self, token: str) -> bool:
-        """Deactivate a device token.  Returns True if a row was affected."""
+    async def delete_for_user(self, user_id: uuid.UUID, token: str) -> bool:
+        """Delete one of the user's own device tokens. False when not theirs."""
         token_hash = _hash_token(token)
         result = await self.session.execute(
-            select(DeviceToken).where(DeviceToken.token_hash == token_hash)
+            select(DeviceToken).where(
+                DeviceToken.token_hash == token_hash, DeviceToken.user_id == user_id
+            )
         )
         device_token = result.scalar_one_or_none()
         if device_token is None:

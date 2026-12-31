@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -10,6 +11,7 @@ import {
   useState,
 } from "react";
 import api, {
+  WrongAccountError,
   clearTokens,
   getAccessToken,
   storeTokens,
@@ -20,9 +22,11 @@ interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** `next` is a path on this site to open instead of the home page. */
+  login: (email: string, password: string, next?: string) => Promise<void>;
   register: (data: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
+  setUser: (user: User) => void;
 }
 
 export interface RegisterPayload {
@@ -42,6 +46,7 @@ async function fetchMe(): Promise<User> {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -68,18 +73,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, next?: string) => {
       const res = await api.post<AuthTokens>("/auth/login", { email, password });
       storeTokens(res.data);
       const me = await fetchMe();
       if (me.role !== "employer" && me.role !== "admin") {
         clearTokens();
-        throw new Error(
+        throw new WrongAccountError(
           "This dashboard is for employer and admin accounts only"
         );
       }
       setUser(me);
-      router.push(me.role === "admin" ? "/admin" : "/dashboard");
+      router.push(next ?? (me.role === "admin" ? "/admin" : "/dashboard"));
     },
     [router]
   );
@@ -95,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const me = await fetchMe();
       if (me.role !== "employer") {
         clearTokens();
-        throw new Error("This dashboard is for employer accounts only");
+        throw new WrongAccountError("This dashboard is for employer accounts only");
       }
       setUser(me);
       router.push("/dashboard");
@@ -110,12 +115,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // token may already be invalid; proceed with local cleanup
     }
     clearTokens();
+    queryClient.clear(); // the next person on this browser must not see this data
     setUser(null);
     router.push("/login");
-  }, [router]);
+  }, [router, queryClient]);
 
   const value = useMemo(
-    () => ({ user, isLoading, isAuthenticated: !!user, login, register, logout }),
+    () => ({ user, isLoading, isAuthenticated: !!user, login, register, logout, setUser }),
     [user, isLoading, login, register, logout]
   );
 

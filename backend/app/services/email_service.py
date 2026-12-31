@@ -1,4 +1,5 @@
 import logging
+import re
 
 import httpx
 
@@ -7,7 +8,7 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 RESEND_BASE_URL = "https://api.resend.com"
-USER_AGENT = "ethiopian-job-platform/1.0"
+USER_AGENT = "jobfinder/1.0"
 
 
 class EmailService:
@@ -36,11 +37,12 @@ class EmailService:
         html: str,
     ) -> bool:
         if not self.api_key or self.api_key.startswith("re_dev"):
-            logger.info(
-                "Email service (dev mode) - would send to=%s subject=%s",
-                to,
-                subject,
-            )
+            if settings.is_production:
+                logger.error("Email not sent: RESEND_API_KEY is not set (subject=%s)", subject)
+                return False
+            # Links are logged so that verification and reset work locally.
+            links = sorted(set(re.findall(r'href="([^"]+)"', html)))
+            logger.warning("Email (not sent, no API key) to=%s subject=%s links=%s", to, subject, links)
             return True
 
         client = await self._get_client()
@@ -54,18 +56,17 @@ class EmailService:
         try:
             response = await client.post("/emails", json=payload)
             response.raise_for_status()
-            logger.info("Email sent successfully to=%s subject=%s", to, subject)
+            logger.info("Email sent subject=%s", subject)
             return True
         except httpx.HTTPStatusError as exc:
             logger.error(
-                "Failed to send email to=%s status=%d body=%s",
-                to,
+                "Failed to send email status=%d body=%s",
                 exc.response.status_code,
                 exc.response.text,
             )
             return False
         except httpx.RequestError as exc:
-            logger.error("Email request error to=%s error=%s", to, str(exc))
+            logger.error("Email request error error=%s", str(exc))
             return False
 
     async def close(self) -> None:

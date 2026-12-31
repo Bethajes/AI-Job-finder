@@ -17,6 +17,7 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user
+from app.core.client_ip import get_client_ip
 from app.core.database import get_db
 from app.core.enums import ApplicationSource, ApplicationStatus
 from app.core.pagination import compute_pagination
@@ -48,14 +49,6 @@ MAX_PAGE_SIZE = 100
 
 def _get_application_service(session: AsyncSession) -> ApplicationService:
     return ApplicationService(session)
-
-
-def _client_ip(request: Request) -> str | None:
-    """Client IP for analytics; honors the first X-Forwarded-For hop."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
 
 
 # ── Submission ──────────────────────────────────────────────────────
@@ -91,7 +84,7 @@ async def apply_to_job(
         resume_file=resume,
         cover_letter=body.cover_letter,
         source=ApplicationSource(body.source),
-        ip_address=_client_ip(request),
+        ip_address=get_client_ip(request),
     )
 
     job = application.job

@@ -1,6 +1,5 @@
 """Week 6: job application flow tests."""
 
-import logging
 import uuid
 from datetime import UTC
 
@@ -9,6 +8,8 @@ from httpx import AsyncClient
 from sqlalchemy import select, text
 
 from app.core.config import settings
+from app.services.email_service import EmailService
+from app.utils.email_templates import STATUS_LABELS
 
 API = settings.API_V1_PREFIX
 
@@ -417,50 +418,55 @@ async def test_employer_list_filter_by_job_and_status_sort(client: AsyncClient):
 
 
 async def test_update_status_pipeline_notifies_applicant(
-    client: AsyncClient, caplog
+    client: AsyncClient, monkeypatch
 ):
+    sent: list[dict] = []
+
+    async def capture(self, **message) -> bool:
+        sent.append(message)
+        return True
+
+    monkeypatch.setattr(EmailService, "send_email", capture)
     token_a = await _register(client, SEEKER_A)
     employer_token = await _register(client, EMPLOYER_A)
     company_id = await _create_company(EMPLOYER_A["email"], "Alpha Corp", "alpha-flow")
     job = await _create_published_job(client, employer_token, company_id)
     application_id = (await _apply(client, token_a, job["id"])).json()["id"]
 
-    with caplog.at_level(logging.INFO, logger="app.services.email_service"):
-        pipeline = ["viewed", "shortlisted", "interviewed", "offered", "hired"]
-        seen_notes = None
-        for _index, status_value in enumerate(pipeline):
-            payload: dict = {"status": status_value}
-            if status_value == "interviewed":
-                from datetime import datetime, timedelta
+    pipeline = ["viewed", "shortlisted", "interviewed", "offered", "hired"]
+    seen_notes = None
+    for _index, status_value in enumerate(pipeline):
+        payload: dict = {"status": status_value}
+        if status_value == "interviewed":
+            from datetime import datetime, timedelta
 
-                payload["interview_date"] = (
-                    datetime.now(UTC) + timedelta(days=7)
-                ).isoformat()
-            if status_value == "shortlisted":
-                seen_notes = "Strong Python background."
-                payload["employer_notes"] = seen_notes
+            payload["interview_date"] = (
+                datetime.now(UTC) + timedelta(days=7)
+            ).isoformat()
+        if status_value == "shortlisted":
+            seen_notes = "Strong Python background."
+            payload["employer_notes"] = seen_notes
 
-            resp = await client.patch(
-                f"{API}/applications/{application_id}/status",
-                headers=await _auth_headers(employer_token),
-                json=payload,
-            )
-            assert resp.status_code == 200, resp.text
-            data = resp.json()
-            assert data["status"] == status_value
-            if status_value == "viewed":
-                assert data["viewed_at"] is not None
-            if status_value == "shortlisted":
-                assert data["employer_notes"] == seen_notes
-            if status_value == "interviewed":
-                assert data["interview_date"] is not None
+        resp = await client.patch(
+            f"{API}/applications/{application_id}/status",
+            headers=await _auth_headers(employer_token),
+            json=payload,
+        )
+        assert resp.status_code == 200, resp.text
+        data = resp.json()
+        assert data["status"] == status_value
+        if status_value == "viewed":
+            assert data["viewed_at"] is not None
+        if status_value == "shortlisted":
+            assert data["employer_notes"] == seen_notes
+        if status_value == "interviewed":
+            assert data["interview_date"] is not None
 
-        # Applicant got one notification per transition.
-        update_emails = [
-            record for record in caplog.records
-            if "Update on your application" in record.getMessage()
-        ]
-        assert len(update_emails) >= len(pipeline)
+    # The applicant got exactly one email per transition.
+    for status_value in pipeline:
+        label = STATUS_LABELS[status_value]
+        matching = [m for m in sent if m["to"] == SEEKER_A["email"] and label in m["html"]]
+        assert len(matching) == 1, status_value
 
 
 async def test_invalid_status_transition_returns_400(client: AsyncClient):

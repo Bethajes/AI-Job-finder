@@ -6,8 +6,8 @@ See [Audit.md](Audit.md) for the starting point and the reasons behind each item
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 | Repository audit and foundation | Done |
-| 2 | Authentication and authorization | Next |
-| 3 | Database and user profiles | Partly in place |
+| 2 | Authentication and authorization | Done |
+| 3 | Database and user profiles | Next |
 | 4 | Company and employer management | Partly in place |
 | 5 | Job creation and management | Partly in place |
 | 6 | Job discovery and search | Partly in place |
