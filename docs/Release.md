@@ -34,6 +34,8 @@ not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
 - Two secret keys are in the history of this public repository. They must never be used.
 - New messages show within 10 seconds while a conversation is open, because the apps ask for them. There is
   no live connection. Several messages in a row are announced once an hour until they are read.
+- A reminder is sent once. When the deadline of a saved job moves afterwards, there is no second one.
+- Hosts that put an idle API to sleep delay reminders until it wakes up.
 - iPhones get no push messages. The list in the app and email still work.
 - The Amharic texts have not been reviewed by a native speaker. A notification
   stays in the language it was sent in. Dates use the Gregorian calendar in both languages.

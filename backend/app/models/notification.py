@@ -18,6 +18,8 @@ class NotificationType(str, enum.Enum):
     job_moderated = "job_moderated"
     company_invitation = "company_invitation"
     new_message = "new_message"
+    interview_reminder = "interview_reminder"
+    saved_job_closing = "saved_job_closing"
 
 
 class Notification(Base):

@@ -31,6 +31,7 @@ from app.models.notification import Notification, NotificationType
 from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User, UserRole
 from app.repositories.company_repository import CompanyRepository
 from app.repositories.notification_repository import DeviceTokenRepository
+from app.repositories.saved_job_repository import SavedJobRepository
 from app.services.email_service import EmailService
 from app.utils import email_templates
 from app.utils.email_templates import STATUS_LABELS, VERIFICATION_REOPENED, VERIFICATION_RESULTS
@@ -303,6 +304,65 @@ async def announce_message(application_id: uuid.UUID, from_applicant: bool) -> N
                         to_employer=from_applicant,
                     ),
                 )
+
+
+@_background
+async def remind_of_interview(application_id: uuid.UUID) -> None:
+    async with AsyncSessionLocal() as session:
+        application = await _load_application(session, application_id)
+        if application is None or application.interview_date is None:
+            return
+        applicant, job = application.applicant, application.job
+        name = f"{applicant.first_name} {applicant.last_name}"
+        people = await CompanyRepository(session).list_people(job.company)
+        for user in [applicant, *people]:
+            time = interview_time(application.interview_date, user.language)
+            body = "Interview with {name} for {job}: {time}."
+            if user is applicant:
+                body = "Your interview for {job} at {company}: {time}."
+            await NotificationService(session).notify(
+                [user],
+                type=NotificationType.interview_reminder,
+                title="Interview soon",
+                body=body,
+                values={"name": name, "job": job.title, "company": job.company.name, "time": time},
+                data={"application_id": application.id, "job_id": job.id},
+                push_preference="application_updates",
+            )
+            if preferences_of(user)["application_updates"]:
+                await _email(
+                    user,
+                    email_templates.interview_reminder_html(
+                        user.language,
+                        user.first_name,
+                        job.title,
+                        time,
+                        company=job.company.name if user is applicant else None,
+                        applicant=name,
+                    ),
+                )
+
+
+@_background
+async def remind_of_saved_job(saved_job_id: uuid.UUID) -> None:
+    async with AsyncSessionLocal() as session:
+        saved = await SavedJobRepository(session).get_for_reminder(saved_job_id)
+        if saved is None or saved.job.application_deadline is None:
+            return
+        job, user = saved.job, saved.user
+        await NotificationService(session).notify(
+            [user],
+            type=NotificationType.saved_job_closing,
+            title="A saved job closes soon",
+            body="{job} at {company} takes applications until {time}.",
+            values={
+                "job": job.title,
+                "company": job.company.name,
+                "time": interview_time(job.application_deadline, user.language),
+            },
+            data={"job_id": job.id},
+            push_preference="new_jobs",
+        )
 
 
 @_background

@@ -380,9 +380,10 @@ export const am = {
   // Settings
   'Tell me about': 'ስለነዚህ አሳውቁኝ',
   'Your applications': 'ማመልከቻዎችዎ',
-  'When an employer takes a step': 'አሠሪው እርምጃ ሲወስድ',
+  'Steps and messages from employers, and interviews': 'የአሠሪዎች እርምጃዎችና መልእክቶች እንዲሁም ቃለ መጠይቆች',
   'New jobs': 'አዳዲስ ሥራዎች',
-  'Jobs that fit your profile': 'ከመገለጫዎ ጋር የሚስማሙ ሥራዎች',
+  'Jobs that fit your profile, and saved jobs that close soon':
+    'ከመገለጫዎ ጋር የሚስማሙ ሥራዎችና ያስቀመጧቸው በቅርቡ የሚዘጉ ሥራዎች',
   'News from JobFinder': 'ዜና ከJobFinder',
   'Tips and new features': 'ጠቃሚ ምክሮችና አዳዲስ አገልግሎቶች',
   Security: 'ደህንነት',
