@@ -261,6 +261,21 @@ test('the employer finds the applicant by skill', async () => {
   await expect(employer.getByText(/^Skills for the job: .*Excel/)).toBeVisible();
 });
 
+test('the employer copies the job, and downloads the list', async () => {
+  const download = employer.waitForEvent('download');
+  await employer.getByRole('button', { name: 'Download for Excel' }).click();
+  expect((await download).suggestedFilename()).toBe('Applicants.xlsx');
+
+  await employer.goto(`${EMPLOYER_APP}/jobs`);
+  await employer.getByRole('button', { name: `Actions for ${JOB}` }).click();
+  await employer.getByRole('menuitem', { name: 'Use for a new job' }).click();
+  await expect(employer.getByLabel('Your questions')).toHaveValue('When can you start?');
+  await employer.getByLabel('Job title').fill('Office manager');
+  await employer.getByRole('button', { name: 'Save as draft' }).click();
+  await expect(employer.getByRole('row', { name: /Office manager/ })).toContainText('Draft');
+  await employer.goto(`${EMPLOYER_APP}/applicants`);
+});
+
 test('the employer starts the review from the list', async () => {
   await employer.getByRole('checkbox', { name: 'Select everyone on this page' }).click();
   await employer.getByRole('button', { name: 'Start review (1)' }).click();

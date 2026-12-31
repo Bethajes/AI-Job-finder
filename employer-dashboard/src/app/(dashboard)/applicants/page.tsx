@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { ApplicantTable } from '@/components/applicants/ApplicantTable';
+import { ExportButton } from '@/components/applicants/ExportButton';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
@@ -10,7 +11,7 @@ import { Pagination } from '@/components/Pagination';
 import { SearchInput } from '@/components/SearchInput';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useApplications } from '@/hooks/useApplications';
+import { useApplications, type ApplicationFilters } from '@/hooks/useApplications';
 import { useReferenceData } from '@/hooks/useCompany';
 import { useOwnJobs } from '@/hooks/useJobs';
 import { t, translate } from '@/i18n';
@@ -49,16 +50,15 @@ function Applicants() {
   const { data: reference } = useReferenceData();
   const cities = [...new Set(reference?.regions.flatMap((region) => region.cities))].sort();
   const { data: jobs } = useOwnJobs({ limit: 100 });
-  const { data, error, refetch, isFetching } = useApplications({
+  const filters: ApplicationFilters = {
     status: status || undefined,
     job_id: job || undefined,
     search: search || undefined,
     city: city || undefined,
     min_experience: years || undefined,
     sort_by: sort ? 'matching_skills' : 'applied_at',
-    page,
-    limit: 50,
-  });
+  };
+  const { data, error, refetch, isFetching } = useApplications({ ...filters, page, limit: 50 });
 
   return (
     <div>
@@ -69,14 +69,17 @@ function Applicants() {
             <span className="ml-2 text-base font-normal text-muted-foreground">{data.total}</span>
           )}
         </h1>
-        <ChoiceSelect
-          aria-label={t('Order')}
-          className="w-56"
-          value={sort}
-          onChange={(value) => update({ sort: value })}
-          options={[{ value: 'skills', label: t('Most skills for the job') }]}
-          emptyLabel={t('Newest first')}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          {!!data?.total && <ExportButton filters={filters} />}
+          <ChoiceSelect
+            aria-label={t('Order')}
+            className="w-56"
+            value={sort}
+            onChange={(value) => update({ sort: value })}
+            options={[{ value: 'skills', label: t('Most skills for the job') }]}
+            emptyLabel={t('Newest first')}
+          />
+        </div>
       </div>
       <div className="mb-6 grid grid-cols-2 items-center gap-3 lg:grid-cols-6">
         <SearchInput

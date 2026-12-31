@@ -118,6 +118,7 @@ Who: – is anyone, "any" is every signed-in user.
 | POST | `/applications` | seeker | Form data: `job_id`, `cover_letter`, and `resume` (a file) or `resume_id`. With neither, the default CV. When the job has `questions`, also `answers`: JSON with a `question` and an `answer` for each. 409 when the questions have changed. |
 | GET | `/applications/me` | seeker | Own applications. Filters: `page`, `limit`, `status`, `applied_from`, `applied_to`, `job_title` |
 | GET | `/applications/company` | employer | Applications to own jobs. Filters: `page`, `limit`, `company_id`, `job_id`, `status`, `applicant` (name or email), `search` (name, email or profile), `city`, `min_experience`, `applied_from`, `applied_to`, `upcoming_interviews`, `sort_by` (`applied_at`, `status`, `matching_skills`, `interview_date`), `sort_order` |
+| GET | `/applications/company/export` | employer | The same list as an Excel file, up to 5,000 rows. Filters: `job_id`, `status`, `search`, `city`, `min_experience`, `sort_by` |
 | GET | `/applications/me/summary` | seeker | Own numbers |
 | GET | `/applications/company/statistics` | employer | Numbers for the dashboard. Filters: `company_id` |
 | GET | `/applications/{application_id}` | its two sides | Details, history and `next_statuses` |

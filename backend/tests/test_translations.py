@@ -12,7 +12,7 @@ from sqlalchemy import select
 from app.core.database import AsyncSessionLocal
 from app.models.user import User
 from app.services import notification_service
-from app.utils import email_templates
+from app.utils import applicants_xlsx, email_templates
 from app.utils.translations import AMHARIC, interview_time
 from tests.factories import API, apply, create_company, create_job, register
 
@@ -20,6 +20,7 @@ APP = Path(__file__).parent.parent / "app"
 SOURCES = [
     APP / "utils" / "email_templates.py",
     APP / "utils" / "cv_pdf.py",
+    APP / "utils" / "applicants_xlsx.py",
     APP / "services" / "notification_service.py",
 ]
 
@@ -54,6 +55,7 @@ def test_every_text_has_an_amharic_one_and_none_is_left_over() -> None:
         *email_templates.VERIFICATION_RESULTS.values(), email_templates.VERIFICATION_REOPENED
     ):
         used |= set(result)
+    used |= set(applicants_xlsx.STATUS_LABELS.values())
     # The body of the email layout is not a text.
     used.discard("")
     assert used == set(AMHARIC)

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Link2, MapPin, MoreHorizontal, Pencil, Send, Trash2, Users, XCircle } from 'lucide-react';
+import { Copy, Link2, MapPin, MoreHorizontal, Pencil, Send, Trash2, Users, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { JobStatusBadge } from '@/components/jobs/JobStatusBadge';
@@ -155,6 +155,11 @@ export function JobTable({ jobs }: { jobs: OwnJob[] }) {
                         <DropdownMenuItem asChild>
                           <Link href={`/applicants?job=${job.id}`}>
                             <Users /> {t('Applicants')}
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/jobs/new?copy=${job.id}`}>
+                            <Copy /> {t('Use for a new job')}
                           </Link>
                         </DropdownMenuItem>
                         {job.status === 'published' && !job.is_hidden && (
