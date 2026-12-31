@@ -57,6 +57,7 @@ function Applicants() {
     min_experience: years || undefined,
     sort_by: sort ? 'matching_skills' : 'applied_at',
     page,
+    limit: 50,
   });
 
   return (

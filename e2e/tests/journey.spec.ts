@@ -238,6 +238,16 @@ test('the employer finds the applicant by skill', async () => {
   await expect(employer.getByText(/^Skills for the job: .*Excel/)).toBeVisible();
 });
 
+test('the employer starts the review from the list', async () => {
+  await employer.getByRole('checkbox', { name: 'Select everyone on this page' }).click();
+  await employer.getByRole('button', { name: 'Start review (1)' }).click();
+  const dialog = employer.getByRole('dialog');
+  await expect(dialog.getByRole('listitem')).toHaveText(`Sara Tesfaye · ${JOB}`);
+  await dialog.getByRole('button', { name: 'Start review (1)' }).click();
+  await expect(employer.getByRole('cell', { name: 'Under review' })).toBeVisible();
+  await expect(employer.getByRole('button', { name: 'Shortlist (1)' })).toBeVisible();
+});
+
 test('the employer reviews the applicant and invites them', async () => {
   await employer.goto(`${EMPLOYER_APP}/dashboard`);
   await employer.getByRole('link', { name: 'Sara Tesfaye' }).click();

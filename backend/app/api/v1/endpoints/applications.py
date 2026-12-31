@@ -35,6 +35,8 @@ from app.schemas.application import (
     ApplicationNotesUpdate,
     ApplicationSeekerDetail,
     ApplicationSeekerView,
+    ApplicationsMove,
+    ApplicationsMoved,
     ApplicationStatusUpdate,
     ApplicationSubmitted,
     ApplicationWithdraw,
@@ -227,6 +229,26 @@ async def get_recruitment_statistics(
     return RecruitmentStatistics.model_validate(
         await _get_application_service(session).statistics_for_owner(current_user, company_id)
     )
+
+
+@router.patch("/status", response_model=ApplicationsMoved)
+async def move_applications(
+    body: ApplicationsMove,
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(require_employer),
+    session: AsyncSession = Depends(get_db),
+) -> ApplicationsMoved:
+    """Start the review of several applications, shortlist them or reject them.
+
+    Each applicant is told, as for a single change. Applications whose status
+    does not allow the step are skipped."""
+    status = ApplicationStatus(body.status)
+    moved = await _get_application_service(session).move_applications(
+        user=current_user, application_ids=body.application_ids, status=status
+    )
+    for application_id in moved.changed:
+        background_tasks.add_task(announce_application_status, application_id, status)
+    return moved
 
 
 # ── Detail & management ─────────────────────────────────────────────

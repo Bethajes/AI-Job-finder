@@ -20,7 +20,7 @@ const ACTIONS: Partial<Record<ApplicationStatus, Text>> = {
   rejected: 'Reject',
 };
 
-function actionLabel(status: ApplicationStatus): string {
+export function actionLabel(status: ApplicationStatus): string {
   const action = ACTIONS[status];
   return action ? t(action) : APPLICATION_STATUS_LABELS[status];
 }

@@ -143,6 +143,26 @@ class ApplicationRepository:
         await self.session.flush()
         return application
 
+    async def lock(self, application_id: uuid.UUID) -> None:
+        """Nobody else changes it until this transaction ends. Read it after this."""
+        await self.session.execute(
+            select(Application.id).where(Application.id == application_id).with_for_update()
+        )
+
+    async def lock_for_employer(
+        self, user_id: uuid.UUID, ids: Sequence[uuid.UUID]
+    ) -> Sequence[Application]:
+        """Those of these applications that this employer manages, as they are now."""
+        result = await self.session.execute(
+            select(Application)
+            .where(Application.id.in_(ids), Application.job_id.in_(self._jobs_of(user_id, None)))
+            # Always in the same order, so that two people can't wait for each other.
+            .order_by(Application.id)
+            .with_for_update(of=Application)
+            .execution_options(populate_existing=True)
+        )
+        return result.scalars().all()
+
     async def claim_interview_reminders(self) -> Sequence[uuid.UUID]:
         """Interviews within a day, once each. Someone who was invited in the last
         twelve hours still knows, so they are reminded later or not at all."""

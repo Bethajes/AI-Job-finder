@@ -59,6 +59,10 @@ which has both alphabets. A new one replaces the old one, except where an employ
 recommended jobs. It is an order that the employer chooses, with the skills on the screen: nobody is hidden or
 rejected by it, and applicants are not told a score.
 
+**One step for several applicants** changes only those whose status allows it and reports the others, because a
+colleague can have changed them just before. A change of status locks the application first, so two people who press
+at the same time tell the applicant once. Interviews and offers are made one by one.
+
 **Saved searches** are compared with a job when it is first published. That is the search the other way round,
 in one query over all saved searches. A test runs the same filters both ways, so a new filter needs both.
 

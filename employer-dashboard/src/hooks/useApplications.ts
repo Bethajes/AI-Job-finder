@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import type {
   Application,
@@ -56,6 +56,31 @@ export function useUpdateApplicationStatus(id: string) {
   return useMutation({
     mutationFn: async (data: { status: ApplicationStatus; interview_date?: string }) =>
       (await api.patch<Application>(`/applications/${id}/status`, data)).data,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY }),
+  });
+}
+
+const SELECTED_QUERY_KEY = ["selected-applicants"];
+
+/** The ids that are ticked in the list. Kept while someone reads an application and comes back. */
+export function useSelectedApplicants() {
+  const queryClient = useQueryClient();
+  const { data: ids = [] } = useQuery<string[]>({
+    queryKey: SELECTED_QUERY_KEY,
+    queryFn: skipToken,
+    gcTime: Infinity,
+  });
+  const setIds = (next: string[]) => queryClient.setQueryData(SELECTED_QUERY_KEY, next);
+  return [ids, setIds] as const;
+}
+
+/** One step for several applicants. Those who changed in the meantime are skipped. */
+export function useMoveApplications() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { application_ids: string[]; status: ApplicationStatus }) =>
+      (await api.patch<{ changed: string[]; skipped: string[] }>("/applications/status", data))
+        .data,
     onSettled: () => queryClient.invalidateQueries({ queryKey: APPLICATIONS_QUERY_KEY }),
   });
 }
