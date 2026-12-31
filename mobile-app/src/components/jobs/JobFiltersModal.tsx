@@ -1,38 +1,38 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import {
+  EDUCATION_LEVELS,
+  EMPLOYMENT_TYPES,
+  EXPERIENCE_LEVELS,
+  Option,
+  WORK_ARRANGEMENTS,
+} from '../../constants/labels';
+import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
+import { useReference } from '../../hooks/useProfile';
+import { JobFilters } from '../../types';
 import { Button } from '../common/Button';
-import {
-  colors,
-  fontFamily,
-  fontSize,
-  radius,
-  spacing,
-} from '../../constants/theme';
-import {
-  EmploymentType,
-  ExperienceLevel,
-  JobFilters,
-} from '../../types';
+import { Input } from '../common/Input';
+import { Chip, Chips, FormError } from '../common/Layout';
+import { Select } from '../common/Select';
+import { Sheet } from '../common/Sheet';
 
-const EMPLOYMENT_TYPES: EmploymentType[] = [
-  'full-time',
-  'part-time',
-  'contract',
-  'internship',
+const SORTS: Option[] = [
+  { value: 'posted_date', label: 'Newest' },
+  { value: 'relevance', label: 'Best match' },
+  { value: 'salary_max', label: 'Highest salary' },
+];
+const PUBLISHED: Option[] = [
+  { value: '1', label: 'Today' },
+  { value: '7', label: 'Last 7 days' },
+  { value: '30', label: 'Last 30 days' },
 ];
 
-const EXPERIENCE_LEVELS: ExperienceLevel[] = ['entry', 'mid', 'senior', 'lead'];
+type ListFilter =
+  | 'employment_type'
+  | 'work_arrangement'
+  | 'experience_level'
+  | 'education_level';
 
 interface JobFiltersModalProps {
   visible: boolean;
@@ -41,289 +41,178 @@ interface JobFiltersModalProps {
   onApply: (filters: JobFilters) => void;
 }
 
-export function JobFiltersModal(props: JobFiltersModalProps) {
-  return (
-    <Modal
-      visible={props.visible}
-      animationType="slide"
-      transparent
-      onRequestClose={props.onClose}
-    >
-      {props.visible ? <FilterForm {...props} /> : null}
-    </Modal>
+/** Leaves out everything that is not set, so that filters can be counted. */
+export function cleanFilters(filters: JobFilters): JobFilters {
+  return Object.fromEntries(
+    Object.entries(filters).filter(([, value]) =>
+      Array.isArray(value) ? value.length > 0 : value !== undefined && value !== '',
+    ),
   );
 }
 
-function FilterForm({ filters, onClose, onApply }: JobFiltersModalProps) {
-  const [draft, setDraft] = useState<JobFilters>(filters);
-  const [salaryMinText, setSalaryMinText] = useState(
-    filters.salary_min != null ? String(filters.salary_min) : '',
-  );
-  const [salaryMaxText, setSalaryMaxText] = useState(
-    filters.salary_max != null ? String(filters.salary_max) : '',
-  );
+export function JobFiltersModal({ visible, ...props }: JobFiltersModalProps) {
+  return visible ? <FilterSheet {...props} /> : null;
+}
 
-  const selectEmploymentType = (value: EmploymentType) => {
-    setDraft((prev) => ({
-      ...prev,
-      employment_type: prev.employment_type === value ? undefined : value,
-    }));
-  };
+function FilterSheet({ filters, onClose, onApply }: Omit<JobFiltersModalProps, 'visible'>) {
+  const [draft, setDraft] = useState(filters);
+  const [salaryMin, setSalaryMin] = useState(String(filters.salary_min ?? ''));
+  const [salaryMax, setSalaryMax] = useState(String(filters.salary_max ?? ''));
+  const [error, setError] = useState<string | null>(null);
+  const { places, industries } = useReference();
 
-  const selectExperienceLevel = (value: ExperienceLevel) => {
-    setDraft((prev) => ({
-      ...prev,
-      experience_level: prev.experience_level === value ? undefined : value,
-    }));
-  };
+  const set = (changes: Partial<JobFilters>) => setDraft((old) => ({ ...old, ...changes }));
 
-  const reset = () => {
-    setDraft({});
-    setSalaryMinText('');
-    setSalaryMaxText('');
+  const choices = (label: string, name: ListFilter, options: Option[]) => {
+    const chosen = draft[name] ?? [];
+    return (
+      <Group label={label}>
+        {options.map(({ value, label: text }) => (
+          <Chip
+            key={value}
+            label={text}
+            selected={chosen.includes(value)}
+            onPress={() =>
+              set({
+                [name]: chosen.includes(value)
+                  ? chosen.filter((item) => item !== value)
+                  : [...chosen, value],
+              })
+            }
+          />
+        ))}
+      </Group>
+    );
   };
 
   const apply = () => {
-    const salary_min = parseAmount(salaryMinText);
-    const salary_max = parseAmount(salaryMaxText);
-    onApply({
-      ...draft,
-      salary_min,
-      salary_max:
-        salary_max != null
-          ? Math.max(salary_max, salary_min ?? 0)
-          : undefined,
-    });
+    const salary_min = parseAmount(salaryMin);
+    const salary_max = parseAmount(salaryMax);
+    if (Number.isNaN(salary_min) || Number.isNaN(salary_max)) {
+      setError('Enter salaries as numbers, for example 15000.');
+      return;
+    }
+    if (salary_min && salary_max && salary_min > salary_max) {
+      setError('The lowest salary is above the highest.');
+      return;
+    }
+    onApply(cleanFilters({ ...draft, salary_min, salary_max }));
     onClose();
   };
 
   return (
-    <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Filter Jobs</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Close filters"
-              onPress={onClose}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Ionicons name="close" size={22} color={colors.textMuted} />
-            </TouchableOpacity>
-          </View>
-
-          <OptionGroup label="Employment Type">
-            {EMPLOYMENT_TYPES.map((value) => (
-              <RadioRow
-                key={value}
-                label={formatLabel(value)}
-                selected={draft.employment_type === value}
-                onPress={() => selectEmploymentType(value)}
-              />
-            ))}
-          </OptionGroup>
-
-          <OptionGroup label="Experience Level">
-            {EXPERIENCE_LEVELS.map((value) => (
-              <RadioRow
-                key={value}
-                label={formatLabel(value)}
-                selected={draft.experience_level === value}
-                onPress={() => selectExperienceLevel(value)}
-              />
-            ))}
-          </OptionGroup>
-
-          <OptionGroup label="Salary Range (ETB)">
-            <View style={styles.salaryRow}>
-              <TextInput
-                style={styles.salaryInput}
-                placeholder="Min"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="number-pad"
-                value={salaryMinText}
-                onChangeText={setSalaryMinText}
-              />
-              <Text style={styles.salaryDash}>–</Text>
-              <TextInput
-                style={styles.salaryInput}
-                placeholder="Max"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="number-pad"
-                value={salaryMaxText}
-                onChangeText={setSalaryMaxText}
-              />
-            </View>
-          </OptionGroup>
-
-          <View style={styles.switchRow}>
-            <Text style={styles.switchLabel}>Remote only</Text>
-            <Switch
-              value={draft.is_remote === true}
-              onValueChange={(value) =>
-                setDraft((prev) => ({ ...prev, is_remote: value || undefined }))
-              }
-              trackColor={{ true: colors.primary, false: colors.border }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-
-          <View style={styles.actions}>
-            <Button title="Reset" variant="outline" onPress={reset} style={styles.resetButton} fullWidth={false} />
-            <Button title="Apply Filters" onPress={apply} style={styles.applyButton} />
-          </View>
-        </View>
+    <Sheet
+      visible
+      title="Filters"
+      onClose={onClose}
+      footer={
+        <>
+          <Button
+            title="Clear all"
+            variant="ghost"
+            fullWidth={false}
+            onPress={() => {
+              setDraft({});
+              setSalaryMin('');
+              setSalaryMax('');
+              setError(null);
+            }}
+          />
+          <Button title="Show jobs" onPress={apply} style={styles.apply} />
+        </>
+      }
+    >
+      <Group label="Sort by">
+        {SORTS.map(({ value, label }) => (
+          <Chip
+            key={value}
+            label={label}
+            selected={draft.sort_by === value}
+            onPress={() =>
+              set({
+                sort_by: draft.sort_by === value ? undefined : (value as JobFilters['sort_by']),
+              })
+            }
+          />
+        ))}
+      </Group>
+      <Select
+        label="Place"
+        placeholder="Anywhere in Ethiopia"
+        value={draft.location}
+        options={places}
+        allowOther
+        onChange={(value) => set({ location: value ?? undefined })}
+      />
+      {choices('Where you work', 'work_arrangement', WORK_ARRANGEMENTS)}
+      {choices('Employment type', 'employment_type', EMPLOYMENT_TYPES)}
+      {choices('Experience', 'experience_level', EXPERIENCE_LEVELS)}
+      {choices('Education asked for', 'education_level', EDUCATION_LEVELS)}
+      <View style={styles.row}>
+        <Input
+          label="Salary from (ETB)"
+          keyboardType="number-pad"
+          value={salaryMin}
+          onChangeText={setSalaryMin}
+          containerStyle={styles.half}
+        />
+        <Input
+          label="Salary to (ETB)"
+          keyboardType="number-pad"
+          value={salaryMax}
+          onChangeText={setSalaryMax}
+          containerStyle={styles.half}
+        />
       </View>
+      <Select
+        label="Industry"
+        placeholder="Any industry"
+        value={draft.industry}
+        options={industries}
+        allowOther
+        onChange={(value) => set({ industry: value ?? undefined })}
+      />
+      <Input
+        label="Company"
+        value={draft.company ?? ''}
+        onChangeText={(company) => set({ company })}
+      />
+      <Group label="Published">
+        {PUBLISHED.map(({ value, label }) => (
+          <Chip
+            key={value}
+            label={label}
+            selected={draft.days_ago === Number(value)}
+            onPress={() =>
+              set({ days_ago: draft.days_ago === Number(value) ? undefined : Number(value) })
+            }
+          />
+        ))}
+      </Group>
+      <FormError message={error} />
+    </Sheet>
   );
 }
 
-function OptionGroup({ label, children }: { label: string; children: React.ReactNode }) {
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <View style={styles.group}>
-      <Text style={styles.groupLabel}>{label}</Text>
-      {children}
+      <Text style={styles.label}>{label}</Text>
+      <Chips>{children}</Chips>
     </View>
   );
 }
 
-function RadioRow({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      style={styles.radioRow}
-      onPress={onPress}
-    >
-      <Ionicons
-        name={selected ? 'radio-button-on' : 'radio-button-off'}
-        size={20}
-        color={selected ? colors.primary : colors.textMuted}
-      />
-      <Text style={[styles.radioLabel, selected && styles.radioLabelSelected]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-}
-
-function formatLabel(value: string): string {
-  return value
-    .split('-')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
 function parseAmount(text: string): number | undefined {
-  if (!text.trim()) return undefined;
-  const value = Number(text.trim());
-  return Number.isFinite(value) && value >= 0 ? value : undefined;
+  const digits = text.replace(/[\s,]/g, '');
+  if (!digits) return undefined;
+  return /^\d{1,12}$/.test(digits) ? Number(digits) : NaN;
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(16, 24, 40, 0.5)',
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg + 4,
-    borderTopRightRadius: radius.lg + 4,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
-    gap: spacing.lg - 4,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sheetTitle: {
-    fontSize: fontSize.lg,
-    fontFamily: fontFamily.bold,
-    color: colors.text,
-  },
-  group: {
-    gap: spacing.sm + 2,
-  },
-  groupLabel: {
-    fontSize: fontSize.sm,
-    fontFamily: fontFamily.medium,
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  radioRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 2,
-    paddingVertical: spacing.xs + 2,
-  },
-  radioLabel: {
-    fontSize: fontSize.md,
-    fontFamily: fontFamily.regular,
-    color: colors.text,
-  },
-  radioLabelSelected: {
-    fontFamily: fontFamily.medium,
-    color: colors.primaryDark,
-  },
-  salaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm + 2,
-  },
-  salaryInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    fontSize: fontSize.md,
-    fontFamily: fontFamily.regular,
-    color: colors.text,
-  },
-  salaryDash: {
-    fontSize: fontSize.md,
-    color: colors.textMuted,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  switchLabel: {
-    fontSize: fontSize.md,
-    fontFamily: fontFamily.medium,
-    color: colors.text,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.sm + 2,
-  },
-  resetButton: {
-    flexGrow: 1,
-  },
-  applyButton: {
-    flexGrow: 2,
-  },
+  group: { marginBottom: spacing.md, gap: spacing.sm },
+  label: { fontSize: fontSize.sm, fontFamily: fontFamily.medium, color: colors.text },
+  row: { flexDirection: 'row', gap: spacing.sm },
+  half: { flex: 1 },
+  apply: { flex: 1 },
 });

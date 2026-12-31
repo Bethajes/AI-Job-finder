@@ -4,3 +4,5 @@ export { jobsApi } from './jobs';
 export type { JobSearchParams } from './jobs';
 export { applicationsApi } from './applications';
 export { savedJobsApi } from './savedJobs';
+export { profileApi } from './profile';
+export { notificationsApi } from './notifications';

@@ -1,16 +1,21 @@
+/** The same colours as the web dashboards. */
 export const colors = {
-  primary: '#078930',
-  primaryDark: '#056423',
-  primaryLight: '#E6F4EC',
-  accent: '#FCDD09',
-  background: '#F6F8F7',
+  primary: '#0F766E',
+  primaryDark: '#115E59',
+  primaryLight: '#E6F4F1',
+  background: '#F8FAFC',
   surface: '#FFFFFF',
-  text: '#101828',
-  textMuted: '#667085',
-  border: '#E4E7EC',
-  error: '#DA121A',
-  errorLight: '#FDECEC',
+  text: '#0F172A',
+  textMuted: '#5B6779',
+  border: '#E2E8F0',
+  error: '#B42318',
+  errorLight: '#FDECEA',
+  warning: '#92400E',
+  warningLight: '#FEF3C7',
+  success: '#166534',
+  successLight: '#DCFCE7',
   white: '#FFFFFF',
+  backdrop: 'rgba(15, 23, 42, 0.5)',
 } as const;
 
 export const spacing = {

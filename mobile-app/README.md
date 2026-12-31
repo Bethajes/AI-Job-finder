@@ -1,87 +1,72 @@
-# Ethiopian Jobs — Mobile App
+# JobFinder mobile app
 
-React Native (Expo) client for the Ethiopian Job Platform. Week 9 MVP: app
-foundation with authentication.
-
-## Tech Stack
-
-- **Expo SDK 57** (React Native 0.86, TypeScript strict)
-- **React Navigation 7** — native stack (auth flow) + bottom tabs (main flow)
-- **Zustand** (persisted to AsyncStorage) — auth state
-- **TanStack React Query v5** — server state (jobs, profile)
-- **Axios** with request/response interceptors and automatic token refresh
-- **React Hook Form + Yup** — validated forms
-- **expo-secure-store** — JWT storage on iOS/Android (AsyncStorage on web)
-- **expo-splash-screen + Inter font** — controlled startup experience
-
-## Getting Started
+For job seekers, on Android and iOS. Expo SDK 57, React Native, TypeScript, React
+Navigation, TanStack Query, Zustand, React Hook Form and Zod.
 
 ```bash
-cd mobile-app
 npm install
-cp .env.example .env   # point EXPO_PUBLIC_API_URL at your backend
+cp .env.example .env    # where the API is
 npx expo start
 ```
 
-Press `i` for the iOS simulator, `a` for the Android emulator, or scan the QR
-code with Expo Go.
+| Where the app runs | `EXPO_PUBLIC_API_URL` |
+| --- | --- |
+| iOS simulator, web | `http://localhost:8000/api/v1` |
+| Android emulator | `http://10.0.2.2:8000/api/v1` |
+| Your own phone | `http://<address of your computer>:8000/api/v1`, with the API started with `--host 0.0.0.0` |
 
-### Connecting to the backend
+## What it does
 
-- The FastAPI backend defaults to `http://localhost:8000/api/v1`.
-- **iOS simulator**: `localhost` works out of the box.
-- **Android emulator**: use `http://10.0.2.2:8000/api/v1` in `.env`.
-- **Physical device**: use your machine's LAN IP, e.g.
-  `http://192.168.1.10:8000/api/v1`, and start the backend with
-  `uvicorn app.main:app --reload --host 0.0.0.0`.
+- Register, sign in, reset a password, confirm an email address
+- Profile: photo, summary, skills, languages, education, work experience, several CVs
+- Search with filters for place, work arrangement, type, experience, education,
+  salary, industry, company and date
+- Save jobs, apply with a saved or a new CV, follow the history, withdraw
+- Notifications, notification settings, reporting a job
+- Change password, sign out everywhere, delete the account
 
-## Project Structure
+Employers who sign in are sent to their dashboard on the web
+(`EXPO_PUBLIC_EMPLOYER_APP_URL`).
+
+## How it is organised
 
 ```
-mobile-app/
-├── App.tsx                    # Root: providers + navigation gate
-├── index.js                   # Expo entry point
-├── app.json                   # Expo config
-└── src/
-    ├── api/                   # Axios client + auth/jobs endpoints
-    ├── components/
-    │   ├── common/            # Button, Input, Loading
-    │   ├── auth/              # LoginForm, RegisterForm
-    │   └── jobs/              # JobCard
-    ├── navigation/            # AppNavigator, AuthStack, MainTabs, types
-    ├── screens/
-    │   ├── SplashScreen.tsx
-    │   ├── auth/              # LoginScreen, RegisterScreen
-    │   └── main/              # Home, Jobs, Applications, Profile
-    ├── store/                 # Zustand authStore (persisted)
-    ├── hooks/                 # useAuth, useApi (React Query)
-    ├── utils/                 # storage, validators, errors, format
-    ├── config/                # Environment variables
-    ├── constants/             # Theme tokens
-    └── types/                 # Shared TypeScript types
+src/
+├── api/          requests, and renewing the session
+├── components/   common/ is the design system; jobs/, profile/, auth/
+├── constants/    colours and sizes; labels for the API's short names
+├── hooks/        one file for each kind of data
+├── navigation/   screens and links (jobfinder://jobs/<id>)
+├── screens/      auth/, main/, profile/
+├── services/     files, push messages, query cache
+├── store/        the signed-in user
+└── utils/        forms, formatting, errors, storage
 ```
 
-## Authentication Flow
+- **Session**: tokens are in the secure store of the phone. A request that is
+  refused renews the session once. A lost connection never signs anyone out.
+  Signing out clears everything that was loaded.
+- **Slow connections**: jobs that were seen are kept for a day. Nothing about the
+  person is kept that way. Uploads get two minutes.
+- **Dialogs**: use `confirm`, `showMessage` and `showError`, not `Alert`, which does
+  nothing on the web.
+- **Styles** use `StyleSheet` with `constants/theme.ts`, not NativeWind.
 
-1. On launch, the native splash is held while fonts load and
-   `restoreSession()` runs.
-2. `restoreSession()` reads the stored access token; if present it calls
-   `/auth/me`. A valid token → Main tabs. A 401 → one silent refresh attempt,
-   then login screen. A network failure falls back to the cached user so the
-   app still opens offline.
-3. Login/register receive a `TokenResponse`; `/auth/me` then hydrates the user
-   (the API returns only tokens from these endpoints).
-4. Access/refresh tokens live in `SecureStore` (native). The axios response
-   interceptor retries any 401 once through `/auth/refresh`
-   (single-flight), and clears the session if refresh fails.
-5. Logout calls `/auth/logout`, wipes storage, and the root navigator swaps
-   back to the auth stack automatically.
+## Push messages
 
-## Scripts
+They need a Firebase project and a development or store build; Expo Go cannot
+receive them. Put `google-services.json` here (it is ignored by git), and set
+`expo.android.googleServicesFile` in `app.json`. iPhones do not receive push messages yet: the API sends
+through Firebase, and that needs the Firebase iOS SDK in the app. People still see
+everything in the notification list and by email.
+
+## Checks
 
 ```bash
-npm run ios        # run on iOS simulator
-npm run android    # run on Android emulator
-npm run web        # run in browser
-npx tsc --noEmit   # type-check
+npm run typecheck
+npm run lint
+npm test
 ```
+
+The browser tests in [e2e](../e2e/README.md) use the web build of this app:
+`npx expo export --platform web`.

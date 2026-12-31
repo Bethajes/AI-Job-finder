@@ -1,22 +1,34 @@
 import {
-  DarkTheme,
-  DefaultTheme,
-  NavigationContainer,
-  Theme,
-} from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import * as ExpoSplashScreen from 'expo-splash-screen';
-import {
   Inter_400Regular,
   Inter_500Medium,
   Inter_700Bold,
   useFonts,
 } from '@expo-google-fonts/inter';
+import {
+  DefaultTheme,
+  LinkingOptions,
+  NavigationContainer,
+  Theme,
+  useNavigation,
+} from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import * as ExpoSplashScreen from 'expo-splash-screen';
 import React, { useEffect } from 'react';
 
-import { SplashScreen } from '../screens/SplashScreen';
-import { JobDetailScreen } from '../screens/main/JobDetailScreen';
 import { colors } from '../constants/theme';
+import { SplashScreen } from '../screens/SplashScreen';
+import { EmployerScreen } from '../screens/main/EmployerScreen';
+import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
+import { JobDetailScreen } from '../screens/main/JobDetailScreen';
+import { NotificationsScreen } from '../screens/main/NotificationsScreen';
+import { SavedJobsScreen } from '../screens/main/SavedJobsScreen';
+import { EducationScreen } from '../screens/profile/EducationScreen';
+import { ExperienceScreen } from '../screens/profile/ExperienceScreen';
+import { PersonalScreen } from '../screens/profile/PersonalScreen';
+import { ResumesScreen } from '../screens/profile/ResumesScreen';
+import { SettingsScreen } from '../screens/profile/SettingsScreen';
+import { SkillsScreen } from '../screens/profile/SkillsScreen';
+import { onPushOpened, registerPush } from '../services/push';
 import { useAuthStore } from '../store';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
@@ -24,11 +36,12 @@ import { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+void ExpoSplashScreen.preventAutoHideAsync().catch(() => undefined);
+
 const navigationTheme: Theme = {
   ...DefaultTheme,
   colors: {
     ...DefaultTheme.colors,
-    ...DarkTheme.colors,
     primary: colors.primary,
     background: colors.background,
     card: colors.surface,
@@ -37,9 +50,32 @@ const navigationTheme: Theme = {
   },
 };
 
+const linking: LinkingOptions<RootStackParamList> = {
+  prefixes: ['jobfinder://'],
+  config: {
+    initialRouteName: 'MainTabs',
+    screens: {
+      MainTabs: {
+        screens: { Home: '', Jobs: 'jobs', Applications: 'applications', Profile: 'profile' },
+      },
+      JobDetail: 'jobs/:jobId',
+      ApplicationDetail: 'applications/:applicationId',
+      Notifications: 'notifications',
+      SavedJobs: 'saved',
+      Personal: 'profile/personal',
+      Skills: 'profile/skills',
+      Education: { path: 'profile/education', parse: { index: Number } },
+      Experience: { path: 'profile/experience', parse: { index: Number } },
+      Resumes: 'profile/cvs',
+      Settings: 'settings',
+    },
+  },
+};
+
 export function AppNavigator() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isBootstrapping = useAuthStore((state) => state.isBootstrapping);
+  const role = useAuthStore((state) => state.user?.role);
   const restoreSession = useAuthStore((state) => state.restoreSession);
 
   const [fontsLoaded, fontError] = useFonts({
@@ -50,37 +86,66 @@ export function AppNavigator() {
   const isReady = (fontsLoaded || fontError != null) && !isBootstrapping;
 
   useEffect(() => {
-    ExpoSplashScreen.preventAutoHideAsync().catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    restoreSession();
+    void restoreSession();
   }, [restoreSession]);
 
   useEffect(() => {
-    if (isReady) {
-      ExpoSplashScreen.hideAsync().catch(() => undefined);
-    }
+    if (isReady) ExpoSplashScreen.hideAsync().catch(() => undefined);
   }, [isReady]);
 
-  if (!isReady) {
-    return <SplashScreen />;
-  }
+  if (!isReady) return <SplashScreen />;
 
   return (
-    <NavigationContainer theme={navigationTheme}>
-      {isAuthenticated ? (
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="MainTabs" component={MainTabs} />
-          <Stack.Screen
-            name="JobDetail"
-            component={JobDetailScreen}
-            options={{ animation: 'slide_from_right' }}
-          />
-        </Stack.Navigator>
-      ) : (
+    <NavigationContainer
+      theme={navigationTheme}
+      linking={isAuthenticated ? linking : undefined}
+      documentTitle={{ formatter: () => 'JobFinder' }}
+    >
+      {!isAuthenticated ? (
         <AuthStack />
+      ) : role === 'job_seeker' ? (
+        <SeekerStack />
+      ) : (
+        <EmployerScreen />
       )}
     </NavigationContainer>
   );
+}
+
+function SeekerStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+    >
+      <Stack.Screen name="MainTabs" component={TabsWithPush} />
+      <Stack.Screen name="JobDetail" component={JobDetailScreen} />
+      <Stack.Screen name="ApplicationDetail" component={ApplicationDetailScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
+      <Stack.Screen name="SavedJobs" component={SavedJobsScreen} />
+      <Stack.Screen name="Personal" component={PersonalScreen} />
+      <Stack.Screen name="Skills" component={SkillsScreen} />
+      <Stack.Screen name="Education" component={EducationScreen} />
+      <Stack.Screen name="Experience" component={ExperienceScreen} />
+      <Stack.Screen name="Resumes" component={ResumesScreen} />
+      <Stack.Screen name="Settings" component={SettingsScreen} />
+    </Stack.Navigator>
+  );
+}
+
+/** Push messages need someone signed in, and screens to open. */
+function TabsWithPush() {
+  const navigation = useNavigation();
+
+  useEffect(() => {
+    void registerPush();
+    return onPushOpened(({ application_id, job_id }) => {
+      if (application_id) {
+        navigation.navigate('ApplicationDetail', { applicationId: application_id });
+      } else if (job_id) {
+        navigation.navigate('JobDetail', { jobId: job_id });
+      }
+    });
+  }, [navigation]);
+
+  return <MainTabs />;
 }

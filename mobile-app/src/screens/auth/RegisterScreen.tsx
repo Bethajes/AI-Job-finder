@@ -1,7 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -16,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RegisterForm } from '../../components/auth';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAuth } from '../../hooks/useAuth';
+import { extractErrorMessage } from '../../utils/errors';
 import { AuthStackParamList } from '../../navigation/types';
 import { RegisterFormValues } from '../../utils/validators';
 
@@ -23,25 +23,22 @@ type RegisterScreenProps = NativeStackScreenProps<AuthStackParamList, 'Register'
 
 export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const { register, isLoading } = useAuth();
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = useCallback(
     async (values: RegisterFormValues) => {
+      setError(null);
       try {
         await register({
-          email: values.email.trim(),
-          first_name: values.first_name.trim(),
-          last_name: values.last_name.trim(),
-          phone: values.phone ? values.phone.trim() : undefined,
+          email: values.email,
+          first_name: values.first_name,
+          last_name: values.last_name,
+          phone: values.phone || undefined,
           password: values.password,
           role: values.role,
         });
-      } catch (error) {
-        Alert.alert(
-          'Registration Failed',
-          error instanceof Error && error.message
-            ? error.message
-            : 'Could not create your account. Please try again.',
-        );
+      } catch (failure) {
+        setError(extractErrorMessage(failure, 'Could not create your account.'));
       }
     },
     [register],
@@ -75,10 +72,10 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
             />
             <Text style={styles.title}>Create your account</Text>
             <Text style={styles.subtitle}>
-              Join thousands of job seekers and employers
+              Free for job seekers and employers
             </Text>
           </View>
-          <RegisterForm onSubmit={handleSubmit} loading={isLoading} />
+          <RegisterForm onSubmit={handleSubmit} loading={isLoading} error={error} />
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => navigation.navigate('Login')}
@@ -86,7 +83,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
           >
             <Text style={styles.linkText}>
               Already have an account?{' '}
-              <Text style={styles.linkHighlight}>Login</Text>
+              <Text style={styles.linkHighlight}>Sign in</Text>
             </Text>
           </TouchableOpacity>
         </ScrollView>

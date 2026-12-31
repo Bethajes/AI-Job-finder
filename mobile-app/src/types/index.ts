@@ -1,4 +1,4 @@
-import type { InternalAxiosRequestConfig } from 'axios';
+import 'axios';
 
 declare module 'axios' {
   export interface InternalAxiosRequestConfig {
@@ -58,25 +58,20 @@ export interface CompanyBrief {
   is_verified: boolean;
 }
 
-export type EmploymentType =
-  | 'full-time'
-  | 'part-time'
-  | 'contract'
-  | 'internship'
-  | 'remote';
-
-export type ExperienceLevel = 'entry' | 'mid' | 'senior' | 'lead';
-
 export interface JobSearchItem {
   id: string;
   title: string;
-  employment_type: EmploymentType | string;
-  experience_level: ExperienceLevel | string;
+  employment_type: string;
+  experience_level: string;
   salary_min: number | null;
   salary_max: number | null;
   currency: string;
   location: string | null;
   is_remote: boolean;
+  region: string | null;
+  work_arrangement: string;
+  is_featured: boolean;
+  industry: string | null;
   company_id: string;
   company: CompanyBrief;
   posted_date: string | null;
@@ -106,11 +101,17 @@ export interface JobDetailResponse extends Job {
 
 export interface JobFilters {
   q?: string;
-  employment_type?: EmploymentType | string;
-  experience_level?: ExperienceLevel | string;
+  company?: string;
+  location?: string;
+  industry?: string;
+  employment_type?: string[];
+  experience_level?: string[];
+  education_level?: string[];
+  work_arrangement?: string[];
   salary_min?: number;
   salary_max?: number;
-  is_remote?: boolean;
+  days_ago?: number;
+  sort_by?: 'relevance' | 'posted_date' | 'salary_max' | 'salary_min';
 }
 
 export interface Job {
@@ -119,13 +120,19 @@ export interface Job {
   description: string;
   requirements: string[];
   responsibilities: string[];
-  employment_type: EmploymentType | string;
-  experience_level: ExperienceLevel | string;
+  employment_type: string;
+  experience_level: string;
   salary_min: number | null;
   salary_max: number | null;
   currency: string;
   location: string | null;
   is_remote: boolean;
+  region: string | null;
+  work_arrangement: string;
+  education_level: string | null;
+  vacancies: number;
+  industry: string | null;
+  is_open: boolean;
   company_id: string;
   posted_by_id: string;
   company: CompanyBrief;
@@ -140,24 +147,6 @@ export interface Job {
   tags?: string[];
 }
 
-export interface JobListResponse {
-  items: Job[];
-  total: number;
-  page: number;
-  page_size: number;
-  total_pages: number;
-}
-
-export interface JobQueryParams {
-  page?: number;
-  page_size?: number;
-  search?: string;
-  location?: string;
-  employment_type?: string;
-  experience_level?: string;
-  is_remote?: boolean;
-}
-
 export type ApplicationStatus =
   | 'applied'
   | 'viewed'
@@ -168,17 +157,6 @@ export type ApplicationStatus =
   | 'rejected'
   | 'withdrawn';
 
-export const APPLICATION_STATUSES: ApplicationStatus[] = [
-  'applied',
-  'viewed',
-  'shortlisted',
-  'interviewed',
-  'offered',
-  'hired',
-  'rejected',
-  'withdrawn',
-];
-
 export interface ApplicationJobBrief {
   id: string;
   title: string;
@@ -186,16 +164,17 @@ export interface ApplicationJobBrief {
   location: string | null;
   is_remote: boolean;
   company_name: string;
+  company_logo_url: string | null;
+  is_open: boolean;
 }
 
 export interface Application {
   id: string;
   job_id: string;
   applicant_id: string;
-  status: ApplicationStatus | string;
+  status: ApplicationStatus;
   cover_letter: string | null;
-  resume_url: string;
-  additional_documents: unknown[];
+  resume_file_name: string | null;
   source: string;
   applied_at: string;
   updated_at: string;
@@ -224,6 +203,9 @@ export interface SavedJobJobBrief {
   salary_max: number | null;
   currency: string;
   company_name: string;
+  company_logo_url: string | null;
+  is_open: boolean;
+  application_deadline?: string | null;
 }
 
 export interface SavedJobView {
@@ -250,9 +232,102 @@ export interface SavedJobActionResponse {
   message: string;
 }
 
-export interface PickedResumeFile {
+export interface PickedFile {
   uri: string;
   name: string;
   size: number;
   mimeType: string | null;
+  /** Only on the web, where a file cannot be sent by its address. */
+  file?: Blob;
+}
+
+export interface ApplicationDetail extends Application {
+  status_changes: { status: ApplicationStatus; changed_at: string }[];
+}
+
+export interface ApplicationsSummary {
+  total: number;
+  active: number;
+  by_status: Partial<Record<ApplicationStatus, number>>;
+}
+
+export interface Education {
+  institution: string;
+  degree: string;
+  field_of_study?: string | null;
+  start_year?: number | null;
+  end_year?: number | null;
+}
+
+/** Months are written as YYYY-MM. */
+export interface WorkExperience {
+  job_title: string;
+  company: string;
+  location?: string | null;
+  start_date: string;
+  end_date?: string | null;
+  description?: string | null;
+}
+
+export interface LanguageSkill {
+  name: string;
+  proficiency: string;
+}
+
+export interface SeekerProfile {
+  title: string | null;
+  bio: string | null;
+  skills: string[] | null;
+  languages: LanguageSkill[] | null;
+  experience_years: number | null;
+  education: Education[] | null;
+  work_experience: WorkExperience[] | null;
+  city: string | null;
+  profile_picture_url: string | null;
+}
+
+export type SeekerProfileUpdate = Partial<Omit<SeekerProfile, 'profile_picture_url'>>;
+
+export interface ProfileCompleteness {
+  completeness: number;
+  missing_fields: string[];
+}
+
+export interface Resume {
+  id: string;
+  file_name: string;
+  size_bytes: number;
+  is_default: boolean;
+  created_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Partial<Record<'job_id' | 'application_id', string>>;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface NotificationsResponse {
+  items: AppNotification[];
+  unread: number;
+  total: number;
+  page: number;
+  has_next: boolean;
+}
+
+export interface NotificationPreferences {
+  application_updates: boolean;
+  new_jobs: boolean;
+  marketing: boolean;
+  in_app: boolean;
+}
+
+export interface ReferenceData {
+  regions: { name: string; cities: string[] }[];
+  industries: string[];
+  languages: string[];
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { radius, spacing } from '../../constants/theme';
+import { colors, radius, spacing } from '../../constants/theme';
 
 export function JobCardSkeleton() {
   return (
@@ -27,11 +27,11 @@ export function JobCardSkeleton() {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: '#E4E7EC',
+    borderColor: colors.border,
     gap: spacing.sm + 2,
   },
   headerRow: {

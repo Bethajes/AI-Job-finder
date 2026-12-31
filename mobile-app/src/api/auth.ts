@@ -39,4 +39,36 @@ export const authApi = {
     const { data } = await apiClient.post<MessageResponse>('/auth/logout');
     return data;
   },
+
+  async forgotPassword(email: string): Promise<MessageResponse> {
+    const { data } = await apiClient.post<MessageResponse>('/auth/forgot-password', { email });
+    return data;
+  },
+
+  async resendVerification(): Promise<MessageResponse> {
+    const { data } = await apiClient.post<MessageResponse>('/auth/resend-verification');
+    return data;
+  },
+
+  async logoutEverywhere(): Promise<void> {
+    await apiClient.post('/auth/logout-all');
+  },
+
+  async updateAccount(
+    payload: Pick<User, 'first_name' | 'last_name' | 'phone'>,
+  ): Promise<User> {
+    const { data } = await apiClient.patch<User>('/users/me', payload);
+    return data;
+  },
+
+  async changePassword(payload: {
+    current_password: string;
+    new_password: string;
+  }): Promise<void> {
+    await apiClient.post('/users/me/change-password', payload);
+  },
+
+  async deleteAccount(password: string): Promise<void> {
+    await apiClient.delete('/users/me', { data: { password } });
+  },
 };

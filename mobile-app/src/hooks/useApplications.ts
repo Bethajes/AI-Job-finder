@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { applicationsApi } from '../api';
-import { Application, MyApplicationsResponse } from '../types';
+import { ApplicationFormInput, buildApplicationForm } from '../services/fileUpload';
+import { MyApplicationsResponse } from '../types';
 
 export const applicationsKeys = {
   all: ['applications'] as const,
@@ -25,23 +27,39 @@ export function useMyApplications() {
 
 export function useAppliedJobIds(): Set<string> {
   const { data } = useMyApplications();
-  return useAppliedJobIdsFrom(data);
+  return useMemo(() => new Set(data?.items.map((item) => item.job_id)), [data]);
+}
+
+export function useApplicationsSummary() {
+  return useQuery({
+    queryKey: [...applicationsKeys.all, 'summary'],
+    queryFn: applicationsApi.summary,
+  });
+}
+
+export function useApplication(id: string) {
+  return useQuery({
+    queryKey: [...applicationsKeys.all, 'detail', id],
+    queryFn: () => applicationsApi.getById(id),
+  });
 }
 
 export function useApplyToJob() {
   const queryClient = useQueryClient();
-
-  return useMutation<Application, Error, FormData>({
-    mutationFn: (formData) => applicationsApi.apply(formData),
+  return useMutation({
+    mutationFn: (input: ApplicationFormInput) => applicationsApi.apply(buildApplicationForm(input)),
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: applicationsKeys.all,
-      });
+      void queryClient.invalidateQueries({ queryKey: applicationsKeys.all });
     },
   });
 }
 
-function useAppliedJobIdsFrom(data: MyApplicationsResponse | undefined): Set<string> {
-  if (!data) return new Set();
-  return new Set(data.items.map((application) => application.job_id));
+export function useWithdrawApplication() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: applicationsApi.withdraw,
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: applicationsKeys.all });
+    },
+  });
 }

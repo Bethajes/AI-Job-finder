@@ -1,227 +1,172 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '../common/Button';
-import {
-  colors,
-  fontFamily,
-  fontSize,
-  radius,
-  spacing,
-} from '../../constants/theme';
+import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
 import { useApplyToJob } from '../../hooks/useApplications';
-import { buildApplicationForm } from '../../services/fileUpload';
+import { useResumes } from '../../hooks/useProfile';
+import { formatFileSize, pickResume } from '../../services/fileUpload';
+import { Job, PickedFile } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
-import { formatEmploymentType, formatSalaryRange } from '../../utils/format';
-import { ApplicationJobBrief, PickedResumeFile } from '../../types';
-import { ResumeUploader } from './ResumeUploader';
+import { Button } from '../common/Button';
+import { showMessage } from '../common/Dialogs';
+import { Input } from '../common/Input';
+import { FormError } from '../common/Layout';
+import { Loading } from '../common/Loading';
+import { Sheet } from '../common/Sheet';
 
-const MAX_COVER_LETTER_LENGTH = 5000;
+const MAX_LETTER = 5000;
 
-interface ApplyModalProps {
-  visible: boolean;
-  jobId: string;
-  job: Pick<ApplicationJobBrief, 'title' | 'company_name' | 'employment_type'> & {
-    salary_min?: number | null;
-    salary_max?: number | null;
-    currency?: string;
+export function ApplyModal({ job, onClose }: { job: Job; onClose: () => void }) {
+  const [letter, setLetter] = useState('');
+  const [picked, setPicked] = useState<PickedFile | null>(null);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const resumesQuery = useResumes();
+  const apply = useApplyToJob();
+
+  const resumes = resumesQuery.data ?? [];
+  const defaultId = resumes.find((resume) => resume.is_default)?.id ?? null;
+  const resume = picked ?? chosenId ?? defaultId;
+
+  const pick = async () => {
+    setError(null);
+    try {
+      const file = await pickResume();
+      if (file) setPicked(file);
+    } catch (failure) {
+      setError(extractErrorMessage(failure));
+    }
   };
-  onClose: () => void;
-  onApplied: () => void;
-}
 
-export function ApplyModal(props: ApplyModalProps) {
+  const send = () => {
+    if (!resume) {
+      setError('Add your CV first.');
+      return;
+    }
+    setError(null);
+    apply.mutate(
+      { jobId: job.id, resume, coverLetter: letter },
+      {
+        onSuccess: () => {
+          onClose();
+          showMessage(`Your application for ${job.title} was sent.`);
+        },
+        onError: (failure) => setError(extractErrorMessage(failure)),
+      },
+    );
+  };
+
   return (
-    <Modal
-      visible={props.visible}
-      animationType="slide"
-      transparent
-      onRequestClose={props.onClose}
+    <Sheet
+      visible
+      title={`Apply to ${job.company.name}`}
+      onClose={onClose}
+      footer={
+        <Button
+          title="Send application"
+          onPress={send}
+          loading={apply.isPending}
+          style={styles.send}
+        />
+      }
     >
-      {props.visible ? <ApplyForm {...props} /> : null}
-    </Modal>
+      <Text style={styles.label}>Your CV</Text>
+      {resumesQuery.isLoading ? <Loading message="Loading your CVs" /> : null}
+      {resumes.map(({ id, file_name, size_bytes }) => (
+        <FileRow
+          key={id}
+          name={file_name}
+          size={size_bytes}
+          selected={resume === id}
+          onPress={() => {
+            setPicked(null);
+            setChosenId(id);
+          }}
+        />
+      ))}
+      {picked ? (
+        <FileRow name={picked.name} size={picked.size} selected onPress={() => void pick()} />
+      ) : null}
+      <Button
+        title={picked ? 'Choose another file' : 'Use a file from this phone'}
+        variant="outline"
+        onPress={() => void pick()}
+      />
+      <Text style={styles.hint}>PDF or Word, up to 5 MB</Text>
+
+      <Input
+        label="Cover letter (optional)"
+        placeholder="Why are you a good fit for this job?"
+        value={letter}
+        onChangeText={setLetter}
+        multiline
+        maxLength={MAX_LETTER}
+        containerStyle={styles.letter}
+      />
+      <Text style={styles.hint}>
+        The employer sees your profile, email address and phone number.
+      </Text>
+      <FormError message={error} />
+    </Sheet>
   );
 }
 
-function ApplyForm({ jobId, job, onClose, onApplied }: ApplyModalProps) {
-  const [coverLetter, setCoverLetter] = useState('');
-  const [resume, setResume] = useState<PickedResumeFile | null>(null);
-  const applyMutation = useApplyToJob();
-
-  const canSubmit =
-    resume !== null && coverLetter.length <= MAX_COVER_LETTER_LENGTH && !applyMutation.isPending;
-
-  const submit = () => {
-    if (!resume) return;
-    const formData = buildApplicationForm({
-      jobId,
-      resume,
-      coverLetter,
-    });
-    applyMutation.mutate(formData, {
-      onSuccess: () => {
-        Alert.alert(
-          'Application Sent',
-          `Your application for ${job.title} was submitted successfully.`,
-        );
-        onApplied();
-        onClose();
-      },
-      onError: (error) => {
-        Alert.alert(
-          'Application Failed',
-          extractErrorMessage(error, 'Could not submit your application. Please try again.'),
-        );
-      },
-    });
-  };
-
+function FileRow({
+  name,
+  size,
+  selected,
+  onPress,
+}: {
+  name: string;
+  size: number;
+  selected: boolean;
+  onPress: () => void;
+}) {
   return (
-    <KeyboardAvoidingView
-      style={styles.overlay}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <Pressable
+      accessibilityRole="radio"
+      aria-checked={selected}
+      accessibilityLabel={name}
+      onPress={onPress}
+      style={[styles.file, selected && styles.fileSelected]}
     >
-      <View style={styles.sheet}>
-          <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Apply</Text>
-            <Button title="Cancel" variant="ghost" onPress={onClose} fullWidth={false} />
-          </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled">
-            <View style={styles.jobSummary}>
-              <Text style={styles.jobTitle}>{job.title}</Text>
-              <Text style={styles.jobMeta}>
-                {job.company_name} · {formatEmploymentType(job.employment_type)}
-              </Text>
-              {job.currency ? (
-                <Text style={styles.jobSalary}>
-                  {formatSalaryRange(
-                    job.salary_min ?? null,
-                    job.salary_max ?? null,
-                    job.currency,
-                  )}
-                </Text>
-              ) : null}
-            </View>
-
-            <Text style={styles.sectionLabel}>Cover Letter (optional)</Text>
-            <TextInput
-              style={styles.coverLetterInput}
-              placeholder="Tell the employer why you are a great fit…"
-              placeholderTextColor={colors.textMuted}
-              value={coverLetter}
-              onChangeText={setCoverLetter}
-              multiline
-              textAlignVertical="top"
-              maxLength={MAX_COVER_LETTER_LENGTH}
-            />
-            <Text style={styles.charCount}>
-              {coverLetter.length}/{MAX_COVER_LETTER_LENGTH}
-            </Text>
-
-            <Text style={[styles.sectionLabel, styles.sectionSpacing]}>Resume *</Text>
-            <ResumeUploader file={resume} onChange={setResume} />
-          </ScrollView>
-
-          <View style={styles.footer}>
-            <Button
-              title="Submit Application"
-              onPress={submit}
-              loading={applyMutation.isPending}
-              disabled={!canSubmit}
-            />
-          </View>
-        </View>
-      </KeyboardAvoidingView>
+      <Ionicons
+        name={selected ? 'radio-button-on' : 'radio-button-off'}
+        size={20}
+        color={selected ? colors.primary : colors.textMuted}
+      />
+      <View style={styles.fileText}>
+        <Text style={styles.fileName} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={styles.hint}>{formatFileSize(size)}</Text>
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(16, 24, 40, 0.5)',
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg + 4,
-    borderTopRightRadius: radius.lg + 4,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    maxHeight: '92%',
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sheetTitle: {
-    fontSize: fontSize.lg,
-    fontFamily: fontFamily.bold,
-    color: colors.text,
-  },
-  jobSummary: {
-    marginTop: spacing.md,
-    gap: 2,
-    backgroundColor: colors.background,
-    borderRadius: radius.md,
-    padding: spacing.md - 2,
-  },
-  jobTitle: {
-    fontSize: fontSize.md,
-    fontFamily: fontFamily.bold,
-    color: colors.text,
-  },
-  jobMeta: {
-    fontSize: fontSize.sm,
-    color: colors.textMuted,
-  },
-  jobSalary: {
-    fontSize: fontSize.sm,
-    fontFamily: fontFamily.medium,
-    color: colors.primaryDark,
-  },
-  sectionLabel: {
-    marginTop: spacing.md + 2,
+  label: {
     marginBottom: spacing.sm,
     fontSize: fontSize.sm,
     fontFamily: fontFamily.medium,
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
-  sectionSpacing: {
-    marginTop: spacing.md,
-  },
-  coverLetterInput: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
-    padding: spacing.md - 2,
-    minHeight: 110,
-    fontSize: fontSize.sm + 1,
-    fontFamily: fontFamily.regular,
     color: colors.text,
   },
-  charCount: {
-    alignSelf: 'flex-end',
-    marginTop: spacing.xs,
-    fontSize: fontSize.sm - 2,
-    color: colors.textMuted,
+  file: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm + 2,
+    marginBottom: spacing.sm,
+    padding: spacing.sm + 4,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radius.md,
   },
-  footer: {
-    paddingTop: spacing.sm + 2,
-    paddingBottom: spacing.lg,
-  },
+  fileSelected: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
+  fileText: { flex: 1 },
+  fileName: { fontSize: fontSize.md, fontFamily: fontFamily.medium, color: colors.text },
+  hint: { marginTop: spacing.xs, fontSize: fontSize.sm, color: colors.textMuted },
+  letter: { marginTop: spacing.lg, marginBottom: spacing.xs },
+  send: { flex: 1 },
 });

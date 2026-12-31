@@ -7,6 +7,7 @@ import {
   getRefreshToken,
   saveTokens,
 } from '../utils/storage';
+import { isSessionInvalidError } from '../utils/errors';
 import { TokenResponse } from '../types';
 
 type UnauthorizedCallback = () => void | Promise<void>;
@@ -20,7 +21,8 @@ export function setOnUnauthorized(callback: UnauthorizedCallback): void {
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT_MS,
-  headers: { 'Content-Type': 'application/json' },
+  // Lists as `employment_type=contract&employment_type=internship`.
+  paramsSerializer: { indexes: null },
 });
 
 let refreshPromise: Promise<string> | null = null;
@@ -74,9 +76,12 @@ apiClient.interceptors.response.use(
           const accessToken = await refreshPromise;
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
           return apiClient(originalRequest);
-        } catch {
-          await clearSession();
-          await onUnauthorized?.();
+        } catch (refreshError) {
+          // A lost connection is no reason to sign someone out.
+          if (isSessionInvalidError(refreshError)) {
+            await clearSession();
+            await onUnauthorized?.();
+          }
         }
       } else {
         await clearSession();

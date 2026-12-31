@@ -102,6 +102,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run lint
+      - run: npm test
       - name: Bundle
         run: npx expo export --platform android --output-dir /tmp/bundle
 
@@ -137,6 +138,8 @@ jobs:
         working-directory: employer-dashboard
       - run: npm ci && npm run build
         working-directory: admin-dashboard
+      - run: npm ci && npx expo export --platform web
+        working-directory: mobile-app
       - run: npm ci && npx tsc --noEmit && npx playwright install --with-deps chromium
         working-directory: e2e
       - run: npx playwright test
