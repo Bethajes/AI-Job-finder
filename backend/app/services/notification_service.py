@@ -9,7 +9,6 @@ Week 7 additions: ``PushNotificationService`` for FCM push notifications
 plus async background-task wrappers for each notification event.
 """
 
-import asyncio
 import logging
 import re
 import uuid
@@ -19,12 +18,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.enums import ApplicationStatus
 from app.core.database import AsyncSessionLocal
+from app.core.enums import ApplicationStatus
 from app.models.device_token import DeviceToken, _hash_token
-from app.models.job import Job, JobStatus
+from app.models.job import Job
 from app.models.job_seeker import JobSeekerProfile
-from app.models.user import User, UserRole, DEFAULT_NOTIFICATION_PREFERENCES
+from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User, UserRole
 from app.repositories.notification_repository import DeviceTokenRepository
 from app.repositories.user_repository import UserRepository
 from app.services.email_service import EmailService

@@ -1,20 +1,18 @@
 import uuid
-from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
-    BadRequestException,
     ConflictException,
     UnauthorizedException,
 )
 from app.core.security import (
+    REFRESH_TOKEN_TYPE,
     create_access_token,
     create_refresh_token,
     get_password_hash,
     verify_password,
     verify_token,
-    REFRESH_TOKEN_TYPE,
 )
 from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
@@ -30,7 +28,7 @@ class AuthService:
         self,
         *,
         email: str,
-        phone: Optional[str],
+        phone: str | None,
         first_name: str,
         last_name: str,
         password: str,

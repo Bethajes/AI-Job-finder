@@ -11,7 +11,7 @@ employer/admin dashboard, and Expo mobile app.
 | PostgreSQL 14      | docker-compose service    | Same VM (managed volume)|
 | Redis 6            | docker-compose service    | Same VM                |
 | Employer/Admin web | `employer-dashboard/`     | Vercel                 |
-| Mobile app         | `ethiopian-jobs-mobile/`  | Google Play / App Store|
+| Mobile app         | `mobile-app/`  | Google Play / App Store|
 
 ## Prerequisites
 
@@ -54,24 +54,11 @@ docker compose -f docker-compose.prod.yml logs -f api
 ### 1.3 Create the first admin user
 
 ```bash
-docker compose -f docker-compose.prod.yml exec api python -c "
-import asyncio
-from app.core.database import async_session
-from app.services.auth_service import AuthService
-
-async def main():
-    async with async_session() as s:
-        user, _ = await AuthService(s).register(
-            email='admin@yourdomain.com',
-            first_name='Platform', last_name='Admin',
-            password='<strong-password>', role='admin',
-        )
-        print('created admin', user.id)
-
-asyncio.run(main())
-"
-# Then add the email to SUPER_ADMIN_EMAILS in .env.production and restart api.
+docker compose -f docker-compose.prod.yml --env-file .env.production exec api \
+  python scripts/create_admin.py admin@yourdomain.com '<strong-password>' First Last
 ```
+
+Then add the email to `SUPER_ADMIN_EMAILS` in `.env.production` and restart the API.
 
 ### 1.4 Reverse proxy & TLS
 
@@ -112,7 +99,7 @@ and the admin console (`/admin`, gated server-side by `requireAdmin`).
 ## 3. Mobile App Deployment
 
 1. Update the API endpoint in the Expo config
-   (`ethiopian-jobs-mobile/`) to point at `https://api.yourdomain.com/api/v1`.
+   (`mobile-app/`) to point at `https://api.yourdomain.com/api/v1`.
 2. Build native binaries with [EAS](https://docs.expo.dev/build/introduction/):
 
    ```bash
@@ -177,16 +164,16 @@ Redis holds only cache data – no backup required.
 
 ### Pre-launch
 
-- [x] All environment variables configured (`.env.production`, Vercel)
-- [x] Database migrations applied (automatic via `alembic upgrade head`)
+- [ ] All environment variables configured (`.env.production`, Vercel)
+- [ ] Database migrations applied (automatic via `alembic upgrade head`)
 - [ ] SSL certificates installed and HTTP→HTTPS redirect verified
-- [x] Security headers configured (CSP, HSTS) at reverse proxy
-- [x] Rate limiting implemented on auth + admin endpoints
-- [x] Backup strategy documented (§5) and first restore tested
-- [x] Monitoring & alerting set up (uptime check + Sentry)
-- [x] Error tracking integrated (Sentry DSN)
+- [ ] Security headers configured (CSP, HSTS) at reverse proxy
+- [ ] Rate limiting implemented on auth + admin endpoints
+- [ ] Backup strategy documented (§5) and first restore tested
+- [ ] Monitoring & alerting set up (uptime check + Sentry)
+- [ ] Error tracking integrated (Sentry DSN)
 - [ ] Load testing performed (see QA-CHECKLIST.md)
-- [x] Documentation complete (this guide + docs/QA-CHECKLIST.md)
+- [ ] Documentation complete (this guide + docs/QA-CHECKLIST.md)
 
 ### Post-launch monitoring
 

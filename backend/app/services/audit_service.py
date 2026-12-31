@@ -8,8 +8,9 @@ things that actually happened.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,13 +50,13 @@ class AuditService:
     async def log(
         self,
         *,
-        admin_id: Optional[uuid.UUID],
+        admin_id: uuid.UUID | None,
         action_type: AdminActionType | str,
         resource_type: AdminResourceType | str,
-        resource_id: Optional[uuid.UUID] = None,
-        changes: Optional[dict[str, Any]] = None,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        resource_id: uuid.UUID | None = None,
+        changes: dict[str, Any] | None = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> AdminLog:
         """Record one admin action (flushed; caller owns the commit)."""
         return await self.repository.create(
@@ -72,18 +73,18 @@ class AuditService:
             changes=changes,
             ip_address=ip_address,
             user_agent=user_agent,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
 
     async def list_logs(
         self,
         *,
-        admin_id: Optional[uuid.UUID] = None,
-        action_type: Optional[str] = None,
-        resource_type: Optional[str] = None,
-        resource_id: Optional[uuid.UUID] = None,
-        start_date: Optional[datetime] = None,
-        end_date: Optional[datetime] = None,
+        admin_id: uuid.UUID | None = None,
+        action_type: str | None = None,
+        resource_type: str | None = None,
+        resource_id: uuid.UUID | None = None,
+        start_date: datetime | None = None,
+        end_date: datetime | None = None,
         page: int = 1,
         limit: int = 20,
     ) -> tuple[Sequence[AdminLog], int]:

@@ -17,7 +17,7 @@ foundation with authentication.
 ## Getting Started
 
 ```bash
-cd ethiopian-jobs-mobile
+cd mobile-app
 npm install
 cp .env.example .env   # point EXPO_PUBLIC_API_URL at your backend
 npx expo start
@@ -38,7 +38,7 @@ code with Expo Go.
 ## Project Structure
 
 ```
-ethiopian-jobs-mobile/
+mobile-app/
 ├── App.tsx                    # Root: providers + navigation gate
 ├── index.js                   # Expo entry point
 ├── app.json                   # Expo config

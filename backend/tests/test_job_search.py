@@ -2,7 +2,7 @@
 
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -22,7 +22,7 @@ EMPLOYER_PAYLOAD = {
 
 
 def _future_deadline(days: int = 30) -> str:
-    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
 
 
 def _job_payload(company_id: str, **overrides) -> dict:
@@ -109,7 +109,7 @@ async def _backdate_job(job_id: str, days: int) -> None:
     from app.core.database import AsyncSessionLocal
     from app.models.job import Job
 
-    posted = datetime.now(timezone.utc) - timedelta(days=days)
+    posted = datetime.now(UTC) - timedelta(days=days)
     async with AsyncSessionLocal() as db:
         result = await db.execute(select(Job).where(Job.id == uuid.UUID(job_id)))
         job = result.scalar_one()

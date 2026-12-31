@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -47,7 +47,7 @@ def coerce_status(value: Any) -> Any:
 
 class ApplicationCreate(BaseModel):
     job_id: uuid.UUID
-    cover_letter: Optional[str] = Field(None, max_length=5000)
+    cover_letter: str | None = Field(None, max_length=5000)
     source: ApplicationSourceLiteral = "web"
 
 
@@ -58,8 +58,8 @@ class ApplicationStatusUpdate(BaseModel):
     """Employer-driven status change (+ optional notes / interview date)."""
 
     status: ApplicationStatusLiteral
-    employer_notes: Optional[str] = Field(None, max_length=5000)
-    interview_date: Optional[datetime] = None
+    employer_notes: str | None = Field(None, max_length=5000)
+    interview_date: datetime | None = None
 
     @model_validator(mode="after")
     def validate_interview_date(self) -> "ApplicationStatusUpdate":
@@ -71,7 +71,7 @@ class ApplicationStatusUpdate(BaseModel):
 
 
 class ApplicationWithdraw(BaseModel):
-    reason: Optional[str] = Field(None, max_length=1000)
+    reason: str | None = Field(None, max_length=1000)
 
 
 # ── Nested views ────────────────────────────────────────────────────
@@ -85,7 +85,7 @@ class ApplicationJobBrief(BaseModel):
     id: uuid.UUID
     title: str
     employment_type: str
-    location: Optional[str] = None
+    location: str | None = None
     is_remote: bool = False
     company_name: str = ""
 
@@ -113,9 +113,9 @@ class ApplicantSummary(BaseModel):
     id: uuid.UUID
     full_name: str
     email: str
-    headline: Optional[str] = None
-    location: Optional[str] = None
-    experience_years: Optional[int] = None
+    headline: str | None = None
+    location: str | None = None
+    experience_years: int | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -146,14 +146,14 @@ class _ApplicationFields(BaseModel):
     job_id: uuid.UUID
     applicant_id: uuid.UUID
     status: ApplicationStatusLiteral
-    cover_letter: Optional[str] = None
+    cover_letter: str | None = None
     resume_url: str
     additional_documents: list[Any] = Field(default_factory=list)
     source: ApplicationSourceLiteral = "web"
     applied_at: datetime
     updated_at: datetime
-    viewed_at: Optional[datetime] = None
-    interview_date: Optional[datetime] = None
+    viewed_at: datetime | None = None
+    interview_date: datetime | None = None
     job: ApplicationJobBrief
     applicant: ApplicantSummary
 
@@ -163,8 +163,8 @@ class _ApplicationFields(BaseModel):
 class ApplicationEmployerView(_ApplicationFields):
     """Full application view for employers (includes private notes)."""
 
-    employer_notes: Optional[str] = None
-    ip_address: Optional[str] = None
+    employer_notes: str | None = None
+    ip_address: str | None = None
 
 
 class ApplicationSeekerView(_ApplicationFields):

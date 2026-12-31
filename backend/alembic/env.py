@@ -1,13 +1,12 @@
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import pool
-
-from app.core.config import settings
-from app.core.database import Base
 
 # Import models so their tables are registered on Base.metadata.
 import app.models  # noqa: F401
+from alembic import context
+from app.core.config import settings
+from app.core.database import Base
 
 config = context.config
 

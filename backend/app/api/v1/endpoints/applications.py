@@ -2,17 +2,17 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import (
     APIRouter,
     BackgroundTasks,
     Depends,
+    File,
     Form,
     Query,
     Request,
     UploadFile,
-    File,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,11 +34,11 @@ from app.schemas.application import (
 from app.services.application_service import ApplicationService
 from app.services.notification_service import (
     send_application_confirmation,
+    send_application_confirmation_push,
     send_employer_new_application_notification,
     send_status_update_notification,
-    send_withdrawal_confirmation,
-    send_application_confirmation_push,
     send_status_update_push,
+    send_withdrawal_confirmation,
 )
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -50,7 +50,7 @@ def _get_application_service(session: AsyncSession) -> ApplicationService:
     return ApplicationService(session)
 
 
-def _client_ip(request: Request) -> Optional[str]:
+def _client_ip(request: Request) -> str | None:
     """Client IP for analytics; honors the first X-Forwarded-For hop."""
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
@@ -66,7 +66,7 @@ async def apply_to_job(
     background_tasks: BackgroundTasks,
     request: Request,
     job_id: uuid.UUID = Form(...),
-    cover_letter: Optional[str] = Form(None, max_length=5000),
+    cover_letter: str | None = Form(None, max_length=5000),
     source: ApplicationSource = Form(ApplicationSource.WEB),
     resume: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
@@ -136,10 +136,10 @@ async def list_my_applications(
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    status: Optional[ApplicationStatus] = None,
-    applied_from: Optional[datetime] = None,
-    applied_to: Optional[datetime] = None,
-    job_title: Optional[str] = Query(None, max_length=200),
+    status: ApplicationStatus | None = None,
+    applied_from: datetime | None = None,
+    applied_to: datetime | None = None,
+    job_title: str | None = Query(None, max_length=200),
 ) -> MyApplicationsListResponse:
     """All applications of the authenticated job seeker (newest first)."""
     service = _get_application_service(session)
@@ -175,10 +175,10 @@ async def list_company_applications(
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    job_id: Optional[uuid.UUID] = None,
-    status: Optional[ApplicationStatus] = None,
-    applied_from: Optional[datetime] = None,
-    applied_to: Optional[datetime] = None,
+    job_id: uuid.UUID | None = None,
+    status: ApplicationStatus | None = None,
+    applied_from: datetime | None = None,
+    applied_to: datetime | None = None,
     sort_by: str = Query("applied_at", pattern="^(applied_at|status)$"),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
 ) -> CompanyApplicationsListResponse:
@@ -290,7 +290,7 @@ async def withdraw_application(
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
-    body: Optional[ApplicationWithdraw] = None,
+    body: ApplicationWithdraw | None = None,
 ) -> ApplicationActionResponse:
     """Withdraw an active application (applicant only).
 

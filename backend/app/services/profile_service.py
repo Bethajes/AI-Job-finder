@@ -1,15 +1,12 @@
-from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.company import Company
 from app.models.job_seeker import JobSeekerProfile
-from app.models.user import User
-
 
 # Weights for job seeker profile completeness
 JOB_SEEKER_FIELDS: dict[str, int] = {

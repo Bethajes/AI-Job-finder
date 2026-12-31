@@ -1,9 +1,9 @@
 """Device token CRUD operations (Week 7)."""
 
 import uuid
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.device_token import DeviceToken, _hash_token
@@ -49,7 +49,7 @@ class DeviceTokenRepository:
         await self.session.refresh(device_token)
         return device_token
 
-    async def get_by_token_hash(self, token_hash: str) -> Optional[DeviceToken]:
+    async def get_by_token_hash(self, token_hash: str) -> DeviceToken | None:
         result = await self.session.execute(
             select(DeviceToken).where(DeviceToken.token_hash == token_hash)
         )

@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import (
     APIRouter,
@@ -54,10 +54,10 @@ async def list_companies(
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    search: Optional[str] = Query(None, max_length=200),
-    verification_status: Optional[VerificationStatus] = None,
-    created_from: Optional[datetime] = None,
-    created_to: Optional[datetime] = None,
+    search: str | None = Query(None, max_length=200),
+    verification_status: VerificationStatus | None = None,
+    created_from: datetime | None = None,
+    created_to: datetime | None = None,
 ) -> AdminCompanyListResponse:
     """All companies with verification / search / date filters."""
     service = _get_service(session)

@@ -15,18 +15,21 @@ import sys
 
 sys.path.insert(0, ".")
 
+from datetime import UTC
+
+from sqlalchemy import select  # noqa: E402
+
 from app.core.database import AsyncSessionLocal  # noqa: E402
 from app.core.security import get_password_hash  # noqa: E402
 from app.models.user import User, UserRole  # noqa: E402
-from sqlalchemy import select  # noqa: E402
 
 
 async def create_admin(email: str, password: str, first_name: str, last_name: str) -> None:
     async with AsyncSessionLocal() as session:
-        existing = await session.execute(select(User).where(User.email == email))
-        if existing.scalar_one_or_none() is not None:
+        result = await session.execute(select(User).where(User.email == email))
+        user = result.scalar_one_or_none()
+        if user is not None:
             print(f"User {email} already exists; promoting to admin.")
-            user = existing.scalar_one()
         else:
             user = User(
                 email=email,
@@ -48,9 +51,9 @@ async def create_admin(email: str, password: str, first_name: str, last_name: st
 
 
 def user_email_verified_at():
-    from datetime import datetime, timezone
+    from datetime import datetime
 
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def main() -> None:

@@ -1,5 +1,4 @@
 import logging
-from typing import Optional
 
 import httpx
 
@@ -15,7 +14,7 @@ class EmailService:
     def __init__(self) -> None:
         self.api_key = settings.RESEND_API_KEY
         self.from_email = settings.EMAIL_FROM
-        self._client: Optional[httpx.AsyncClient] = None
+        self._client: httpx.AsyncClient | None = None
 
     async def _get_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:

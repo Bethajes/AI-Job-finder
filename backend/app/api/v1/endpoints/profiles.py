@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, UploadFile, File
+from fastapi import APIRouter, Depends, File, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.dependencies import get_current_user
 from app.core.database import get_db
-from app.core.exceptions import BadRequestException, ForbiddenException
+from app.core.exceptions import ForbiddenException
 from app.models.user import User, UserRole
 from app.schemas.profile import (
     CompanyProfileResponse,
@@ -14,7 +15,6 @@ from app.schemas.profile import (
 )
 from app.services.profile_service import ProfileService
 from app.services.upload_service import upload_service
-from app.api.v1.dependencies import get_current_user
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
 
@@ -74,7 +74,7 @@ async def upload_job_seeker_photo(
     )
 
     service = _get_profile_service(session)
-    profile = await service.update_job_seeker_profile(
+    await service.update_job_seeker_profile(
         current_user.id, {"profile_picture_url": url}
     )
     return PhotoUploadResponse(url=url)
@@ -173,7 +173,7 @@ async def upload_company_photo(
     )
 
     service = _get_profile_service(session)
-    company = await service.update_company_profile(
+    await service.update_company_profile(
         current_user.id,
         _uuid.UUID(company_id),
         {"profile_picture_url": url},

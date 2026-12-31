@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.dependencies import get_current_user
 from app.core.database import get_db
-from app.models.user import User, DEFAULT_NOTIFICATION_PREFERENCES
+from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User
 from app.schemas.notification import (
     DeviceTokenActionResponse,
     DeviceTokenCreate,

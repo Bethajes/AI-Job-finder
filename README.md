@@ -2,10 +2,10 @@
 
 A modern job-finding platform built for the Ethiopian market.
 
-**Status:** V1 — Weeks 1–12 complete (API, mobile, employer dashboard, admin dashboard, production deployment)
+**Status:** V1 in development. See the [roadmap](docs/Roadmap.md) and the [implementation audit](docs/Audit.md).
 
 - **Backend:** FastAPI modular monolith — see [`backend/README.md`](backend/README.md)
-- **Mobile:** React Native + Expo (`mobile-app/`, `ethiopian-jobs-mobile/`)
+- **Mobile:** React Native + Expo (`mobile-app/`)
 - **Employer Dashboard:** Next.js (`employer-dashboard/`)
 - **Admin Dashboard:** served by the Next.js app at `/admin` (role-gated)
 - **Docs:** [`docs/`](docs/)
@@ -17,8 +17,21 @@ A modern job-finding platform built for the Ethiopian market.
 cd backend
 cp .env.example .env   # then fill in real values
 python -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/alembic upgrade head
 .venv/bin/uvicorn app.main:app --reload
+```
+
+Or start the API with PostgreSQL and Redis in Docker:
+
+```bash
+cd backend && docker compose up --build
+```
+
+Run the tests (they create and use their own `*_test` databases):
+
+```bash
+cd backend && .venv/bin/pytest -n auto
 ```
 
 - API docs (Swagger): http://localhost:8000/docs

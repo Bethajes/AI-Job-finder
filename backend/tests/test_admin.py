@@ -1,6 +1,7 @@
 """Week 8: admin dashboard & management system tests."""
 
 import uuid
+from datetime import UTC
 
 import pytest
 from httpx import AsyncClient
@@ -41,9 +42,9 @@ EMPLOYER = {
 
 
 def _future_deadline(days: int = 30) -> str:
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
-    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
 
 
 async def _cleanup() -> None:

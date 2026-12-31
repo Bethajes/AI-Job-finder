@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     JSON,
@@ -74,10 +74,10 @@ class Job(Base):
     # Core content
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    requirements: Mapped[Optional[list]] = mapped_column(
+    requirements: Mapped[list | None] = mapped_column(
         JSON, nullable=True, default=list
     )
-    responsibilities: Mapped[Optional[list]] = mapped_column(
+    responsibilities: Mapped[list | None] = mapped_column(
         JSON, nullable=True, default=list
     )
 
@@ -88,16 +88,16 @@ class Job(Base):
     experience_level: Mapped[ExperienceLevel] = mapped_column(
         String(20), nullable=False, default=ExperienceLevel.entry
     )
-    salary_min: Mapped[Optional[Decimal]] = mapped_column(
+    salary_min: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2), nullable=True
     )
-    salary_max: Mapped[Optional[Decimal]] = mapped_column(
+    salary_max: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2), nullable=True
     )
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="ETB")
 
     # Location
-    location: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_remote: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     # Full-text search (PostgreSQL generated column, kept in sync by the DB).
@@ -132,13 +132,13 @@ class Job(Base):
     status: Mapped[JobStatus] = mapped_column(
         String(20), nullable=False, default=JobStatus.draft, index=True
     )
-    application_deadline: Mapped[Optional[datetime]] = mapped_column(
+    application_deadline: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    posted_date: Mapped[Optional[datetime]] = mapped_column(
+    posted_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
-    closing_date: Mapped[Optional[datetime]] = mapped_column(
+    closing_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 
@@ -150,8 +150,8 @@ class Job(Base):
 
     # Optional extras
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    tags: Mapped[Optional[list]] = mapped_column(JSON, nullable=True, default=list)
+    category: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    tags: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
 
     # Week 8: moderation (hidden jobs are excluded from public listings).
     is_hidden: Mapped[bool] = mapped_column(
@@ -160,8 +160,8 @@ class Job(Base):
     is_flagged: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
-    flagged_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    admin_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    flagged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    admin_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

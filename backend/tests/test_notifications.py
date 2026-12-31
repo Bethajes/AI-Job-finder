@@ -1,6 +1,5 @@
 """Week 7: device-token and notification-preferences endpoint tests."""
 
-import json
 import logging
 
 import pytest
@@ -153,7 +152,7 @@ async def test_remove_device_token_returns_200(client: AsyncClient):
         "DELETE",
         f"{API}/device-tokens",
         headers=await _auth_headers(token),
-        content=json.dumps({"device_token": "fcm-token-to-remove"}),
+        json={"device_token": "fcm-token-to-remove"},
     )
     assert resp.status_code == 200, resp.text
     assert "removed" in resp.json()["message"].lower()
@@ -165,7 +164,7 @@ async def test_remove_nonexistent_token_returns_200_gracefully(client: AsyncClie
         "DELETE",
         f"{API}/device-tokens",
         headers=await _auth_headers(token),
-        content=json.dumps({"device_token": "never-registered-token"}),
+        json={"device_token": "never-registered-token"},
     )
     assert resp.status_code == 200, resp.text
     assert "not found" in resp.json()["message"].lower()
@@ -260,10 +259,11 @@ async def test_apply_triggers_push_task_without_error(client: AsyncClient, caplo
     employer_token = await _register(client, EMPLOYER)
     seeker_token = await _register(client, SEEKER)
 
+    from sqlalchemy import select
+
     from app.core.database import AsyncSessionLocal
     from app.models.company import Company
     from app.models.user import User
-    from sqlalchemy import select
 
     async with AsyncSessionLocal() as db:
         result = await db.execute(select(User).where(User.email == EMPLOYER["email"]))

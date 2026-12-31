@@ -1,19 +1,19 @@
 from app.schemas.auth import (
+    RefreshTokenRequest,
+    TokenResponse,
     UserCreate,
     UserLogin,
-    TokenResponse,
-    RefreshTokenRequest,
 )
 from app.schemas.user import (
+    ChangePasswordRequest,
+    CompanyCreate,
+    CompanyResponse,
+    CompanyUpdate,
+    JobSeekerProfileCreate,
+    JobSeekerProfileResponse,
+    JobSeekerProfileUpdate,
     UserResponse,
     UserUpdate,
-    ChangePasswordRequest,
-    JobSeekerProfileCreate,
-    JobSeekerProfileUpdate,
-    JobSeekerProfileResponse,
-    CompanyCreate,
-    CompanyUpdate,
-    CompanyResponse,
 )
 
 __all__ = [

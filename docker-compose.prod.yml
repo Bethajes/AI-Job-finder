@@ -1,5 +1,5 @@
-# Ethiopian Job Platform – production stack (backend API + data stores).
-# The Next.js web dashboard is deployed separately on Vercel (see DEPLOYMENT.md).
+# JobFinder – production stack (backend API + data stores).
+# The Next.js web apps are deployed separately on Vercel (see DEPLOYMENT.md).
 #
 # Usage:
 #   cp .env.production.example .env.production   # fill in real values
@@ -7,7 +7,7 @@
 
 services:
   db:
-    image: postgres:14-alpine
+    image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -23,7 +23,7 @@ services:
     # Not exposed publicly; reach it via `docker compose exec db psql`.
 
   redis:
-    image: redis:6-alpine
+    image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
@@ -62,8 +62,10 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    volumes:
+      - uploads:/app/uploads
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     restart: unless-stopped
     logging:
       driver: json-file
@@ -74,3 +76,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  uploads:

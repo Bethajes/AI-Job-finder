@@ -1,6 +1,7 @@
 """Week 7: saved-jobs endpoints tests."""
 
-import logging
+
+from datetime import UTC
 
 import pytest
 from httpx import AsyncClient
@@ -28,8 +29,8 @@ EMPLOYER = {
 
 
 def _future_deadline(days: int = 30) -> str:
-    from datetime import datetime, timedelta, timezone
-    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    from datetime import datetime, timedelta
+    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
 
 
 def _job_payload(company_id: str) -> dict:

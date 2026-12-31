@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,13 +47,13 @@ async def list_jobs(
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    status: Optional[JobStatus] = None,
-    company_id: Optional[uuid.UUID] = None,
+    status: JobStatus | None = None,
+    company_id: uuid.UUID | None = None,
     flagged_only: bool = False,
     hidden_only: bool = False,
-    search: Optional[str] = Query(None, max_length=200),
-    created_from: Optional[datetime] = None,
-    created_to: Optional[datetime] = None,
+    search: str | None = Query(None, max_length=200),
+    created_from: datetime | None = None,
+    created_to: datetime | None = None,
 ) -> AdminJobListResponse:
     """All jobs with moderation filters (status, flagged, hidden, dates)."""
     service = _get_service(session)

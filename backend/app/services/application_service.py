@@ -1,7 +1,8 @@
 import logging
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,13 +31,13 @@ logger = logging.getLogger(__name__)
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
-def _ensure_aware(value: Optional[datetime]) -> Optional[datetime]:
+def _ensure_aware(value: datetime | None) -> datetime | None:
     if value is None:
         return None
-    return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
 class ApplicationService:
@@ -52,10 +53,10 @@ class ApplicationService:
         user: User,
         job_id: uuid.UUID,
         resume_file: Any,
-        cover_letter: Optional[str] = None,
+        cover_letter: str | None = None,
         source: ApplicationSource = ApplicationSource.WEB,
-        ip_address: Optional[str] = None,
-        additional_documents: Optional[list[dict[str, str]]] = None,
+        ip_address: str | None = None,
+        additional_documents: list[dict[str, str]] | None = None,
     ) -> Application:
         """Validate and record a new job application (uploads the resume)."""
         if user.role != UserRole.job_seeker:
@@ -226,10 +227,10 @@ class ApplicationService:
         self,
         *,
         user: User,
-        status: Optional[ApplicationStatus] = None,
-        applied_after: Optional[datetime] = None,
-        applied_before: Optional[datetime] = None,
-        job_title: Optional[str] = None,
+        status: ApplicationStatus | None = None,
+        applied_after: datetime | None = None,
+        applied_before: datetime | None = None,
+        job_title: str | None = None,
         page: int = 1,
         limit: int = 20,
     ) -> tuple[Sequence[Application], int]:
@@ -248,10 +249,10 @@ class ApplicationService:
         self,
         *,
         user: User,
-        job_id: Optional[uuid.UUID] = None,
-        status: Optional[ApplicationStatus] = None,
-        applied_after: Optional[datetime] = None,
-        applied_before: Optional[datetime] = None,
+        job_id: uuid.UUID | None = None,
+        status: ApplicationStatus | None = None,
+        applied_after: datetime | None = None,
+        applied_before: datetime | None = None,
         sort_by: str = "applied_at",
         sort_order: str = "desc",
         page: int = 1,
@@ -336,7 +337,7 @@ class ApplicationService:
 
     @staticmethod
     def _validate_date_range(
-        applied_after: Optional[datetime], applied_before: Optional[datetime]
+        applied_after: datetime | None, applied_before: datetime | None
     ) -> None:
         if applied_after is not None and applied_before is not None:
             if _ensure_aware(applied_after) > _ensure_aware(applied_before):

@@ -1,33 +1,57 @@
+# Local development stack: API + PostgreSQL + Redis.
+#
+#   cd backend && docker compose up --build
+#
+# Migrations run automatically before the API starts.
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: jobplatform
+      POSTGRES_DB: jobfinder
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d jobfinder"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   backend:
     build: .
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     environment:
-      APP_ENV: ${APP_ENV:-development}
-      DEBUG: ${DEBUG:-True}
-      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/jobplatform
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me}
-      SECRET_KEY: ${SECRET_KEY:-change-me}
+      APP_ENV: development
+      DEBUG: "True"
+      DATABASE_URL: postgresql+asyncpg://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/jobfinder
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-local-development-only-secret-key}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-only-jwt-secret-key}
+      EMAIL_FROM: ${EMAIL_FROM:-no-reply@localhost}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
     ports:
       - "8000:8000"
+    volumes:
+      - ./app:/app/app
+      - ./alembic:/app/alembic
+      - uploads:/app/uploads
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  uploads:

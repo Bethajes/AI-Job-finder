@@ -9,8 +9,8 @@ from app.core.pagination import compute_pagination
 from app.models.user import User
 from app.schemas.saved_job import (
     SavedJobActionResponse,
-    SavedJobView,
     SavedJobsListResponse,
+    SavedJobView,
 )
 from app.services.saved_job_service import SavedJobService
 
@@ -61,7 +61,6 @@ async def save_job(
         user_id=current_user.id,
         job_id=_uuid.UUID(job_id),
     )
-    code = 201 if is_new else 200
     return SavedJobActionResponse(
         id=saved_job.id,
         job_id=saved_job.job_id,

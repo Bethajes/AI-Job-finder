@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -21,9 +21,9 @@ JobModerationActionLiteral = Literal[
 class UserAdminUpdate(BaseModel):
     """Fields an admin may change on another user."""
 
-    role: Optional[UserRoleLiteral] = None
-    is_active: Optional[bool] = None
-    is_verified: Optional[bool] = None
+    role: UserRoleLiteral | None = None
+    is_active: bool | None = None
+    is_verified: bool | None = None
 
     @model_validator(mode="after")
     def at_least_one_field(self) -> "UserAdminUpdate":
@@ -34,12 +34,12 @@ class UserAdminUpdate(BaseModel):
 
 class CompanyVerificationRequest(BaseModel):
     status: VerificationStatusLiteral
-    admin_notes: Optional[str] = Field(None, max_length=2000)
+    admin_notes: str | None = Field(None, max_length=2000)
 
 
 class JobModerationRequest(BaseModel):
     action: JobModerationActionLiteral
-    admin_notes: Optional[str] = Field(None, max_length=2000)
+    admin_notes: str | None = Field(None, max_length=2000)
 
 
 # ── User management responses ───────────────────────────────────────
@@ -48,10 +48,10 @@ class JobModerationRequest(BaseModel):
 class SeekerProfileBrief(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    title: Optional[str] = None
+    title: str | None = None
     skills: list[Any] = Field(default_factory=list)
-    experience_years: Optional[int] = None
-    city: Optional[str] = None
+    experience_years: int | None = None
+    city: str | None = None
 
 
 class OwnedCompanyBrief(BaseModel):
@@ -70,20 +70,20 @@ class AdminUserListItem(BaseModel):
 
     id: uuid.UUID
     email: str
-    phone: Optional[str] = None
+    phone: str | None = None
     first_name: str
     last_name: str
     role: str
     is_active: bool
     is_verified: bool
     created_at: datetime
-    last_login: Optional[datetime] = None
+    last_login: datetime | None = None
 
 
 class AdminUserDetail(AdminUserListItem):
     """Complete user profile incl. role-specific data and stats."""
 
-    job_seeker_profile: Optional[SeekerProfileBrief] = None
+    job_seeker_profile: SeekerProfileBrief | None = None
     companies: list[OwnedCompanyBrief] = Field(default_factory=list)
     application_stats: dict[str, Any] = Field(default_factory=dict)
     job_stats: dict[str, Any] = Field(default_factory=dict)
@@ -127,21 +127,21 @@ class AdminCompanyListItem(BaseModel):
     id: uuid.UUID
     name: str
     slug: str
-    industry: Optional[str] = None
-    city: Optional[str] = None
+    industry: str | None = None
+    city: str | None = None
     is_active: bool
-    verification_status: Optional[str] = None
+    verification_status: str | None = None
     is_verified: bool
-    admin_notes: Optional[str] = None
+    admin_notes: str | None = None
     created_at: datetime
 
 
 class AdminCompanyDetail(AdminCompanyListItem):
     owner: CompanyOwnerBrief
-    description: Optional[str] = None
+    description: str | None = None
     job_count: int = 0
     total_applications: int = 0
-    verified_at: Optional[datetime] = None
+    verified_at: datetime | None = None
 
 
 class AdminCompanyListResponse(BaseModel):
@@ -172,22 +172,22 @@ class AdminJobListItem(BaseModel):
     title: str
     status: str
     employment_type: str
-    location: Optional[str] = None
-    category: Optional[str] = None
+    location: str | None = None
+    category: str | None = None
     company_id: uuid.UUID
     company: AdminJobCompanyBrief
     views_count: int
     applications_count: int
     is_hidden: bool
     is_flagged: bool
-    flagged_at: Optional[datetime] = None
-    posted_date: Optional[datetime] = None
+    flagged_at: datetime | None = None
+    posted_date: datetime | None = None
     created_at: datetime
 
 
 class AdminJobDetail(AdminJobListItem):
     description: str
-    admin_notes: Optional[str] = None
+    admin_notes: str | None = None
     application_stats: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -209,14 +209,14 @@ class AdminLogEntry(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    admin_id: Optional[uuid.UUID] = None
-    admin_email: Optional[str] = None
+    admin_id: uuid.UUID | None = None
+    admin_email: str | None = None
     action_type: str
     resource_type: str
-    resource_id: Optional[uuid.UUID] = None
-    changes: Optional[dict[str, Any]] = None
-    ip_address: Optional[str] = None
-    user_agent: Optional[str] = None
+    resource_id: uuid.UUID | None = None
+    changes: dict[str, Any] | None = None
+    ip_address: str | None = None
+    user_agent: str | None = None
     created_at: datetime
 
     @model_validator(mode="before")

@@ -1,17 +1,17 @@
 import enum
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, Optional
 
-from sqlalchemy import JSON, String, Boolean, DateTime, func
+from sqlalchemy import JSON, Boolean, DateTime, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
 if TYPE_CHECKING:
-    from app.models.job_seeker import JobSeekerProfile
     from app.models.company import Company
+    from app.models.job_seeker import JobSeekerProfile
 
 DEFAULT_NOTIFICATION_PREFERENCES: dict[str, Any] = {
     "application_updates": True,
@@ -36,7 +36,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(
         String(255), unique=True, index=True, nullable=False
     )
-    phone: Mapped[Optional[str]] = mapped_column(
+    phone: Mapped[str | None] = mapped_column(
         String(20), unique=True, index=True, nullable=True
     )
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -59,15 +59,15 @@ class User(Base):
         onupdate=func.now(),
         nullable=False,
     )
-    last_login: Mapped[Optional[datetime]] = mapped_column(
+    last_login: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    email_verified_at: Mapped[Optional[datetime]] = mapped_column(
+    email_verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 
     # Week 7: push notification preferences (JSON with sensible defaults)
-    notification_preferences: Mapped[Optional[dict]] = mapped_column(
+    notification_preferences: Mapped[dict | None] = mapped_column(
         JSON, nullable=True
     )
 

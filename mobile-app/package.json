@@ -1,5 +1,5 @@
 {
-  "name": "ethiopian-jobs-mobile",
+  "name": "jobfinder-mobile",
   "main": "./index.js",
   "version": "1.0.0",
   "dependencies": {

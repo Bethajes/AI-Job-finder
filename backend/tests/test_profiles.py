@@ -5,11 +5,6 @@ from httpx import AsyncClient
 from sqlalchemy import select, text
 
 from app.core.config import settings
-from app.core.security import (
-    create_access_token,
-    create_email_verification_token,
-    EMAIL_VERIFICATION_TOKEN_TYPE,
-)
 
 API = settings.API_V1_PREFIX
 
@@ -160,7 +155,7 @@ async def test_update_company_profile(client: AsyncClient) -> None:
     from app.models.company import Company
     from app.models.user import User
 
-    user_id = await _get_user_id(client, token)
+    await _get_user_id(client, token)
 
     async with AsyncSessionLocal() as db:
         result = await db.execute(

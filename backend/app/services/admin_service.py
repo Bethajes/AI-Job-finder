@@ -8,8 +8,9 @@ so the audit trail is atomic with the change it describes.
 
 import logging
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,10 +34,10 @@ logger = logging.getLogger(__name__)
 _SORTABLE_USER_FIELDS = {"created_at", "last_login", "email"}
 
 
-def _ensure_aware(value: Optional[datetime]) -> Optional[datetime]:
+def _ensure_aware(value: datetime | None) -> datetime | None:
     if value is None:
         return None
-    return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
 class AdminService:
@@ -50,10 +51,10 @@ class AdminService:
     async def list_users(
         self,
         *,
-        search: Optional[str] = None,
-        role: Optional[str] = None,
-        is_active: Optional[bool] = None,
-        is_verified: Optional[bool] = None,
+        search: str | None = None,
+        role: str | None = None,
+        is_active: bool | None = None,
+        is_verified: bool | None = None,
         sort_by: str = "created_at",
         sort_order: str = "desc",
         page: int = 1,
@@ -92,8 +93,8 @@ class AdminService:
         admin: User,
         user_id: uuid.UUID,
         data: dict[str, Any],
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> User:
         """Change role / activation / verification on a user account."""
         user = await self.get_user_detail(user_id)
@@ -143,8 +144,8 @@ class AdminService:
         admin: User,
         user_id: uuid.UUID,
         hard: bool = False,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> dict[str, Any]:
         """Soft-delete by default (deactivate); hard delete cascades data."""
         if user_id == admin.id:
@@ -179,14 +180,14 @@ class AdminService:
         *,
         admin: User,
         user_id: uuid.UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> User:
         """Manually mark a user's email as verified."""
         user = await self.get_user_detail(user_id)
         user.is_verified = True
         if hasattr(user, "email_verified_at"):
-            user.email_verified_at = datetime.now(timezone.utc)
+            user.email_verified_at = datetime.now(UTC)
 
         await self.audit.log(
             admin_id=admin.id,
@@ -206,10 +207,10 @@ class AdminService:
     async def list_companies(
         self,
         *,
-        search: Optional[str] = None,
-        verification_status: Optional[VerificationStatus] = None,
-        created_after: Optional[datetime] = None,
-        created_before: Optional[datetime] = None,
+        search: str | None = None,
+        verification_status: VerificationStatus | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
         page: int = 1,
         limit: int = 20,
     ) -> tuple[Sequence[Company], int]:
@@ -243,9 +244,9 @@ class AdminService:
         admin: User,
         company_id: uuid.UUID,
         status: VerificationStatus | str,
-        admin_notes: Optional[str] = None,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        admin_notes: str | None = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> Company:
         """Approve / reject / reset a company's verification."""
         company = await self._get_company(company_id)
@@ -257,7 +258,7 @@ class AdminService:
         company.verification_status = new_status.value
         company.is_verified = new_status == VerificationStatus.APPROVED
         company.verified_at = (
-            datetime.now(timezone.utc)
+            datetime.now(UTC)
             if new_status == VerificationStatus.APPROVED
             else None
         )
@@ -289,8 +290,8 @@ class AdminService:
         admin: User,
         company_id: uuid.UUID,
         hard: bool = False,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> dict[str, Any]:
         """Suspend (soft) or cascade-delete (hard) a company."""
         company = await self._get_company(company_id)
@@ -323,13 +324,13 @@ class AdminService:
     async def list_jobs(
         self,
         *,
-        status: Optional[JobStatus] = None,
-        company_id: Optional[uuid.UUID] = None,
+        status: JobStatus | None = None,
+        company_id: uuid.UUID | None = None,
         flagged_only: bool = False,
         hidden_only: bool = False,
-        search: Optional[str] = None,
-        created_after: Optional[datetime] = None,
-        created_before: Optional[datetime] = None,
+        search: str | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
         page: int = 1,
         limit: int = 20,
     ) -> tuple[Sequence[Job], int]:
@@ -363,9 +364,9 @@ class AdminService:
         admin: User,
         job_id: uuid.UUID,
         action: str,
-        admin_notes: Optional[str] = None,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        admin_notes: str | None = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> Job:
         """Approve / reject / flag / unflag / hide / unhide a posting."""
         job = await self._get_job(job_id)
@@ -375,7 +376,7 @@ class AdminService:
             "is_hidden": job.is_hidden,
             "is_flagged": job.is_flagged,
         }
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         updates: dict[str, Any] = {}
 
         if action == "approve":
@@ -425,8 +426,8 @@ class AdminService:
         *,
         admin: User,
         job_id: uuid.UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> dict[str, Any]:
         """Remove an inappropriate job (applications cascade)."""
         job = await self._get_job(job_id)
@@ -455,7 +456,7 @@ class AdminService:
         if cached is not None:
             return cached
         stats = await self.repository.get_dashboard_stats()
-        stats["generated_at"] = datetime.now(timezone.utc).isoformat()
+        stats["generated_at"] = datetime.now(UTC).isoformat()
         await cache.cache_set_json(cache_key, stats)
         return stats
 

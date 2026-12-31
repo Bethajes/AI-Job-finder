@@ -1,20 +1,20 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
-from pydantic import BaseModel, EmailStr
+from fastapi import APIRouter, BackgroundTasks, Depends
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.dependencies import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.exceptions import BadRequestException
 from app.core.rate_limit import rate_limit
 from app.core.security import (
     EMAIL_VERIFICATION_TOKEN_TYPE,
-    create_access_token,
     create_email_verification_token,
     verify_token,
 )
-from app.models.user import User, UserRole
+from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth import (
     RefreshTokenRequest,
@@ -25,7 +25,6 @@ from app.schemas.auth import (
 from app.schemas.user import UserResponse
 from app.services.auth_service import AuthService
 from app.services.email_service import EmailService
-from app.api.v1.dependencies import get_current_user
 from app.utils.email_templates import (
     resend_verification_html,
     verification_email_html,
@@ -148,7 +147,7 @@ async def verify_email(
     try:
         payload = verify_token(body.token, expected_type=EMAIL_VERIFICATION_TOKEN_TYPE)
     except Exception:
-        raise BadRequestException(detail="Invalid or expired verification token")
+        raise BadRequestException(detail="Invalid or expired verification token") from None
 
     sub = payload.get("sub")
     if sub is None:
@@ -163,7 +162,7 @@ async def verify_email(
         return MessageResponse(message="Email is already verified")
 
     user.is_verified = True
-    user.email_verified_at = datetime.now(timezone.utc)
+    user.email_verified_at = datetime.now(UTC)
     await session.commit()
 
     await _send_welcome_email(user, background_tasks)

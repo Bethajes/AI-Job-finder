@@ -1,3 +1,6 @@
+import pytest
+
+from app.core.exceptions import UnauthorizedException
 from app.core.security import (
     ACCESS_TOKEN_TYPE,
     REFRESH_TOKEN_TYPE,
@@ -7,9 +10,6 @@ from app.core.security import (
     verify_password,
     verify_token,
 )
-from app.core.exceptions import UnauthorizedException
-
-import pytest
 
 
 def test_password_hash_roundtrip() -> None:

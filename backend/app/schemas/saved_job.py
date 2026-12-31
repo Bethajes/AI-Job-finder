@@ -2,10 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-
+from pydantic import BaseModel, ConfigDict, model_validator
 
 # ── Job brief embedded in saved-job responses ───────────────────────────
 
@@ -18,10 +17,10 @@ class SavedJobJobBrief(BaseModel):
     id: uuid.UUID
     title: str
     employment_type: str
-    location: Optional[str] = None
+    location: str | None = None
     is_remote: bool = False
-    salary_min: Optional[float] = None
-    salary_max: Optional[float] = None
+    salary_min: float | None = None
+    salary_max: float | None = None
     currency: str = "ETB"
     company_name: str = ""
 
@@ -73,6 +72,6 @@ class SavedJobsListResponse(BaseModel):
 class SavedJobActionResponse(BaseModel):
     """Returned on save / unsave."""
 
-    id: Optional[uuid.UUID] = None
+    id: uuid.UUID | None = None
     job_id: uuid.UUID
     message: str

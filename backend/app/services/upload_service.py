@@ -2,7 +2,6 @@ import logging
 import uuid as uuid_lib
 from io import BytesIO
 from pathlib import Path
-from typing import Optional
 
 from fastapi import UploadFile
 
@@ -151,7 +150,7 @@ class UploadService:
             logger.error("Cloudinary upload failed: %s", str(exc))
             raise BadRequestException(
                 detail="File upload failed. Please try again later."
-            )
+            ) from exc
 
     async def upload_resume(
         self,
@@ -192,7 +191,7 @@ class UploadService:
                 logger.error("Cloudinary resume upload failed: %s", str(exc))
                 raise BadRequestException(
                     detail="Resume upload failed. Please try again later."
-                )
+                ) from exc
 
         return self._save_resume_locally(contents, user_id=user_id, extension=extension)
 

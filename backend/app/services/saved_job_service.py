@@ -2,7 +2,7 @@
 
 import logging
 import uuid
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 

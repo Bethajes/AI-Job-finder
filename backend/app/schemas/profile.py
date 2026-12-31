@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,17 +16,17 @@ class ProfileCompletenessResponse(BaseModel):
 
 
 class JobSeekerProfileUpdate(BaseModel):
-    title: Optional[str] = Field(None, max_length=200)
-    bio: Optional[str] = Field(None, max_length=2000)
-    skills: Optional[list[str]] = Field(None, max_length=50)
-    experience_years: Optional[int] = Field(None, ge=0, le=60)
-    education: Optional[list[dict[str, Any]]] = None
-    work_experience: Optional[list[dict[str, Any]]] = None
-    city: Optional[str] = Field(None, max_length=100)
-    country: Optional[str] = Field(None, max_length=100)
-    address: Optional[str] = Field(None, max_length=255)
-    resume_url: Optional[str] = Field(None, max_length=500)
-    profile_picture_url: Optional[str] = Field(None, max_length=500)
+    title: str | None = Field(None, max_length=200)
+    bio: str | None = Field(None, max_length=2000)
+    skills: list[str] | None = Field(None, max_length=50)
+    experience_years: int | None = Field(None, ge=0, le=60)
+    education: list[dict[str, Any]] | None = None
+    work_experience: list[dict[str, Any]] | None = None
+    city: str | None = Field(None, max_length=100)
+    country: str | None = Field(None, max_length=100)
+    address: str | None = Field(None, max_length=255)
+    resume_url: str | None = Field(None, max_length=500)
+    profile_picture_url: str | None = Field(None, max_length=500)
 
 
 class JobSeekerProfileResponse(BaseModel):
@@ -34,18 +34,18 @@ class JobSeekerProfileResponse(BaseModel):
 
     id: uuid.UUID
     user_id: uuid.UUID
-    title: Optional[str] = None
-    bio: Optional[str] = None
-    skills: Optional[list[str]] = None
-    experience_years: Optional[int] = None
-    education: Optional[list[dict[str, Any]]] = None
-    work_experience: Optional[list[dict[str, Any]]] = None
-    city: Optional[str] = None
-    country: Optional[str] = None
-    address: Optional[str] = None
-    resume_url: Optional[str] = None
-    profile_picture_url: Optional[str] = None
-    profile_completeness: Optional[int] = None
+    title: str | None = None
+    bio: str | None = None
+    skills: list[str] | None = None
+    experience_years: int | None = None
+    education: list[dict[str, Any]] | None = None
+    work_experience: list[dict[str, Any]] | None = None
+    city: str | None = None
+    country: str | None = None
+    address: str | None = None
+    resume_url: str | None = None
+    profile_picture_url: str | None = None
+    profile_completeness: int | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -54,14 +54,14 @@ class JobSeekerProfileResponse(BaseModel):
 
 
 class CompanyProfileUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = Field(None, max_length=5000)
-    logo_url: Optional[str] = Field(None, max_length=500)
-    city: Optional[str] = Field(None, max_length=100)
-    country: Optional[str] = Field(None, max_length=100)
-    address: Optional[str] = Field(None, max_length=255)
-    industry: Optional[str] = Field(None, max_length=100)
-    profile_picture_url: Optional[str] = Field(None, max_length=500)
+    name: str | None = Field(None, min_length=1, max_length=255)
+    description: str | None = Field(None, max_length=5000)
+    logo_url: str | None = Field(None, max_length=500)
+    city: str | None = Field(None, max_length=100)
+    country: str | None = Field(None, max_length=100)
+    address: str | None = Field(None, max_length=255)
+    industry: str | None = Field(None, max_length=100)
+    profile_picture_url: str | None = Field(None, max_length=500)
 
 
 class CompanyProfileResponse(BaseModel):
@@ -71,16 +71,16 @@ class CompanyProfileResponse(BaseModel):
     owner_id: uuid.UUID
     name: str
     slug: str
-    description: Optional[str] = None
-    logo_url: Optional[str] = None
-    city: Optional[str] = None
-    country: Optional[str] = None
-    address: Optional[str] = None
-    industry: Optional[str] = None
+    description: str | None = None
+    logo_url: str | None = None
+    city: str | None = None
+    country: str | None = None
+    address: str | None = None
+    industry: str | None = None
     is_verified: bool
     is_active: bool
-    profile_picture_url: Optional[str] = None
-    profile_completeness: Optional[int] = None
+    profile_picture_url: str | None = None
+    profile_completeness: int | None = None
     created_at: datetime
     updated_at: datetime
 

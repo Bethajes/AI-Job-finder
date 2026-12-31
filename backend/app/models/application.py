@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     JSON,
@@ -58,23 +58,23 @@ class Application(Base):
         default=ApplicationStatus.APPLIED,
         index=True,
     )
-    cover_letter: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    cover_letter: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Documents: resume is required; extras (portfolios, certificates) are a
     # JSON array of {"name": str, "url": str} objects.
     resume_url: Mapped[str] = mapped_column(String(500), nullable=False)
-    additional_documents: Mapped[Optional[list]] = mapped_column(
+    additional_documents: Mapped[list | None] = mapped_column(
         JSON, nullable=True, default=list
     )
 
     # Employer-only notes (never exposed to the applicant)
-    employer_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    employer_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Metadata / analytics
     source: Mapped[ApplicationSource] = mapped_column(
         String(20), nullable=False, default=ApplicationSource.WEB
     )
-    ip_address: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
 
     # Timestamps
     applied_at: Mapped[datetime] = mapped_column(
@@ -88,10 +88,10 @@ class Application(Base):
         onupdate=func.now(),
         nullable=False,
     )
-    viewed_at: Mapped[Optional[datetime]] = mapped_column(
+    viewed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    interview_date: Mapped[Optional[datetime]] = mapped_column(
+    interview_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 

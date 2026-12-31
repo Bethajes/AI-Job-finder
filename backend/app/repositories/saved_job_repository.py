@@ -1,7 +1,8 @@
 """SavedJob CRUD operations (Week 7)."""
 
 import uuid
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,7 +22,7 @@ class SavedJobRepository:
 
     async def get_saved_job(
         self, user_id: uuid.UUID, job_id: uuid.UUID
-    ) -> Optional[SavedJob]:
+    ) -> SavedJob | None:
         result = await self.session.execute(
             select(SavedJob).where(
                 SavedJob.user_id == user_id,
@@ -32,7 +33,7 @@ class SavedJobRepository:
 
     async def get_active_saved_job(
         self, user_id: uuid.UUID, job_id: uuid.UUID
-    ) -> Optional[SavedJob]:
+    ) -> SavedJob | None:
         result = await self.session.execute(
             select(SavedJob).where(
                 SavedJob.user_id == user_id,

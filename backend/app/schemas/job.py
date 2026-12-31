@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import (
     BaseModel,
@@ -19,11 +19,11 @@ ExperienceLevelLiteral = Literal["entry", "mid", "senior", "lead"]
 JobStatusLiteral = Literal["draft", "published", "closed", "expired"]
 
 
-def _validate_deadline_is_future(value: Optional[datetime]) -> Optional[datetime]:
+def _validate_deadline_is_future(value: datetime | None) -> datetime | None:
     if value is None:
         return value
-    aware = value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
-    if aware <= datetime.now(timezone.utc):
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    if aware <= datetime.now(UTC):
         raise ValueError("application_deadline must be in the future")
     return value
 
@@ -45,17 +45,17 @@ class JobCreate(BaseModel):
     employment_type: EmploymentTypeLiteral
     experience_level: ExperienceLevelLiteral = "entry"
 
-    salary_min: Optional[Decimal] = Field(None, ge=0, le=999_999_999_999)
-    salary_max: Optional[Decimal] = Field(None, ge=0, le=999_999_999_999)
+    salary_min: Decimal | None = Field(None, ge=0, le=999_999_999_999)
+    salary_max: Decimal | None = Field(None, ge=0, le=999_999_999_999)
     currency: str = Field("ETB", min_length=3, max_length=3)
 
-    location: Optional[str] = Field(None, max_length=255)
+    location: str | None = Field(None, max_length=255)
     is_remote: bool = False
 
-    application_deadline: Optional[datetime] = None
+    application_deadline: datetime | None = None
 
     is_featured: bool = False
-    category: Optional[str] = Field(None, max_length=100)
+    category: str | None = Field(None, max_length=100)
     tags: list[str] = Field(default_factory=list, max_length=30)
 
     @field_validator("currency")
@@ -70,7 +70,7 @@ class JobCreate(BaseModel):
 
     @field_validator("application_deadline")
     @classmethod
-    def deadline_must_be_future(cls, v: Optional[datetime]) -> Optional[datetime]:
+    def deadline_must_be_future(cls, v: datetime | None) -> datetime | None:
         return _validate_deadline_is_future(v)
 
     @model_validator(mode="after")
@@ -88,39 +88,39 @@ class JobCreate(BaseModel):
 
 
 class JobUpdate(BaseModel):
-    title: Optional[str] = Field(None, min_length=3, max_length=200)
-    description: Optional[str] = Field(None, min_length=10)
-    requirements: Optional[list[str]] = Field(None, max_length=50)
-    responsibilities: Optional[list[str]] = Field(None, max_length=50)
+    title: str | None = Field(None, min_length=3, max_length=200)
+    description: str | None = Field(None, min_length=10)
+    requirements: list[str] | None = Field(None, max_length=50)
+    responsibilities: list[str] | None = Field(None, max_length=50)
 
-    employment_type: Optional[EmploymentTypeLiteral] = None
-    experience_level: Optional[ExperienceLevelLiteral] = None
+    employment_type: EmploymentTypeLiteral | None = None
+    experience_level: ExperienceLevelLiteral | None = None
 
-    salary_min: Optional[Decimal] = Field(None, ge=0, le=999_999_999_999)
-    salary_max: Optional[Decimal] = Field(None, ge=0, le=999_999_999_999)
-    currency: Optional[str] = Field(None, min_length=3, max_length=3)
+    salary_min: Decimal | None = Field(None, ge=0, le=999_999_999_999)
+    salary_max: Decimal | None = Field(None, ge=0, le=999_999_999_999)
+    currency: str | None = Field(None, min_length=3, max_length=3)
 
-    location: Optional[str] = Field(None, max_length=255)
-    is_remote: Optional[bool] = None
+    location: str | None = Field(None, max_length=255)
+    is_remote: bool | None = None
 
-    application_deadline: Optional[datetime] = None
+    application_deadline: datetime | None = None
 
-    category: Optional[str] = Field(None, max_length=100)
-    tags: Optional[list[str]] = Field(None, max_length=30)
+    category: str | None = Field(None, max_length=100)
+    tags: list[str] | None = Field(None, max_length=30)
 
     @field_validator("currency")
     @classmethod
-    def uppercase_currency(cls, v: Optional[str]) -> Optional[str]:
+    def uppercase_currency(cls, v: str | None) -> str | None:
         return v.strip().upper() if v else v
 
     @field_validator("requirements", "responsibilities", "tags")
     @classmethod
-    def strip_items(cls, v: Optional[list[str]]) -> Optional[list[str]]:
+    def strip_items(cls, v: list[str] | None) -> list[str] | None:
         return _clean_string_list(v) if v is not None else None
 
     @field_validator("application_deadline")
     @classmethod
-    def deadline_must_be_future(cls, v: Optional[datetime]) -> Optional[datetime]:
+    def deadline_must_be_future(cls, v: datetime | None) -> datetime | None:
         return _validate_deadline_is_future(v)
 
     @model_validator(mode="after")
@@ -143,8 +143,8 @@ class CompanyBrief(BaseModel):
     id: uuid.UUID
     name: str
     slug: str
-    logo_url: Optional[str] = None
-    city: Optional[str] = None
+    logo_url: str | None = None
+    city: str | None = None
     is_verified: bool
 
 
@@ -159,11 +159,11 @@ class JobResponse(BaseModel):
 
     employment_type: EmploymentTypeLiteral
     experience_level: ExperienceLevelLiteral
-    salary_min: Optional[Decimal] = None
-    salary_max: Optional[Decimal] = None
+    salary_min: Decimal | None = None
+    salary_max: Decimal | None = None
     currency: str
 
-    location: Optional[str] = None
+    location: str | None = None
     is_remote: bool
 
     company_id: uuid.UUID
@@ -171,22 +171,22 @@ class JobResponse(BaseModel):
     company: CompanyBrief
 
     status: JobStatusLiteral
-    application_deadline: Optional[datetime] = None
-    posted_date: Optional[datetime] = None
-    closing_date: Optional[datetime] = None
+    application_deadline: datetime | None = None
+    posted_date: datetime | None = None
+    closing_date: datetime | None = None
 
     views_count: int
     applications_count: int
 
     is_featured: bool
-    category: Optional[str] = None
+    category: str | None = None
     tags: list[str]
 
     created_at: datetime
     updated_at: datetime
 
     @field_serializer("salary_min", "salary_max")
-    def serialize_salary(self, value: Optional[Decimal]) -> Optional[float]:
+    def serialize_salary(self, value: Decimal | None) -> float | None:
         return float(value) if value is not None else None
 
 
@@ -213,21 +213,21 @@ SortOrderLiteral = Literal["asc", "desc"]
 class JobSearchFilters(BaseModel):
     """Validated search + filter parameters for GET /jobs/search."""
 
-    q: Optional[str] = Field(None, max_length=200)
-    employment_type: Optional[EmploymentTypeLiteral] = None
-    experience_level: Optional[ExperienceLevelLiteral] = None
-    salary_min: Optional[Decimal] = Field(None, ge=0, le=999_999_999_999)
-    salary_max: Optional[Decimal] = Field(None, ge=0, le=999_999_999_999)
-    location: Optional[str] = Field(None, max_length=255)
-    is_remote: Optional[bool] = None
-    days_ago: Optional[int] = Field(None, ge=1, le=365)
-    company_id: Optional[uuid.UUID] = None
+    q: str | None = Field(None, max_length=200)
+    employment_type: EmploymentTypeLiteral | None = None
+    experience_level: ExperienceLevelLiteral | None = None
+    salary_min: Decimal | None = Field(None, ge=0, le=999_999_999_999)
+    salary_max: Decimal | None = Field(None, ge=0, le=999_999_999_999)
+    location: str | None = Field(None, max_length=255)
+    is_remote: bool | None = None
+    days_ago: int | None = Field(None, ge=1, le=365)
+    company_id: uuid.UUID | None = None
     sort_by: SortByLiteral = "relevance"
     sort_order: SortOrderLiteral = "desc"
 
     @field_validator("q")
     @classmethod
-    def strip_query(cls, v: Optional[str]) -> Optional[str]:
+    def strip_query(cls, v: str | None) -> str | None:
         if v is None:
             return None
         stripped = v.strip()
@@ -253,22 +253,22 @@ class JobSearchItem(BaseModel):
     title: str
     employment_type: EmploymentTypeLiteral
     experience_level: ExperienceLevelLiteral
-    salary_min: Optional[Decimal] = None
-    salary_max: Optional[Decimal] = None
+    salary_min: Decimal | None = None
+    salary_max: Decimal | None = None
     currency: str
-    location: Optional[str] = None
+    location: str | None = None
     is_remote: bool
     company_id: uuid.UUID
     company: CompanyBrief
-    posted_date: Optional[datetime] = None
-    application_deadline: Optional[datetime] = None
-    category: Optional[str] = None
+    posted_date: datetime | None = None
+    application_deadline: datetime | None = None
+    category: str | None = None
     tags: list[str]
     views_count: int
-    relevance_score: Optional[float] = None
+    relevance_score: float | None = None
 
     @field_serializer("salary_min", "salary_max", "relevance_score")
-    def serialize_floats(self, value: Optional[Decimal]) -> Optional[float]:
+    def serialize_floats(self, value: Decimal | None) -> float | None:
         return float(value) if value is not None else None
 
 

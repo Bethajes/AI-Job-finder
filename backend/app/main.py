@@ -52,18 +52,14 @@ async def validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     """Keep default Pydantic validation errors but avoid exposing raw values."""
-    safe_errors = []
-    for err in exc.errors():
-        err = dict(err)
-        ctx = err.get("ctx")
-        if isinstance(ctx, dict):
-            err["ctx"] = {
-                key: value if isinstance(value, (str, int, float, bool)) else str(value)
-                for key, value in ctx.items()
-            }
-        safe_errors.append(err)
+    # `input` can echo passwords or whole uploads back, and `ctx` can hold
+    # exception objects; neither belongs in a response.
+    safe_errors = [
+        {key: value for key, value in err.items() if key in ("type", "loc", "msg")}
+        for err in exc.errors()
+    ]
     return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         content={"detail": safe_errors},
     )
 

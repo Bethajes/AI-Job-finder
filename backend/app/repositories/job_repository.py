@@ -1,7 +1,8 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any, Optional, Sequence
+from typing import Any
 
 from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,7 +29,7 @@ class JobRepository:
         job_id: uuid.UUID,
         *,
         load_company: bool = True,
-    ) -> Optional[Job]:
+    ) -> Job | None:
         stmt = select(Job).where(Job.id == job_id)
         if load_company:
             stmt = stmt.options(selectinload(Job.company))
@@ -53,7 +54,7 @@ class JobRepository:
         self,
         company_id: uuid.UUID,
         *,
-        status: Optional[JobStatus] = None,
+        status: JobStatus | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[Job], int]:
@@ -94,14 +95,14 @@ class JobRepository:
     async def list_jobs(
         self,
         *,
-        company_id: Optional[uuid.UUID] = None,
+        company_id: uuid.UUID | None = None,
         status: JobStatus = JobStatus.published,
-        employment_type: Optional[str] = None,
-        experience_level: Optional[str] = None,
-        location: Optional[str] = None,
-        category: Optional[str] = None,
-        is_remote: Optional[bool] = None,
-        search: Optional[str] = None,
+        employment_type: str | None = None,
+        experience_level: str | None = None,
+        location: str | None = None,
+        category: str | None = None,
+        is_remote: bool | None = None,
+        search: str | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[Job], int]:
@@ -151,14 +152,14 @@ class JobRepository:
         self,
         stmt: Select,
         *,
-        employment_type: Optional[str] = None,
-        experience_level: Optional[str] = None,
-        salary_min: Optional[Decimal] = None,
-        salary_max: Optional[Decimal] = None,
-        location: Optional[str] = None,
-        is_remote: Optional[bool] = None,
-        days_ago: Optional[int] = None,
-        company_id: Optional[uuid.UUID] = None,
+        employment_type: str | None = None,
+        experience_level: str | None = None,
+        salary_min: Decimal | None = None,
+        salary_max: Decimal | None = None,
+        location: str | None = None,
+        is_remote: bool | None = None,
+        days_ago: int | None = None,
+        company_id: uuid.UUID | None = None,
     ) -> Select:
         conditions: list[Any] = []
         if employment_type is not None:
@@ -177,7 +178,7 @@ class JobRepository:
         if is_remote is not None:
             conditions.append(Job.is_remote.is_(is_remote))
         if days_ago is not None:
-            cutoff = datetime.now(timezone.utc) - timedelta(days=days_ago)
+            cutoff = datetime.now(UTC) - timedelta(days=days_ago)
             conditions.append(Job.posted_date >= cutoff)
         if company_id is not None:
             conditions.append(Job.company_id == company_id)
@@ -190,7 +191,7 @@ class JobRepository:
     def _order_clause(
         sort_by: str,
         sort_order: str,
-        rank_expr: Optional[Any],
+        rank_expr: Any | None,
     ) -> list[Any]:
         descending = sort_order != "asc"
         if sort_by == "relevance" and rank_expr is not None:
@@ -208,20 +209,20 @@ class JobRepository:
     async def search_with_filters(
         self,
         *,
-        q: Optional[str] = None,
-        employment_type: Optional[str] = None,
-        experience_level: Optional[str] = None,
-        salary_min: Optional[Decimal] = None,
-        salary_max: Optional[Decimal] = None,
-        location: Optional[str] = None,
-        is_remote: Optional[bool] = None,
-        days_ago: Optional[int] = None,
-        company_id: Optional[uuid.UUID] = None,
+        q: str | None = None,
+        employment_type: str | None = None,
+        experience_level: str | None = None,
+        salary_min: Decimal | None = None,
+        salary_max: Decimal | None = None,
+        location: str | None = None,
+        is_remote: bool | None = None,
+        days_ago: int | None = None,
+        company_id: uuid.UUID | None = None,
         sort_by: str = "relevance",
         sort_order: str = "desc",
         offset: int = 0,
         limit: int = 20,
-    ) -> tuple[list[tuple[Job, Optional[float]]], int]:
+    ) -> tuple[list[tuple[Job, float | None]], int]:
         """Full-text search combined with structured filters.
 
         Returns (rows, total) where each row is ``(job, relevance_score)``;
@@ -231,8 +232,8 @@ class JobRepository:
             Job.status == JobStatus.published,
             Job.is_hidden.is_(False),  # admin-hidden jobs stay out of search
         ]
-        rank_expr: Optional[Any] = None
-        tsquery: Optional[Any] = None
+        rank_expr: Any | None = None
+        tsquery: Any | None = None
         if q:
             tsquery = self._build_tsquery(q)
             base_conditions.append(Job.search_vector.op("@@")(tsquery))
@@ -262,10 +263,10 @@ class JobRepository:
         stmt = stmt.offset(offset).limit(limit)
 
         result = await self.session.execute(stmt)
-        rows: list[tuple[Job, Optional[float]]] = []
+        rows: list[tuple[Job, float | None]] = []
         for row in result.all():
             job = row[0]
-            score: Optional[float]
+            score: float | None
             score = float(row.rank) if q else None  # type: ignore[attr-defined]
             rows.append((job, score))
         return rows, total
@@ -305,7 +306,7 @@ class JobRepository:
     # ── Status management ──────────────────────────────────────────────
 
     async def publish_job(self, job: Job) -> Job:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         job.status = JobStatus.published
         if job.posted_date is None:
             job.posted_date = now
@@ -314,7 +315,7 @@ class JobRepository:
         return job
 
     async def close_job(self, job: Job) -> Job:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         job.status = JobStatus.closed
         if job.closing_date is None:
             job.closing_date = now
@@ -322,9 +323,9 @@ class JobRepository:
         await self.session.refresh(job)
         return job
 
-    async def expire_overdue_jobs(self, *, now: Optional[datetime] = None) -> int:
+    async def expire_overdue_jobs(self, *, now: datetime | None = None) -> int:
         """Mark published jobs whose deadline has passed as expired."""
-        current = now or datetime.now(timezone.utc)
+        current = now or datetime.now(UTC)
         result = await self.session.execute(
             update(Job)
             .where(

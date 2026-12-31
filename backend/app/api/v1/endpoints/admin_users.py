@@ -1,7 +1,7 @@
 """Week 8: admin user-management endpoints."""
 
 import uuid
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,10 +46,10 @@ async def list_users(
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    search: Optional[str] = Query(None, max_length=200),
-    role: Optional[str] = Query(None, pattern="^(job_seeker|employer|admin)$"),
-    is_active: Optional[bool] = None,
-    is_verified: Optional[bool] = None,
+    search: str | None = Query(None, max_length=200),
+    role: str | None = Query(None, pattern="^(job_seeker|employer|admin)$"),
+    is_active: bool | None = None,
+    is_verified: bool | None = None,
     sort_by: str = Query("created_at", pattern="^(created_at|last_login|email)$"),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
 ) -> AdminUserListResponse:

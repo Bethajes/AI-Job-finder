@@ -1,7 +1,8 @@
 import uuid
-from datetime import datetime, timezone
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, Optional, Sequence
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,17 +16,17 @@ MAX_PAGE_SIZE = 100
 
 
 def _validate_salary_range(
-    salary_min: Optional[Decimal], salary_max: Optional[Decimal]
+    salary_min: Decimal | None, salary_max: Decimal | None
 ) -> None:
     if salary_min is not None and salary_max is not None and salary_min > salary_max:
         raise BadRequestException(detail="salary_min must be <= salary_max")
 
 
-def _validate_deadline(deadline: Optional[datetime]) -> None:
+def _validate_deadline(deadline: datetime | None) -> None:
     if deadline is None:
         return
-    aware = deadline if deadline.tzinfo is not None else deadline.replace(tzinfo=timezone.utc)
-    if aware <= datetime.now(timezone.utc):
+    aware = deadline if deadline.tzinfo is not None else deadline.replace(tzinfo=UTC)
+    if aware <= datetime.now(UTC):
         raise BadRequestException(detail="application_deadline must be in the future")
 
 
@@ -82,9 +83,9 @@ class JobService:
             aware = (
                 job.application_deadline
                 if job.application_deadline.tzinfo is not None
-                else job.application_deadline.replace(tzinfo=timezone.utc)
+                else job.application_deadline.replace(tzinfo=UTC)
             )
-            if aware <= datetime.now(timezone.utc):
+            if aware <= datetime.now(UTC):
                 raise BadRequestException(
                     detail="Cannot publish a job whose application deadline has passed"
                 )
@@ -113,7 +114,7 @@ class JobService:
         self,
         job_id: uuid.UUID,
         *,
-        viewer: Optional[User] = None,
+        viewer: User | None = None,
         track_view: bool = True,
         include_related: bool = False,
         related_limit: int = 5,
@@ -144,18 +145,18 @@ class JobService:
         *,
         page: int = 1,
         limit: int = 20,
-        q: Optional[str] = None,
-        employment_type: Optional[str] = None,
-        experience_level: Optional[str] = None,
-        salary_min: Optional[Decimal] = None,
-        salary_max: Optional[Decimal] = None,
-        location: Optional[str] = None,
-        is_remote: Optional[bool] = None,
-        days_ago: Optional[int] = None,
-        company_id: Optional[uuid.UUID] = None,
+        q: str | None = None,
+        employment_type: str | None = None,
+        experience_level: str | None = None,
+        salary_min: Decimal | None = None,
+        salary_max: Decimal | None = None,
+        location: str | None = None,
+        is_remote: bool | None = None,
+        days_ago: int | None = None,
+        company_id: uuid.UUID | None = None,
         sort_by: str = "relevance",
         sort_order: str = "desc",
-    ) -> tuple[list[tuple[Job, Optional[float]]], int]:
+    ) -> tuple[list[tuple[Job, float | None]], int]:
         """Public search over published jobs with filters, sorting, pagination.
 
         Relevance sorting requires a search query; without one it falls back
@@ -186,17 +187,17 @@ class JobService:
     async def list_public_jobs(
         self,
         *,
-        viewer: Optional[User] = None,
+        viewer: User | None = None,
         page: int = 1,
         page_size: int = 20,
-        company_id: Optional[uuid.UUID] = None,
-        status: Optional[JobStatus] = None,
-        employment_type: Optional[str] = None,
-        experience_level: Optional[str] = None,
-        location: Optional[str] = None,
-        category: Optional[str] = None,
-        is_remote: Optional[bool] = None,
-        search: Optional[str] = None,
+        company_id: uuid.UUID | None = None,
+        status: JobStatus | None = None,
+        employment_type: str | None = None,
+        experience_level: str | None = None,
+        location: str | None = None,
+        category: str | None = None,
+        is_remote: bool | None = None,
+        search: str | None = None,
     ) -> tuple[Sequence[Job], int]:
         effective_status = status or JobStatus.published
 
@@ -229,7 +230,7 @@ class JobService:
         *,
         user: User,
         company_id: uuid.UUID,
-        status: Optional[JobStatus] = None,
+        status: JobStatus | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[Sequence[Job], int]:
@@ -255,7 +256,7 @@ class JobService:
     # ── Helpers ─────────────────────────────────────────────────────────
 
     @staticmethod
-    def _is_owner(viewer: Optional[User], job: Job) -> bool:
+    def _is_owner(viewer: User | None, job: Job) -> bool:
         return viewer is not None and viewer.id == job.posted_by_id
 
     async def _get_owned_job(self, *, user: User, job_id: uuid.UUID) -> Job:

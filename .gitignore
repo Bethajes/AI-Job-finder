@@ -12,8 +12,16 @@ venv/
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # IDEs
 .idea/
 .vscode/
 *.swp
+
+# Local uploads (development file storage)
+uploads/
+
+# Node
+node_modules/
+.next/

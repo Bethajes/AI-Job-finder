@@ -1,6 +1,7 @@
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, Optional, Sequence
+from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,7 +36,7 @@ class ApplicationRepository:
         await self.session.refresh(application)
         return application
 
-    async def get_by_id(self, application_id: uuid.UUID) -> Optional[Application]:
+    async def get_by_id(self, application_id: uuid.UUID) -> Application | None:
         stmt = (
             select(Application)
             .where(Application.id == application_id)
@@ -46,7 +47,7 @@ class ApplicationRepository:
 
     async def get_user_application_for_job(
         self, user_id: uuid.UUID, job_id: uuid.UUID
-    ) -> Optional[Application]:
+    ) -> Application | None:
         """Return the user's most recent application for a job (if any)."""
         result = await self.session.execute(
             select(Application)
@@ -72,10 +73,10 @@ class ApplicationRepository:
         self,
         *,
         applicant_id: uuid.UUID,
-        status: Optional[ApplicationStatus] = None,
-        applied_after: Optional[datetime] = None,
-        applied_before: Optional[datetime] = None,
-        job_title: Optional[str] = None,
+        status: ApplicationStatus | None = None,
+        applied_after: datetime | None = None,
+        applied_before: datetime | None = None,
+        job_title: str | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[Application], int]:
@@ -107,10 +108,10 @@ class ApplicationRepository:
         self,
         *,
         company_id: uuid.UUID,
-        job_id: Optional[uuid.UUID] = None,
-        status: Optional[ApplicationStatus] = None,
-        applied_after: Optional[datetime] = None,
-        applied_before: Optional[datetime] = None,
+        job_id: uuid.UUID | None = None,
+        status: ApplicationStatus | None = None,
+        applied_after: datetime | None = None,
+        applied_before: datetime | None = None,
         sort_by: str = "applied_at",
         sort_order: str = "desc",
         offset: int = 0,
@@ -177,9 +178,9 @@ class ApplicationRepository:
     @staticmethod
     def _common_filters(
         *,
-        status: Optional[ApplicationStatus] = None,
-        applied_after: Optional[datetime] = None,
-        applied_before: Optional[datetime] = None,
+        status: ApplicationStatus | None = None,
+        applied_after: datetime | None = None,
+        applied_before: datetime | None = None,
     ) -> list[Any]:
         conditions: list[Any] = []
         if status is not None:

@@ -8,7 +8,7 @@ reason a request fails.
 
 import json
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from app.core.config import settings
 
@@ -45,7 +45,7 @@ def stats_cache_key(*parts: Any) -> str:
     return ":".join([_KEY_PREFIX, *[str(p) for p in parts]])
 
 
-async def cache_get_json(key: str) -> Optional[Any]:
+async def cache_get_json(key: str) -> Any | None:
     """Return the cached JSON value or None (miss / disabled / error)."""
     client = _get_client()
     if client is None:
@@ -58,7 +58,7 @@ async def cache_get_json(key: str) -> Optional[Any]:
         return None
 
 
-async def cache_set_json(key: str, value: Any, ttl_seconds: Optional[int] = None) -> bool:
+async def cache_set_json(key: str, value: Any, ttl_seconds: int | None = None) -> bool:
     """Store a JSON-serializable value with a TTL. Returns True on success."""
     client = _get_client()
     if client is None:

@@ -1,7 +1,8 @@
 """Week 6: job application flow tests."""
 
-import uuid
 import logging
+import uuid
+from datetime import UTC
 
 import pytest
 from httpx import AsyncClient
@@ -45,9 +46,9 @@ FAKE_DOCX = b"PK\x03\x04 fake docx zip bytes"
 
 
 def _future_deadline(days: int = 30) -> str:
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
-    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
 
 
 def _job_payload(company_id: str, **overrides) -> dict:
@@ -163,7 +164,7 @@ async def test_apply_to_job_returns_201_with_application_id(client: AsyncClient)
 
     assert resp.status_code == 201, resp.text
     body = resp.json()
-    application_id = uuid.UUID(body["id"])
+    uuid.UUID(body["id"])
     assert body["status"] == "applied"
     assert body["cover_letter"] == "I am excited to apply."
     assert body["resume_url"]
@@ -427,13 +428,13 @@ async def test_update_status_pipeline_notifies_applicant(
     with caplog.at_level(logging.INFO, logger="app.services.email_service"):
         pipeline = ["viewed", "shortlisted", "interviewed", "offered", "hired"]
         seen_notes = None
-        for index, status_value in enumerate(pipeline):
+        for _index, status_value in enumerate(pipeline):
             payload: dict = {"status": status_value}
             if status_value == "interviewed":
-                from datetime import datetime, timedelta, timezone
+                from datetime import datetime, timedelta
 
                 payload["interview_date"] = (
-                    datetime.now(timezone.utc) + timedelta(days=7)
+                    datetime.now(UTC) + timedelta(days=7)
                 ).isoformat()
             if status_value == "shortlisted":
                 seen_notes = "Strong Python background."

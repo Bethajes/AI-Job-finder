@@ -2,10 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 DeviceTypeLiteral = Literal["ios", "android", "web"]
 
@@ -53,7 +52,7 @@ class NotificationPreferencesUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    application_updates: Optional[bool] = None
-    new_jobs: Optional[bool] = None
-    marketing: Optional[bool] = None
-    in_app: Optional[bool] = None
+    application_updates: bool | None = None
+    new_jobs: bool | None = None
+    marketing: bool | None = None
+    in_app: bool | None = None

@@ -4,7 +4,7 @@ Employer web dashboard built with **Next.js 16 (App Router) + TypeScript + Tailw
 
 ## Features
 
-- **Auth** — employer login & registration (`/login`, `/register`), JWT stored in localStorage + cookie, automatic token refresh on 401, route protection via `src/middleware.ts`.
+- **Auth** — employer login & registration (`/login`, `/register`), JWT stored in localStorage + cookie, automatic token refresh on 401, route protection via `src/proxy.ts`.
 - **Dashboard overview** (`/dashboard`) — stats cards (total/published/draft jobs, new applicants), recent applicants & recent postings.
 - **Jobs CRUD** (`/jobs`) — status-filterable list, publish/close/soft-delete actions, create (`/jobs/new`, saved as draft) and edit (`/jobs/[id]/edit`) forms with Zod validation.
 - **Applicants pipeline** (`/applicants`) — filter by status/job, paginated table, applicant detail dialog (cover letter + resume), optimistic status updates through the full hiring pipeline.

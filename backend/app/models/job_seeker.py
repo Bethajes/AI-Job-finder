@@ -1,9 +1,9 @@
 import uuid
-from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Optional
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import String, Integer, Text, DateTime, ForeignKey, func, JSON
-from sqlalchemy.dialects.postgresql import UUID, ARRAY
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -25,20 +25,20 @@ class JobSeekerProfile(Base):
         index=True,
         nullable=False,
     )
-    title: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
-    bio: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    skills: Mapped[Optional[list[str]]] = mapped_column(
+    title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    bio: Mapped[str | None] = mapped_column(Text, nullable=True)
+    skills: Mapped[list[str] | None] = mapped_column(
         ARRAY(String), nullable=True
     )
-    experience_years: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    education: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
-    work_experience: Mapped[Optional[Any]] = mapped_column(JSON, nullable=True)
-    city: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    country: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    address: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    resume_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
-    profile_picture_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
-    profile_completeness: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, default=0)
+    experience_years: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    education: Mapped[Any | None] = mapped_column(JSON, nullable=True)
+    work_experience: Mapped[Any | None] = mapped_column(JSON, nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    resume_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    profile_picture_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    profile_completeness: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

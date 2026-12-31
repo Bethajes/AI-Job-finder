@@ -1,14 +1,14 @@
 """Admin-specific queries: listings with filters + platform aggregations (Week 8)."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.admin_log import AdminLog
 from app.models.application import Application
 from app.models.company import Company
 from app.models.job import Job
@@ -16,7 +16,7 @@ from app.models.user import User
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class AdminRepository:
@@ -28,10 +28,10 @@ class AdminRepository:
     async def list_users(
         self,
         *,
-        search: Optional[str] = None,
-        role: Optional[str] = None,
-        is_active: Optional[bool] = None,
-        is_verified: Optional[bool] = None,
+        search: str | None = None,
+        role: str | None = None,
+        is_active: bool | None = None,
+        is_verified: bool | None = None,
         sort_by: str = "created_at",
         sort_order: str = "desc",
         offset: int = 0,
@@ -113,10 +113,10 @@ class AdminRepository:
     async def list_companies(
         self,
         *,
-        search: Optional[str] = None,
-        verification_status: Optional[str] = None,
-        created_after: Optional[datetime] = None,
-        created_before: Optional[datetime] = None,
+        search: str | None = None,
+        verification_status: str | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[Company], int]:
@@ -169,13 +169,13 @@ class AdminRepository:
     async def list_jobs(
         self,
         *,
-        status: Optional[str] = None,
-        company_id: Optional[uuid.UUID] = None,
+        status: str | None = None,
+        company_id: uuid.UUID | None = None,
         flagged_only: bool = False,
         hidden_only: bool = False,
-        search: Optional[str] = None,
-        created_after: Optional[datetime] = None,
-        created_before: Optional[datetime] = None,
+        search: str | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[Job], int]:

@@ -1,11 +1,10 @@
 import uuid
 from decimal import Decimal
-from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.dependencies import get_current_user, get_optional_current_user
+from app.api.v1.dependencies import get_optional_current_user
 from app.core.database import get_db
 from app.core.pagination import compute_pagination
 from app.dependencies.company import require_employer
@@ -54,15 +53,15 @@ def _to_list_response(
 async def list_jobs(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    company_id: Optional[uuid.UUID] = None,
-    status: Optional[JobStatus] = None,
-    employment_type: Optional[str] = Query(None, pattern="^(full-time|part-time|contract|internship|remote)$"),
-    experience_level: Optional[str] = Query(None, pattern="^(entry|mid|senior|lead)$"),
-    location: Optional[str] = None,
-    category: Optional[str] = None,
-    is_remote: Optional[bool] = None,
-    search: Optional[str] = Query(None, max_length=200),
-    viewer: Optional[User] = Depends(get_optional_current_user),
+    company_id: uuid.UUID | None = None,
+    status: JobStatus | None = None,
+    employment_type: str | None = Query(None, pattern="^(full-time|part-time|contract|internship|remote)$"),
+    experience_level: str | None = Query(None, pattern="^(entry|mid|senior|lead)$"),
+    location: str | None = None,
+    category: str | None = None,
+    is_remote: bool | None = None,
+    search: str | None = Query(None, max_length=200),
+    viewer: User | None = Depends(get_optional_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> JobListResponse:
     """Public job board listing with filters. Owners may filter private statuses."""
@@ -88,21 +87,21 @@ async def list_jobs(
 
 @router.get("/search", response_model=JobSearchResponse)
 async def search_jobs(
-    q: Optional[str] = Query(None, max_length=200, description="Full-text search query"),
+    q: str | None = Query(None, max_length=200, description="Full-text search query"),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    employment_type: Optional[str] = Query(
+    employment_type: str | None = Query(
         None, pattern="^(full-time|part-time|contract|internship|remote)$"
     ),
-    experience_level: Optional[str] = Query(None, pattern="^(entry|mid|senior|lead)$"),
-    salary_min: Optional[float] = Query(None, ge=0, description="Minimum desired salary"),
-    salary_max: Optional[float] = Query(None, ge=0, description="Maximum desired salary"),
-    location: Optional[str] = Query(None, max_length=255),
-    is_remote: Optional[bool] = None,
-    days_ago: Optional[int] = Query(
+    experience_level: str | None = Query(None, pattern="^(entry|mid|senior|lead)$"),
+    salary_min: float | None = Query(None, ge=0, description="Minimum desired salary"),
+    salary_max: float | None = Query(None, ge=0, description="Maximum desired salary"),
+    location: str | None = Query(None, max_length=255),
+    is_remote: bool | None = None,
+    days_ago: int | None = Query(
         None, ge=1, le=365, description="Only jobs posted within the last N days"
     ),
-    company_id: Optional[uuid.UUID] = None,
+    company_id: uuid.UUID | None = None,
     sort_by: str = Query(
         "relevance", pattern="^(relevance|posted_date|salary_max|salary_min)$"
     ),
@@ -130,7 +129,7 @@ async def search_jobs(
             sort_order=sort_order,  # type: ignore[arg-type]
         )
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     service = _get_job_service(session)
     rows, total = await service.search_jobs(
@@ -173,7 +172,7 @@ async def get_job_details(
     include_related: bool = Query(
         True, alias="include_related", description="Include related job openings"
     ),
-    viewer: Optional[User] = Depends(get_optional_current_user),
+    viewer: User | None = Depends(get_optional_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> JobDetailResponse:
     """Public job details; drafts and closed jobs are visible to their owner only.
