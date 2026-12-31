@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Option } from '../../constants/labels';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { t } from '../../i18n';
 import { Input } from './Input';
 import { Sheet } from './Sheet';
 
@@ -25,7 +26,7 @@ export function Select({
   value,
   options,
   onChange,
-  placeholder = 'Choose',
+  placeholder = t('Choose'),
   error,
   allowOther = false,
 }: SelectProps) {
@@ -64,17 +65,17 @@ export function Select({
       <Sheet visible={isOpen} title={label} onClose={() => setIsOpen(false)}>
         {allowOther || options.length >= SEARCH_FROM ? (
           <Input
-            placeholder={allowOther ? 'Search or type your own' : 'Search'}
-            accessibilityLabel={`Search ${label.toLowerCase()}`}
+            placeholder={allowOther ? t('Search or type your own') : t('Search')}
+            accessibilityLabel={t('Search {value}', { value: label.toLowerCase() })}
             value={search}
             onChangeText={setSearch}
             autoCorrect={false}
           />
         ) : null}
         {allowOther && typed && !isListed ? (
-          <OptionRow label={`Use “${typed}”`} onPress={() => choose(typed)} />
+          <OptionRow label={t('Use “{typed}”', { typed })} onPress={() => choose(typed)} />
         ) : null}
-        {value && !typed ? <OptionRow label="Clear" muted onPress={() => choose(null)} /> : null}
+        {value && !typed ? <OptionRow label={t('Clear')} muted onPress={() => choose(null)} /> : null}
         {shown.map((option) => (
           <OptionRow
             key={option.value}
@@ -84,7 +85,7 @@ export function Select({
           />
         ))}
         {shown.length === 0 && !allowOther ? (
-          <Text style={styles.none}>Nothing matches.</Text>
+          <Text style={styles.none}>{t('Nothing matches.')}</Text>
         ) : null}
       </Sheet>
     </View>

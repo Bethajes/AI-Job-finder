@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminItem } from '@/hooks/useAdmin';
+import { t } from '@/i18n';
 
 type Row = [label: string, value: React.ReactNode];
 
@@ -29,7 +30,7 @@ export function DetailDialog<T>({ path, title, description, rows, onClose }: Det
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{data ? title(data) : 'Loading…'}</DialogTitle>
+          <DialogTitle>{data ? title(data) : t('Loading…')}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {error ? (

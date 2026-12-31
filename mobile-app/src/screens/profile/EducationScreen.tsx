@@ -8,6 +8,7 @@ import { EntryScreen, withEntry } from '../../components/profile/EntryScreen';
 import { FormSelect } from '../../components/profile/FormSelect';
 import { WithProfile } from '../../components/profile/WithProfile';
 import { useSaveProfile } from '../../hooks/useSaveProfile';
+import { t } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
 import { Education } from '../../types';
 import { yearOptions } from '../../utils/format';
@@ -19,7 +20,7 @@ export function EducationScreen({
   route,
 }: NativeStackScreenProps<RootStackParamList, 'Education'>) {
   return (
-    <WithProfile title={TITLE}>
+    <WithProfile title={t(TITLE)}>
       {(profile) => <EducationForm list={profile.education ?? []} index={route.params?.index} />}
     </WithProfile>
   );
@@ -54,7 +55,7 @@ function EducationForm({ list, index }: { list: Education[]; index?: number }) {
   const thisYear = new Date().getFullYear();
   return (
     <EntryScreen
-      title={TITLE}
+      title={t(TITLE)}
       error={error}
       isSaving={isPending}
       onSave={() => void submit()}
@@ -63,26 +64,26 @@ function EducationForm({ list, index }: { list: Education[]; index?: number }) {
       <FormField
         control={control}
         name="institution"
-        label="School or university"
+        label={t('School or university')}
         autoCapitalize="words"
       />
       <FormField
         control={control}
         name="degree"
-        label="Degree or certificate"
-        placeholder="For example: BSc, TVET Level IV"
+        label={t('Degree or certificate')}
+        placeholder={t('For example: BSc, TVET Level IV')}
       />
-      <FormField control={control} name="field_of_study" label="Field of study" />
+      <FormField control={control} name="field_of_study" label={t('Field of study')} />
       <FormSelect
         control={control}
         name="start_year"
-        label="Start year"
+        label={t('Start year')}
         options={yearOptions(1960, thisYear)}
       />
       <FormSelect
         control={control}
         name="end_year"
-        label="End year, or expected"
+        label={t('End year, or expected')}
         options={yearOptions(1960, thisYear + 8)}
       />
     </EntryScreen>

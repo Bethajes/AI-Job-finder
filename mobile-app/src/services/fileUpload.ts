@@ -2,6 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 
 import { PickedFile } from '../types';
+import { t } from '../i18n';
 
 const MAX_RESUME_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -17,8 +18,8 @@ export const RESUME_PICKER_TYPES = [...ALLOWED_MIME_TYPES];
 
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024) return t('{value} KB', { value: (bytes / 1024).toFixed(0) });
+  return t('{value} MB', { value: (bytes / (1024 * 1024)).toFixed(1) });
 }
 
 function hasAllowedExtension(name: string): boolean {
@@ -29,13 +30,13 @@ function hasAllowedExtension(name: string): boolean {
 export function validateResumeFile(file: PickedFile): string | null {
   const mime = file.mimeType ?? '';
   if (!ALLOWED_MIME_TYPES.includes(mime as (typeof ALLOWED_MIME_TYPES)[number]) && !hasAllowedExtension(file.name)) {
-    return 'Only PDF, DOC, or DOCX files are allowed.';
+    return t('Only PDF, DOC, or DOCX files are allowed.');
   }
   if (file.size > MAX_RESUME_SIZE_BYTES) {
-    return `File is too large (${formatFileSize(file.size)}). Maximum size is 5 MB.`;
+    return t('File is too large ({size}). Maximum size is 5 MB.', { size: formatFileSize(file.size) });
   }
   if (file.size === 0) {
-    return 'The selected file is empty.';
+    return t('The selected file is empty.');
   }
   return null;
 }

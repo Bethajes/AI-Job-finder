@@ -9,6 +9,7 @@ import {
   ProfileScreen,
 } from '../screens/main';
 import { colors, fontSize } from '../constants/theme';
+import { t } from '../i18n';
 import { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -46,22 +47,22 @@ export function MainTabs() {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ tabBarLabel: 'Home' }}
+        options={{ tabBarLabel: t('Home') }}
       />
       <Tab.Screen
         name="Jobs"
         component={JobsScreen}
-        options={{ tabBarLabel: 'Jobs' }}
+        options={{ tabBarLabel: t('Jobs') }}
       />
       <Tab.Screen
         name="Applications"
         component={ApplicationsScreen}
-        options={{ tabBarLabel: 'Applications' }}
+        options={{ tabBarLabel: t('Applications') }}
       />
       <Tab.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{ tabBarLabel: 'Profile' }}
+        options={{ tabBarLabel: t('Profile') }}
       />
     </Tab.Navigator>
   );

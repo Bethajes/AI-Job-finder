@@ -1,5 +1,7 @@
 'use client';
 
+import { t } from "@/i18n";
+
 /** Root-level fallback for errors thrown outside app/error.tsx boundaries. */
 export default function GlobalError({
   error,
@@ -22,7 +24,7 @@ export default function GlobalError({
         }}
       >
         <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>
-          Something went wrong!
+          {t('Something went wrong!')}
         </h2>
         <p style={{ color: '#555' }}>{error.message}</p>
         <button
@@ -36,7 +38,7 @@ export default function GlobalError({
             cursor: 'pointer',
           }}
         >
-          Try again
+          {t('Try again')}
         </button>
       </body>
     </html>

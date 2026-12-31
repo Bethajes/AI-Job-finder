@@ -13,6 +13,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useLatestJobs } from '../../hooks/useJobs';
 import { useCompleteness } from '../../hooks/useProfile';
 import { useInfiniteSavedJobs } from '../../hooks/useSavedJobs';
+import { t } from '../../i18n';
 import { MainTabParamList } from '../../navigation/types';
 import { extractErrorMessage } from '../../utils/errors';
 
@@ -30,7 +31,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<MainTabParamList
 
   return (
     <Screen
-      title={`Hello, ${user?.first_name ?? ''}`}
+      title={t('Hello, {name}', { name: user?.first_name ?? '' })}
       back={false}
       action={<NotificationsButton />}
       onRefresh={refresh}
@@ -38,17 +39,17 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<MainTabParamList
     >
       <View style={styles.numbers}>
         <Number
-          label="In progress"
+          label={t('In progress')}
           value={summary.data?.active}
           onPress={() => navigation.navigate('Applications')}
         />
         <Number
-          label="Interviews"
+          label={t('Interviews')}
           value={summary.data && (summary.data.by_status.interviewed ?? 0)}
           onPress={() => navigation.navigate('Applications')}
         />
         <Number
-          label="Saved jobs"
+          label={t('Saved jobs')}
           value={saved.data?.pages[0].total}
           onPress={() => root.navigate('SavedJobs')}
         />
@@ -56,8 +57,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<MainTabParamList
 
       {completeness.data ? <CompletenessCard {...completeness.data} /> : null}
 
-      <SectionTitle action="See all" onAction={() => navigation.navigate('Jobs')}>
-        Latest jobs
+      <SectionTitle action={t('See all')} onAction={() => navigation.navigate('Jobs')}>
+        {t('Latest jobs')}
       </SectionTitle>
       {jobs.data ? (
         jobs.data.items.length ? (
@@ -65,8 +66,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<MainTabParamList
         ) : (
           <StateCard
             icon="briefcase-outline"
-            title="No jobs yet"
-            message="New jobs will show here as soon as employers publish them."
+            title={t('No jobs yet')}
+            message={t('New jobs will show here as soon as employers publish them.')}
           />
         )
       ) : jobs.isError ? (
@@ -91,7 +92,7 @@ function Number({
     <Card style={styles.number}>
       <Text
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value ?? 'loading'}`}
+        accessibilityLabel={`${label}: ${value ?? t('Loading…')}`}
         onPress={onPress}
         style={styles.numberValue}
       >

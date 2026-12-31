@@ -12,6 +12,7 @@ import { StatusPill } from '@/components/StatusPill';
 import { TextButton } from '@/components/TextButton';
 import { useAdminAction, useAdminList } from '@/hooks/useAdmin';
 import { useAuth } from '@/hooks/useAuth';
+import { t, translate } from '@/i18n';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { ROLE_LABELS, optionsOf, type UserDetail, type UserRole, type UserRow } from '@/types';
 
@@ -45,16 +46,16 @@ export default function UsersPage() {
     });
 
     const own: (RowAction | false)[] = [
-      { label: 'Details', onSelect: () => setOpenId(user.id) },
+      { label: t('Details'), onSelect: () => setOpenId(user.id) },
       !user.is_verified &&
-        ask('Mark email as verified', {
-          title: `Mark the email of ${name} as verified?`,
-          description: `Do this only if you know that ${user.email} is theirs.`,
+        ask(t('Mark email as verified'), {
+          title: t('Mark the email of {name} as verified?', { name }),
+          description: t('Do this only if you know that {email} is theirs.', { email: user.email }),
           run: () =>
             mutateAsync({
               method: 'post',
               path: `users/${user.id}/verify`,
-              done: 'Email marked as verified',
+              done: t('Email marked as verified'),
             }),
         }),
     ];
@@ -66,38 +67,40 @@ export default function UsersPage() {
       ...(Object.keys(ROLE_LABELS) as UserRole[])
         .filter((role) => role !== user.role)
         .map((role) =>
-          ask(`Change to ${ROLE_LABELS[role].toLowerCase()}`, {
-            title: `Change the role of ${name}?`,
+          ask(t('Change to {role}', { role: ROLE_LABELS[role].toLowerCase() }), {
+            title: t('Change the role of {name}?', { name }),
             description:
               role === 'admin'
-                ? 'Administrators can see and change every account, company and job.'
-                : `They become ${role === 'employer' ? 'an employer' : 'a job seeker'} and lose the pages of their current role.`,
-            run: update({ role }, 'Role changed'),
+                ? t('Administrators can see and change every account, company and job.')
+                : t('Their role becomes {role}, and they lose the pages of their current role.', {
+                    role: ROLE_LABELS[role].toLowerCase(),
+                  }),
+            run: update({ role }, t('Role changed')),
           })
         ),
       user.is_active
-        ? ask('Suspend', {
-            title: `Suspend ${name}?`,
+        ? ask(t('Suspend'), {
+            title: t('Suspend {name}?', { name }),
             description:
-              'They are signed out and cannot sign in. Their data is kept, and you can lift this later.',
+              t('They are signed out and cannot sign in. Their data is kept, and you can lift this later.'),
             destructive: true,
-            run: update({ is_active: false }, 'Account suspended'),
+            run: update({ is_active: false }, t('Account suspended')),
           })
-        : ask('Lift suspension', {
-            title: `Let ${name} sign in again?`,
-            description: 'The account works as before.',
-            run: update({ is_active: true }, 'Suspension lifted'),
+        : ask(t('Lift suspension'), {
+            title: t('Let {name} sign in again?', { name }),
+            description: t('The account works as before.'),
+            run: update({ is_active: true }, t('Suspension lifted')),
           }),
-      ask('Delete for good', {
-        title: `Delete ${name} for good?`,
+      ask(t('Delete for good'), {
+        title: t('Delete {name} for good?', { name }),
         description:
-          'This removes the account with its profile, files, companies, jobs and applications. It cannot be undone. Only super administrators can do this.',
+          t('This removes the account with its profile, files, companies, jobs and applications. It cannot be undone. Only super administrators can do this.'),
         destructive: true,
         run: () =>
           mutateAsync({
             method: 'delete',
             path: `users/${user.id}?hard=true`,
-            done: 'Account deleted',
+            done: t('Account deleted'),
           }),
       }),
     ];
@@ -105,48 +108,48 @@ export default function UsersPage() {
 
   return (
     <div>
-      <PageHeader title="Users">
-        <SearchInput label="Search name or email" onSearch={(search) => change({ search })} />
+      <PageHeader title={t('Users')}>
+        <SearchInput label={t('Search name or email')} onSearch={(search) => change({ search })} />
         <ChoiceSelect
-          aria-label="Role"
+          aria-label={t('Role')}
           className="w-40"
           value={filters.role}
           onChange={(role) => change({ role })}
           options={optionsOf(ROLE_LABELS)}
-          emptyLabel="All roles"
+          emptyLabel={t('All roles')}
         />
         <ChoiceSelect
-          aria-label="Status"
+          aria-label={t('Status')}
           className="w-36"
           value={filters.is_active}
           onChange={(is_active) => change({ is_active })}
-          options={optionsOf({ true: 'Active', false: 'Suspended' })}
-          emptyLabel="Any status"
+          options={optionsOf({ true: t('Active'), false: t('Suspended') })}
+          emptyLabel={t('Any status')}
         />
         <ChoiceSelect
-          aria-label="Email"
+          aria-label={t('Email')}
           className="w-44"
           value={filters.is_verified}
           onChange={(is_verified) => change({ is_verified })}
-          options={optionsOf({ true: 'Email verified', false: 'Email not verified' })}
-          emptyLabel="Any email"
+          options={optionsOf({ true: t('Email verified'), false: t('Email not verified') })}
+          emptyLabel={t('Any email')}
         />
         <ChoiceSelect
-          aria-label="Order"
+          aria-label={t('Order')}
           className="w-40"
           value={filters.sort_by}
           onChange={(sort_by) => change({ sort_by })}
-          options={optionsOf({ created_at: 'Newest first', last_login: 'Last signed in' })}
+          options={optionsOf({ created_at: t('Newest first'), last_login: t('Last signed in') })}
         />
       </PageHeader>
 
       <DataTable
         query={query}
-        emptyTitle="No users match"
+        emptyTitle={t('No users match')}
         onPage={(page) => change({ page })}
         columns={[
           {
-            header: 'User',
+            header: t('User'),
             className: 'max-w-64',
             cell: (user) => (
               <>
@@ -155,20 +158,20 @@ export default function UsersPage() {
               </>
             ),
           },
-          { header: 'Role', cell: (user) => ROLE_LABELS[user.role] },
+          { header: t('Role'), cell: (user) => ROLE_LABELS[user.role] },
           {
-            header: 'Status',
+            header: t('Status'),
             cell: (user) => (
               <StatusPill tone={user.is_active ? 'good' : 'bad'}>
-                {user.is_active ? 'Active' : 'Suspended'}
+                {user.is_active ? t('Active') : t('Suspended')}
               </StatusPill>
             ),
           },
-          { header: 'Email', cell: (user) => (user.is_verified ? 'Verified' : 'Not verified') },
-          { header: 'Joined', cell: (user) => formatDate(user.created_at) },
-          { header: 'Last signed in', cell: (user) => formatDate(user.last_login) || 'Never' },
+          { header: t('Email'), cell: (user) => (user.is_verified ? t('Verified') : t('Not verified')) },
+          { header: t('Joined'), cell: (user) => formatDate(user.created_at) },
+          { header: t('Last signed in'), cell: (user) => formatDate(user.last_login) || t('Never') },
           {
-            header: 'Actions',
+            header: t('Actions'),
             hideHeader: true,
             cell: (user) => <RowMenu label={nameOf(user)} actions={actionsFor(user)} />,
           },
@@ -179,22 +182,22 @@ export default function UsersPage() {
         <DetailDialog<UserDetail>
           path={`users/${openId}`}
           title={nameOf}
-          description="Account and activity"
+          description={t('Account and activity')}
           onClose={() => setOpenId(null)}
           rows={(user) => [
-            ['Email', user.email],
-            ['Phone', user.phone],
-            ['Role', ROLE_LABELS[user.role]],
-            ['Status', user.is_active ? 'Active' : 'Suspended'],
-            ['Email verified', user.is_verified ? 'Yes' : 'No'],
-            ['Joined', formatDateTime(user.created_at)],
-            ['Last signed in', formatDateTime(user.last_login) || 'Never'],
-            ['Headline', user.job_seeker_profile?.title],
-            ['City', user.job_seeker_profile?.city],
-            ['Skills', user.job_seeker_profile?.skills?.join(', ')],
-            ['Companies', user.companies.map(({ name }) => name).join(', ')],
-            ['Applications', countsText(user.application_stats)],
-            ['Jobs', countsText(user.job_stats)],
+            [t('Email'), user.email],
+            [t('Phone'), user.phone],
+            [t('Role'), ROLE_LABELS[user.role]],
+            [t('Status'), user.is_active ? t('Active') : t('Suspended')],
+            [t('Email verified'), user.is_verified ? t('Yes') : t('No')],
+            [t('Joined'), formatDateTime(user.created_at)],
+            [t('Last signed in'), formatDateTime(user.last_login) || t('Never')],
+            [t('Headline'), user.job_seeker_profile?.title],
+            [t('City'), translate(user.job_seeker_profile?.city ?? '')],
+            [t('Skills'), user.job_seeker_profile?.skills?.join(', ')],
+            [t('Companies'), user.companies.map(({ name }) => name).join(', ')],
+            [t('Applications'), countsText(user.application_stats)],
+            [t('Jobs'), countsText(user.job_stats)],
           ]}
         />
       )}

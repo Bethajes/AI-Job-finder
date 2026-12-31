@@ -11,6 +11,7 @@ import { SwitchRow } from '../../components/profile/SwitchRow';
 import { WithProfile } from '../../components/profile/WithProfile';
 import { spacing } from '../../constants/theme';
 import { useSaveProfile } from '../../hooks/useSaveProfile';
+import { t } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
 import { WorkExperience } from '../../types';
 import { MONTH_OPTIONS, yearOptions } from '../../utils/format';
@@ -22,7 +23,7 @@ export function ExperienceScreen({
   route,
 }: NativeStackScreenProps<RootStackParamList, 'Experience'>) {
   return (
-    <WithProfile title={TITLE}>
+    <WithProfile title={t(TITLE)}>
       {(profile) => (
         <ExperienceForm list={profile.work_experience ?? []} index={route.params?.index} />
       )}
@@ -67,33 +68,33 @@ function ExperienceForm({ list, index }: { list: WorkExperience[]; index?: numbe
 
   return (
     <EntryScreen
-      title={TITLE}
+      title={t(TITLE)}
       error={error}
       isSaving={isPending}
       onSave={() => void submit()}
       onRemove={entry && (() => void save({ work_experience: withEntry(list, index) }))}
     >
-      <FormField control={control} name="job_title" label="Job title" />
-      <FormField control={control} name="company" label="Company" autoCapitalize="words" />
-      <FormField control={control} name="location" label="Place" />
+      <FormField control={control} name="job_title" label={t('Job title')} />
+      <FormField control={control} name="company" label={t('Company')} autoCapitalize="words" />
+      <FormField control={control} name="location" label={t('Place')} />
       <View style={styles.row}>
         <View style={styles.half}>
           <FormSelect
             control={control}
             name="start_month"
-            label="Start month"
+            label={t('Start month')}
             options={MONTH_OPTIONS}
           />
         </View>
         <View style={styles.half}>
-          <FormSelect control={control} name="start_year" label="Start year" options={years} />
+          <FormSelect control={control} name="start_year" label={t('Start year')} options={years} />
         </View>
       </View>
       <Controller
         control={control}
         name="is_current"
         render={({ field }) => (
-          <SwitchRow label="I still work here" value={field.value} onChange={field.onChange} />
+          <SwitchRow label={t('I still work here')} value={field.value} onChange={field.onChange} />
         )}
       />
       {isCurrent ? null : (
@@ -102,19 +103,19 @@ function ExperienceForm({ list, index }: { list: WorkExperience[]; index?: numbe
             <FormSelect
               control={control}
               name="end_month"
-              label="End month"
+              label={t('End month')}
               options={MONTH_OPTIONS}
             />
           </View>
           <View style={styles.half}>
-            <FormSelect control={control} name="end_year" label="End year" options={years} />
+            <FormSelect control={control} name="end_year" label={t('End year')} options={years} />
           </View>
         </View>
       )}
       <FormField
         control={control}
         name="description"
-        label="What did you do?"
+        label={t('What did you do?')}
         multiline
         maxLength={2000}
       />

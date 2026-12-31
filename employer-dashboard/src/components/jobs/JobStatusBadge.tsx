@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { t } from '@/i18n';
 import { JOB_STATUS_LABELS, type JobStatus } from '@/types';
 
 const statusStyles: Record<JobStatus, string> = {
@@ -12,7 +13,7 @@ export function JobStatusBadge({ status, isHidden }: { status: JobStatus; isHidd
   if (isHidden) {
     return (
       <Badge variant="secondary" className="bg-red-100 text-red-800">
-        Taken down
+        {t('Taken down')}
       </Badge>
     );
   }

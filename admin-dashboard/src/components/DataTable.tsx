@@ -14,6 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { useAdminList } from '@/hooks/useAdmin';
+import { t } from '@/i18n';
 
 export interface Column<T> {
   header: string;
@@ -78,7 +79,7 @@ export function DataTable<T extends { id: string }>({
           </Table>
         </CardContent>
       </Card>
-      <p className="mt-3 text-sm text-muted-foreground">{data.total} in total</p>
+      <p className="mt-3 text-sm text-muted-foreground">{t('{total} in total', { total: data.total })}</p>
       <Pagination data={data} busy={isFetching} onPage={onPage} />
     </>
   );

@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/useAuth';
+import { t } from '@/i18n';
 
 export function Header() {
   const { user, logout } = useAuth();
@@ -29,7 +30,7 @@ export function Header() {
         <>
           <NotificationBell />
           <DropdownMenu>
-            <DropdownMenuTrigger aria-label="Your account" className="rounded-full">
+            <DropdownMenuTrigger aria-label={t('Your account')} className="rounded-full">
               <Avatar>
                 <AvatarFallback className="text-xs">
                   {`${user.first_name[0] ?? ''}${user.last_name[0] ?? ''}`.toUpperCase()}
@@ -44,17 +45,17 @@ export function Header() {
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link href="/profile">
-                  <Building2 /> Company
+                  <Building2 /> {t('Company')}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/settings">
-                  <Settings /> Settings
+                  <Settings /> {t('Settings')}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => void logout()}>
-                <LogOut /> Sign out
+                <LogOut /> {t('Sign out')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

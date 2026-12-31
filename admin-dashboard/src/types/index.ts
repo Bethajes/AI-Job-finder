@@ -1,17 +1,27 @@
+import { translated } from "@/i18n";
+
 export type UserRole = "job_seeker" | "employer" | "admin";
-export const ROLE_LABELS: Record<UserRole, string> = {
+export const ROLE_LABELS = translated<UserRole>({
   job_seeker: "Job seeker",
   employer: "Employer",
   admin: "Administrator",
-};
+});
 
 export type JobStatus = "draft" | "published" | "closed" | "expired";
-export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
+export const JOB_STATUS_LABELS = translated<JobStatus>({
   draft: "Draft",
   published: "Published",
   closed: "Closed",
   expired: "Expired",
-};
+});
+
+export const EMPLOYMENT_TYPE_LABELS: Record<string, string> = translated({
+  "full-time": "Full time",
+  "part-time": "Part time",
+  contract: "Contract",
+  internship: "Internship",
+  remote: "Remote",
+});
 
 export type ApplicationStatus =
   | "applied"
@@ -22,7 +32,7 @@ export type ApplicationStatus =
   | "hired"
   | "rejected"
   | "withdrawn";
-export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
+export const APPLICATION_STATUS_LABELS = translated<ApplicationStatus>({
   applied: "New",
   viewed: "Under review",
   shortlisted: "Shortlisted",
@@ -31,30 +41,30 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   hired: "Accepted",
   rejected: "Rejected",
   withdrawn: "Withdrawn",
-};
+});
 
 export type VerificationStatus = "unverified" | "pending" | "approved" | "rejected";
-export const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
+export const VERIFICATION_LABELS = translated<VerificationStatus>({
   unverified: "Not requested",
   pending: "Waiting for review",
   approved: "Verified",
   rejected: "Rejected",
-};
+});
 
 export type ReportStatus = "open" | "resolved" | "dismissed";
-export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
+export const REPORT_STATUS_LABELS = translated<ReportStatus>({
   open: "Open",
   resolved: "Resolved",
   dismissed: "Dismissed",
-};
-export const REPORT_REASONS: Record<string, string> = {
+});
+export const REPORT_REASONS = translated<string>({
   scam: "Looks like a scam",
   "asks-for-money": "Asks for money",
   misleading: "Misleading",
   discrimination: "Discrimination",
   "not-available": "Job is not available",
   other: "Something else",
-};
+});
 
 /** Options for a picker from a map of labels. */
 export function optionsOf(labels: Record<string, string>) {

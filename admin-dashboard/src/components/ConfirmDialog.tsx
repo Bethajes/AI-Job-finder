@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { t } from '@/i18n';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -59,14 +60,14 @@ export function ConfirmDialog({
         {children}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button
             variant={destructive ? 'destructive' : 'default'}
             onClick={confirm}
             disabled={busy || confirmDisabled}
           >
-            {busy ? 'Working…' : confirmLabel}
+            {busy ? t('Working…') : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -7,9 +7,11 @@ import {
   EXPERIENCE_LEVELS,
   Option,
   WORK_ARRANGEMENTS,
+  optionsOf,
 } from '../../constants/labels';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useReference } from '../../hooks/useProfile';
+import { t } from '../../i18n';
 import { JobFilters } from '../../types';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
@@ -17,16 +19,12 @@ import { Chip, Chips, FormError } from '../common/Layout';
 import { Select } from '../common/Select';
 import { Sheet } from '../common/Sheet';
 
-const SORTS: Option[] = [
-  { value: 'posted_date', label: 'Newest' },
-  { value: 'relevance', label: 'Best match' },
-  { value: 'salary_max', label: 'Highest salary' },
-];
-const PUBLISHED: Option[] = [
-  { value: '1', label: 'Today' },
-  { value: '7', label: 'Last 7 days' },
-  { value: '30', label: 'Last 30 days' },
-];
+const SORTS = optionsOf({
+  posted_date: 'Newest',
+  relevance: 'Best match',
+  salary_max: 'Highest salary',
+});
+const PUBLISHED = optionsOf({ 1: 'Today', 7: 'Last 7 days', 30: 'Last 30 days' });
 
 type ListFilter =
   | 'employment_type'
@@ -89,11 +87,11 @@ function FilterSheet({ filters, onClose, onApply }: Omit<JobFiltersModalProps, '
     const salary_min = parseAmount(salaryMin);
     const salary_max = parseAmount(salaryMax);
     if (Number.isNaN(salary_min) || Number.isNaN(salary_max)) {
-      setError('Enter salaries as numbers, for example 15000.');
+      setError(t('Enter salaries as numbers, for example 15000.'));
       return;
     }
     if (salary_min && salary_max && salary_min > salary_max) {
-      setError('The lowest salary is above the highest.');
+      setError(t('The lowest salary is above the highest.'));
       return;
     }
     onApply(cleanFilters({ ...draft, salary_min, salary_max }));
@@ -103,12 +101,12 @@ function FilterSheet({ filters, onClose, onApply }: Omit<JobFiltersModalProps, '
   return (
     <Sheet
       visible
-      title="Filters"
+      title={t('Filters')}
       onClose={onClose}
       footer={
         <>
           <Button
-            title="Clear all"
+            title={t('Clear all')}
             variant="ghost"
             fullWidth={false}
             onPress={() => {
@@ -118,11 +116,11 @@ function FilterSheet({ filters, onClose, onApply }: Omit<JobFiltersModalProps, '
               setError(null);
             }}
           />
-          <Button title="Show jobs" onPress={apply} style={styles.apply} />
+          <Button title={t('Show jobs')} onPress={apply} style={styles.apply} />
         </>
       }
     >
-      <Group label="Sort by">
+      <Group label={t('Sort by')}>
         {SORTS.map(({ value, label }) => (
           <Chip
             key={value}
@@ -137,27 +135,27 @@ function FilterSheet({ filters, onClose, onApply }: Omit<JobFiltersModalProps, '
         ))}
       </Group>
       <Select
-        label="Place"
-        placeholder="Anywhere in Ethiopia"
+        label={t('Place')}
+        placeholder={t('Anywhere in Ethiopia')}
         value={draft.location}
         options={places}
         allowOther
         onChange={(value) => set({ location: value ?? undefined })}
       />
-      {choices('Where you work', 'work_arrangement', WORK_ARRANGEMENTS)}
-      {choices('Employment type', 'employment_type', EMPLOYMENT_TYPES)}
-      {choices('Experience', 'experience_level', EXPERIENCE_LEVELS)}
-      {choices('Education asked for', 'education_level', EDUCATION_LEVELS)}
+      {choices(t('Where you work'), 'work_arrangement', WORK_ARRANGEMENTS)}
+      {choices(t('Employment type'), 'employment_type', EMPLOYMENT_TYPES)}
+      {choices(t('Experience'), 'experience_level', EXPERIENCE_LEVELS)}
+      {choices(t('Education asked for'), 'education_level', EDUCATION_LEVELS)}
       <View style={styles.row}>
         <Input
-          label="Salary from (ETB)"
+          label={t('Salary from (ETB)')}
           keyboardType="number-pad"
           value={salaryMin}
           onChangeText={setSalaryMin}
           containerStyle={styles.half}
         />
         <Input
-          label="Salary to (ETB)"
+          label={t('Salary to (ETB)')}
           keyboardType="number-pad"
           value={salaryMax}
           onChangeText={setSalaryMax}
@@ -165,19 +163,19 @@ function FilterSheet({ filters, onClose, onApply }: Omit<JobFiltersModalProps, '
         />
       </View>
       <Select
-        label="Industry"
-        placeholder="Any industry"
+        label={t('Industry')}
+        placeholder={t('Any industry')}
         value={draft.industry}
         options={industries}
         allowOther
         onChange={(value) => set({ industry: value ?? undefined })}
       />
       <Input
-        label="Company"
+        label={t('Company')}
         value={draft.company ?? ''}
         onChangeText={(company) => set({ company })}
       />
-      <Group label="Published">
+      <Group label={t('Published')}>
         {PUBLISHED.map(({ value, label }) => (
           <Chip
             key={value}

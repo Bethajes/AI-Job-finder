@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useReferenceData, type CompanyPayload } from '@/hooks/useCompany';
+import { t } from '@/i18n';
 import {
   COMPANY_SIZES,
   companyProfileSchema,
@@ -64,16 +65,16 @@ export function CompanyProfileForm({ company, submitLabel, onSubmit }: CompanyPr
     <form onSubmit={submit} noValidate>
       <Card>
         <CardHeader>
-          <CardTitle>Company details</CardTitle>
+          <CardTitle>{t('Company details')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <FormField
             id="name"
-            label="Company name"
+            label={t('Company name')}
             error={errors.name?.message}
             hint={
               company?.is_verified
-                ? 'Changing the name of a verified company starts a new review.'
+                ? t('Changing the name of a verified company starts a new review.')
                 : undefined
             }
           >
@@ -81,44 +82,44 @@ export function CompanyProfileForm({ company, submitLabel, onSubmit }: CompanyPr
           </FormField>
           <FormField
             id="description"
-            label="About the company"
+            label={t('About the company')}
             optional
             error={errors.description?.message}
           >
             <Textarea
               rows={5}
-              placeholder="What you do, how many people work with you, and why people like it."
+              placeholder={t('What you do, how many people work with you, and why people like it.')}
               {...register('description')}
             />
           </FormField>
           <div className="grid gap-4 md:grid-cols-2">
-            <FormField id="industry" label="Industry" optional error={errors.industry?.message}>
+            <FormField id="industry" label={t('Industry')} optional error={errors.industry?.message}>
               <SuggestInput suggestions={reference?.industries} {...register('industry')} />
             </FormField>
             <Controller
               control={control}
               name="company_size"
               render={({ field }) => (
-                <FormField id="company_size" label="Employees" optional>
+                <FormField id="company_size" label={t('Employees')} optional>
                   <SizeSelect value={field.value} onChange={field.onChange} />
                 </FormField>
               )}
             />
-            <FormField id="website" label="Website" optional error={errors.website?.message}>
+            <FormField id="website" label={t('Website')} optional error={errors.website?.message}>
               <Input inputMode="url" placeholder="company.et" {...register('website')} />
             </FormField>
-            <FormField id="city" label="City" optional error={errors.city?.message}>
+            <FormField id="city" label={t('City')} optional error={errors.city?.message}>
               <SuggestInput suggestions={cities} {...register('city')} />
             </FormField>
-            <FormField id="country" label="Country" optional error={errors.country?.message}>
+            <FormField id="country" label={t('Country')} optional error={errors.country?.message}>
               <Input {...register('country')} />
             </FormField>
-            <FormField id="address" label="Address" optional error={errors.address?.message}>
-              <Input placeholder="Bole Road, near…" {...register('address')} />
+            <FormField id="address" label={t('Address')} optional error={errors.address?.message}>
+              <Input placeholder={t('Bole Road, near…')} {...register('address')} />
             </FormField>
           </div>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving…' : submitLabel}
+            {isSubmitting ? t('Saving…') : submitLabel}
           </Button>
         </CardContent>
       </Card>
@@ -137,7 +138,7 @@ function SizeSelect({
   return (
     <Select value={value || undefined} onValueChange={onChange}>
       <SelectTrigger className="w-full" {...props}>
-        <SelectValue placeholder="Choose a size" />
+        <SelectValue placeholder={t('Choose a size')} />
       </SelectTrigger>
       <SelectContent>
         {COMPANY_SIZES.map((size) => (

@@ -16,11 +16,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useRequestVerification } from '@/hooks/useCompany';
+import { t, type Text } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
 import { verificationSchema, type VerificationFormValues } from '@/lib/validations';
 import type { CompanyProfile, VerificationStatus } from '@/types';
 
-const STATES: Record<VerificationStatus, { label: string; text: string }> = {
+const STATES: Record<VerificationStatus, { label: Text; text: Text }> = {
   unverified: {
     label: 'Not verified',
     text: 'Verified companies show a badge on every job, which helps job seekers trust them.',
@@ -54,9 +55,9 @@ export function VerificationCard({ company }: { company: CompanyProfile }) {
   async function onSubmit(values: VerificationFormValues) {
     try {
       await request.mutateAsync({ ...values, note: values.note || null });
-      toast.success('Sent for review');
+      toast.success(t('Sent for review'));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not send the request'));
+      toast.error(getApiErrorMessage(error, t('Could not send the request')));
     }
   }
 
@@ -66,37 +67,35 @@ export function VerificationCard({ company }: { company: CompanyProfile }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          Verification
-          <Badge variant={company.is_verified ? 'default' : 'secondary'}>{state.label}</Badge>
+          {t('Verification')}
+          <Badge variant={company.is_verified ? 'default' : 'secondary'}>{t(state.label)}</Badge>
         </CardTitle>
-        <CardDescription>{state.text}</CardDescription>
+        <CardDescription>{t(state.text)}</CardDescription>
       </CardHeader>
       {(canRequest || company.verification_feedback) && (
         <CardContent className="space-y-4">
           {company.verification_feedback && (
-            <p className="rounded-lg bg-muted p-3 text-sm">
-              Message from the reviewer: {company.verification_feedback}
-            </p>
+            <p className="rounded-lg bg-muted p-3 text-sm">{t('Message from the reviewer: {verification_feedback}', { verification_feedback: company.verification_feedback })}</p>
           )}
           {canRequest && (
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <FormField
                 id="registration_number"
-                label="Business registration number"
+                label={t('Business registration number')}
                 error={errors.registration_number?.message}
-                hint="Only JobFinder administrators see it."
+                hint={t('Only JobFinder administrators see it.')}
               >
                 <Input {...register('registration_number')} />
               </FormField>
-              <FormField id="note" label="Message" optional error={errors.note?.message}>
+              <FormField id="note" label={t('Message')} optional error={errors.note?.message}>
                 <Textarea
                   rows={3}
-                  placeholder="Anything that helps us confirm your company."
+                  placeholder={t('Anything that helps us confirm your company.')}
                   {...register('note')}
                 />
               </FormField>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Sending…' : 'Ask for verification'}
+                {isSubmitting ? t('Sending…') : t('Ask for verification')}
               </Button>
             </form>
           )}

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fontFamily, radius } from '../constants/theme';
 import { useUnreadCount } from '../hooks/useNotifications';
+import { t } from '../i18n';
 
 export function NotificationsButton() {
   const navigation = useNavigation();
@@ -12,7 +13,7 @@ export function NotificationsButton() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+      accessibilityLabel={unread ? t('Notifications, {unread} unread', { unread }) : t('Notifications')}
       hitSlop={10}
       onPress={() => navigation.navigate('Notifications')}
     >

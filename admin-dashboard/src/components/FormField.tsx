@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement } from 'react';
 import { Label } from '@/components/ui/label';
+import { t } from '@/i18n';
 
 interface FormFieldProps {
   id: string;
@@ -17,7 +18,7 @@ export function FormField({ id, label, error, hint, optional, children }: FormFi
     <div className="space-y-2">
       <Label htmlFor={id}>
         {label}
-        {optional && <span className="text-muted-foreground"> (optional)</span>}
+        {optional && <span className="text-muted-foreground"> {t('(optional)')}</span>}
       </Label>
       {isValidElement(children) &&
         cloneElement(children, {

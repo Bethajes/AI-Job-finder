@@ -8,6 +8,7 @@ import { WithProfile } from '../../components/profile/WithProfile';
 import { useRequireAuth } from '../../hooks/useAuth';
 import { useReference } from '../../hooks/useProfile';
 import { useSaveProfile } from '../../hooks/useSaveProfile';
+import { t } from '../../i18n';
 import { SeekerProfile } from '../../types';
 import { PersonalFormValues, personalSchema } from '../../utils/validators';
 
@@ -15,7 +16,7 @@ const TITLE = 'About you';
 
 export function PersonalScreen() {
   return (
-    <WithProfile title={TITLE}>{(profile) => <PersonalForm profile={profile} />}</WithProfile>
+    <WithProfile title={t(TITLE)}>{(profile) => <PersonalForm profile={profile} />}</WithProfile>
   );
 }
 
@@ -57,37 +58,37 @@ function PersonalForm({ profile }: { profile: SeekerProfile }) {
 
   return (
     <Screen
-      title={TITLE}
+      title={t(TITLE)}
       form
       footer={
         <Button
-          title="Save"
+          title={t('Save')}
           onPress={() => void submit()}
           loading={isPending || formState.isSubmitting}
         />
       }
     >
-      <FormField control={control} name="first_name" label="First name" autoCapitalize="words" />
-      <FormField control={control} name="last_name" label="Last name" autoCapitalize="words" />
+      <FormField control={control} name="first_name" label={t('First name')} autoCapitalize="words" />
+      <FormField control={control} name="last_name" label={t('Last name')} autoCapitalize="words" />
       <FormField
         control={control}
         name="phone"
-        label="Phone"
+        label={t('Phone')}
         placeholder="0911 23 45 67"
         keyboardType="phone-pad"
       />
       <FormField
         control={control}
         name="title"
-        label="Profession"
-        placeholder="For example: Accountant"
+        label={t('Profession')}
+        placeholder={t('For example: Accountant')}
       />
       <Controller
         control={control}
         name="city"
         render={({ field, fieldState }) => (
           <Select
-            label="City"
+            label={t('City')}
             value={field.value}
             options={cities}
             allowOther
@@ -99,15 +100,15 @@ function PersonalForm({ profile }: { profile: SeekerProfile }) {
       <FormField
         control={control}
         name="experience_years"
-        label="Years of experience"
-        hint="Enter 0 if you are looking for your first job"
+        label={t('Years of experience')}
+        hint={t('Enter 0 if you are looking for your first job')}
         keyboardType="number-pad"
       />
       <FormField
         control={control}
         name="bio"
-        label="Summary"
-        placeholder="What do you do well, and what are you looking for?"
+        label={t('Summary')}
+        placeholder={t('What do you do well, and what are you looking for?')}
         multiline
         maxLength={2000}
       />

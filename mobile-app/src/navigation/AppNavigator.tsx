@@ -16,6 +16,7 @@ import * as ExpoSplashScreen from 'expo-splash-screen';
 import React, { useEffect } from 'react';
 
 import { colors } from '../constants/theme';
+import { restoreLanguage, useLanguage } from '../i18n';
 import { SplashScreen } from '../screens/SplashScreen';
 import { EmployerScreen } from '../screens/main/EmployerScreen';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
@@ -31,6 +32,7 @@ import { SkillsScreen } from '../screens/profile/SkillsScreen';
 import { onPushOpened, registerPush } from '../services/push';
 import { useAuthStore } from '../store';
 import { AuthStack } from './AuthStack';
+import { InLanguage } from './InLanguage';
 import { MainTabs } from './MainTabs';
 import { RootStackParamList } from './types';
 
@@ -78,14 +80,17 @@ export function AppNavigator() {
   const role = useAuthStore((state) => state.user?.role);
   const restoreSession = useAuthStore((state) => state.restoreSession);
 
+  const { language } = useLanguage();
+
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_700Bold,
   });
-  const isReady = (fontsLoaded || fontError != null) && !isBootstrapping;
+  const isReady = (fontsLoaded || fontError != null) && !isBootstrapping && language !== null;
 
   useEffect(() => {
+    void restoreLanguage();
     void restoreSession();
   }, [restoreSession]);
 
@@ -106,7 +111,9 @@ export function AppNavigator() {
       ) : role === 'job_seeker' ? (
         <SeekerStack />
       ) : (
-        <EmployerScreen />
+        <InLanguage>
+          <EmployerScreen />
+        </InLanguage>
       )}
     </NavigationContainer>
   );
@@ -116,6 +123,7 @@ function SeekerStack() {
   return (
     <Stack.Navigator
       screenOptions={{ headerShown: false }}
+      screenLayout={({ children }) => <InLanguage>{children}</InLanguage>}
     >
       <Stack.Screen name="MainTabs" component={TabsWithPush} />
       <Stack.Screen name="JobDetail" component={JobDetailScreen} />

@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { t } from '@/i18n';
 
 // The select component does not accept an empty value for an option.
 const EMPTY = '__empty__';
@@ -33,7 +34,7 @@ export function ChoiceSelect({
       onValueChange={(next) => onChange(next === EMPTY ? '' : next)}
     >
       <SelectTrigger className={className} {...props}>
-        <SelectValue placeholder="Choose" />
+        <SelectValue placeholder={t('Choose')} />
       </SelectTrigger>
       <SelectContent>
         {emptyLabel && <SelectItem value={EMPTY}>{emptyLabel}</SelectItem>}

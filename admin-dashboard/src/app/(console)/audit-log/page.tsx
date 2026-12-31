@@ -15,10 +15,11 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useAdminList } from '@/hooks/useAdmin';
+import { t, translated } from '@/i18n';
 import { formatDateTime, humanize } from '@/lib/format';
 import { optionsOf, type AuditEntry } from '@/types';
 
-const ACTIONS: Record<string, string> = {
+const ACTIONS = translated({
   user_update: 'User changed',
   user_verify: 'Email marked as verified',
   user_delete: 'User suspended or deleted',
@@ -28,15 +29,20 @@ const ACTIONS: Record<string, string> = {
   job_moderate: 'Job moderated',
   job_delete: 'Job deleted',
   report_review: 'Report reviewed',
-};
-const RESOURCES = { user: 'Users', company: 'Companies', job: 'Jobs', report: 'Reports' };
+}) as Record<string, string>;
+const RESOURCES = translated({
+  user: 'Users',
+  company: 'Companies',
+  job: 'Jobs',
+  report: 'Reports',
+});
 
 const actionLabel = (entry: AuditEntry) => ACTIONS[entry.action_type] ?? humanize(entry.action_type);
 
 /** Most changes are stored as [before, after]. */
 function changeText(value: unknown): string {
   const text = (part: unknown) => {
-    if (part === null || part === undefined || part === '') return 'nothing';
+    if (part === null || part === undefined || part === '') return t('nothing');
     return typeof part === 'object' ? JSON.stringify(part) : String(part);
   };
   return Array.isArray(value) && value.length === 2
@@ -65,25 +71,25 @@ export default function AuditLogPage() {
 
   return (
     <div>
-      <PageHeader title="Audit log">
+      <PageHeader title={t('Audit log')}>
         <ChoiceSelect
-          aria-label="Action"
+          aria-label={t('Action')}
           className="w-56"
           value={filters.action_type}
           onChange={(action_type) => change({ action_type })}
           options={optionsOf(ACTIONS)}
-          emptyLabel="All actions"
+          emptyLabel={t('All actions')}
         />
         <ChoiceSelect
-          aria-label="Records"
+          aria-label={t('Records')}
           className="w-36"
           value={filters.resource_type}
           onChange={(resource_type) => change({ resource_type })}
           options={optionsOf(RESOURCES)}
-          emptyLabel="All records"
+          emptyLabel={t('All records')}
         />
         <label className="flex items-center gap-2 text-sm">
-          From
+          {t('From')}
           <Input
             type="date"
             className="w-40"
@@ -92,7 +98,7 @@ export default function AuditLogPage() {
           />
         </label>
         <label className="flex items-center gap-2 text-sm">
-          To
+          {t('To')}
           <Input
             type="date"
             className="w-40"
@@ -104,18 +110,18 @@ export default function AuditLogPage() {
 
       <DataTable
         query={query}
-        emptyTitle="No entries match"
+        emptyTitle={t('No entries match')}
         onPage={(page) => change({ page })}
         columns={[
-          { header: 'Time', cell: (entry) => formatDateTime(entry.created_at) },
+          { header: t('Time'), cell: (entry) => formatDateTime(entry.created_at) },
           {
-            header: 'Action',
+            header: t('Action'),
             cell: (entry) => (
               <TextButton onClick={() => setOpen(entry)}>{actionLabel(entry)}</TextButton>
             ),
           },
-          { header: 'Administrator', cell: (entry) => entry.admin_email ?? 'Deleted account' },
-          { header: 'IP address', cell: (entry) => entry.ip_address },
+          { header: t('Administrator'), cell: (entry) => entry.admin_email ?? t('Deleted account') },
+          { header: t('IP address'), cell: (entry) => entry.ip_address },
         ]}
       />
 
@@ -128,14 +134,14 @@ export default function AuditLogPage() {
             </DialogHeader>
             <DetailRows
               rows={[
-                ['Administrator', open.admin_email ?? 'Deleted account'],
-                ['Record', `${humanize(open.resource_type)} ${open.resource_id ?? ''}`],
+                [t('Administrator'), open.admin_email ?? t('Deleted account')],
+                [t('Record'), `${humanize(open.resource_type)} ${open.resource_id ?? ''}`],
                 ...Object.entries(open.changes ?? {}).map(([field, value]): [string, string] => [
                   humanize(field),
                   changeText(value),
                 ]),
-                ['IP address', open.ip_address],
-                ['Browser', open.user_agent],
+                [t('IP address'), open.ip_address],
+                [t('Browser'), open.user_agent],
               ]}
             />
           </DialogContent>

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { LoginFormValues, loginSchema } from '../../utils/validators';
 import { Button, FormError, FormField } from '../common';
+import { t } from '../../i18n';
 
 interface LoginFormProps {
   onSubmit: (values: LoginFormValues) => Promise<void>;
@@ -25,7 +26,7 @@ export function LoginForm({ onSubmit, loading = false, error }: LoginFormProps) 
       <FormField
         control={control}
         name="email"
-        label="Email"
+        label={t('Email')}
         placeholder="you@example.com"
         keyboardType="email-address"
         autoCapitalize="none"
@@ -35,14 +36,14 @@ export function LoginForm({ onSubmit, loading = false, error }: LoginFormProps) 
       <FormField
         control={control}
         name="password"
-        label="Password"
+        label={t('Password')}
         secureTextEntry
         autoComplete="password"
         textContentType="password"
         onSubmitEditing={submit}
       />
       <FormError message={error} />
-      <Button title="Sign in" onPress={submit} loading={loading} />
+      <Button title={t('Sign in')} onPress={submit} loading={loading} />
     </View>
   );
 }

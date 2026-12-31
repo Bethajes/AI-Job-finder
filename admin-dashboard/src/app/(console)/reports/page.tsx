@@ -10,6 +10,7 @@ import { RowMenu } from '@/components/RowMenu';
 import { StatusPill } from '@/components/StatusPill';
 import { TextButton } from '@/components/TextButton';
 import { useAdminAction, useAdminList } from '@/hooks/useAdmin';
+import { t } from '@/i18n';
 import { formatDate } from '@/lib/format';
 import {
   REPORT_REASONS,
@@ -33,7 +34,7 @@ export default function ReportsPage() {
       method: 'patch',
       path: `job-reports/${report.id}`,
       data: { status, admin_notes: note },
-      done: status === 'resolved' ? 'Report resolved' : 'Report dismissed',
+      done: status === 'resolved' ? t('Report resolved') : t('Report dismissed'),
     });
 
   async function takeDown(report: JobReport, note?: string) {
@@ -41,31 +42,31 @@ export default function ReportsPage() {
       method: 'patch',
       path: `jobs/${report.job_id}/moderate`,
       data: { action: 'hide', admin_notes: note },
-      done: 'Job taken down',
+      done: t('Job taken down'),
     });
     await review(report, 'resolved');
   }
 
   return (
     <div>
-      <PageHeader title="Reported jobs">
+      <PageHeader title={t('Reported jobs')}>
         <ChoiceSelect
-          aria-label="Status"
+          aria-label={t('Status')}
           className="w-40"
           value={filters.status}
           onChange={(status) => setFilters({ status, page: 1 })}
           options={optionsOf(REPORT_STATUS_LABELS)}
-          emptyLabel="All reports"
+          emptyLabel={t('All reports')}
         />
       </PageHeader>
 
       <DataTable
         query={query}
-        emptyTitle={filters.status === 'open' ? 'No open reports' : 'No reports'}
+        emptyTitle={filters.status === 'open' ? t('No open reports') : t('No reports')}
         onPage={(page) => setFilters({ ...filters, page })}
         columns={[
           {
-            header: 'Job',
+            header: t('Job'),
             className: 'max-w-56',
             cell: (report) => (
               <>
@@ -74,13 +75,13 @@ export default function ReportsPage() {
                 </TextButton>
                 <p className="truncate text-xs text-muted-foreground">
                   {report.company_name}
-                  {report.job_is_hidden && ' · taken down'}
+                  {report.job_is_hidden && ` · ${t('Taken down').toLowerCase()}`}
                 </p>
               </>
             ),
           },
           {
-            header: 'Reason',
+            header: t('Reason'),
             className: 'max-w-80 whitespace-normal',
             cell: (report) => (
               <>
@@ -92,59 +93,59 @@ export default function ReportsPage() {
             ),
           },
           {
-            header: 'Reported by',
+            header: t('Reported by'),
             className: 'max-w-48 truncate',
-            cell: (report) => report.reporter_email ?? 'Deleted account',
+            cell: (report) => report.reporter_email ?? t('Deleted account'),
           },
-          { header: 'Date', cell: (report) => formatDate(report.created_at) },
+          { header: t('Date'), cell: (report) => formatDate(report.created_at) },
           {
-            header: 'Status',
+            header: t('Status'),
             cell: ({ status }) => (
               <StatusPill tone={TONES[status]}>{REPORT_STATUS_LABELS[status]}</StatusPill>
             ),
           },
           {
-            header: 'Actions',
+            header: t('Actions'),
             hideHeader: true,
             cell: (report) => (
               <RowMenu
-                label={`report about ${report.job_title}`}
+                label={report.job_title}
                 actions={[
-                  { label: 'Read the job', onSelect: () => setOpenJobId(report.job_id) },
+                  { label: t('Read the job'), onSelect: () => setOpenJobId(report.job_id) },
                   report.status === 'open' &&
                     !report.job_is_hidden && {
-                      label: 'Take the job down',
+                      label: t('Take the job down'),
                       destructive: true,
                       onSelect: () =>
                         setPending({
-                          title: `Take down ${report.job_title}?`,
+                          title: t('Take down {job_title}?', { job_title: report.job_title }),
                           description:
-                            'Job seekers no longer see it, and the employer is told why, but not who reported it.',
-                          confirmLabel: 'Take down',
+                            t('Job seekers no longer see it, and the employer is told why, but not who reported it.'),
+                          confirmLabel: t('Take down'),
                           destructive: true,
-                          note: { label: 'Reason, sent to the employer', required: true },
+                          note: { label: t('Reason, sent to the employer'), required: true },
                           run: (note) => takeDown(report, note),
                         }),
                     },
                   report.status === 'open' && {
-                    label: 'Mark as resolved',
+                    label: t('Mark as resolved'),
                     onSelect: () =>
                       setPending({
-                        title: 'Mark this report as resolved?',
-                        description: 'Use this when the problem is dealt with.',
-                        confirmLabel: 'Mark as resolved',
-                        note: { label: 'Note for administrators' },
+                        title: t('Mark this report as resolved?'),
+                        description: t('Use this when the problem is dealt with.'),
+                        confirmLabel: t('Mark as resolved'),
+                        note: { label: t('Note for administrators') },
                         run: (note) => review(report, 'resolved', note),
                       }),
                   },
                   report.status === 'open' && {
-                    label: 'Dismiss',
+                    label: t('Dismiss'),
                     onSelect: () =>
                       setPending({
-                        title: 'Dismiss this report?',
-                        description: 'Use this when nothing is wrong with the job.',
-                        confirmLabel: 'Dismiss',
-                        note: { label: 'Note for administrators' },
+                        title: t('Dismiss this report?'),
+                        description: t('Use this when nothing is wrong with the job.'),
+                        confirmLabel: t('Dismiss'),
+                        note: { label: t('Note for administrators') },
                         run: (note) => review(report, 'dismissed', note),
                       }),
                   },

@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { StatTile } from '@/components/StatTile';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminItem } from '@/hooks/useAdmin';
+import { t } from '@/i18n';
 import { formatDateTime } from '@/lib/format';
 import type { DashboardStats, JobStats, UserStats } from '@/types';
 
@@ -19,18 +20,18 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Overview">
-        <p className="text-sm text-muted-foreground">Counted {formatDateTime(stats.generated_at)}</p>
+      <PageHeader title={t('Overview')}>
+        <p className="text-sm text-muted-foreground">{t('Counted {generated_at}', { generated_at: formatDateTime(stats.generated_at) })}</p>
       </PageHeader>
 
       <section aria-labelledby="attention" className="space-y-3">
         <h2 id="attention" className="font-semibold">
-          Needs attention
+          {t('Needs attention')}
         </h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatTile label="Open reports" value={stats.open_reports} href="/reports" />
+          <StatTile label={t('Open reports')} value={stats.open_reports} href="/reports" />
           <StatTile
-            label="Companies to verify"
+            label={t('Companies to verify')}
             value={stats.companies_by_verification.pending ?? 0}
             href="/companies?status=pending"
           />
@@ -39,33 +40,33 @@ export default function OverviewPage() {
 
       <section aria-labelledby="platform" className="space-y-3">
         <h2 id="platform" className="font-semibold">
-          Platform
+          {t('Platform')}
         </h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatTile
-            label="Users"
+            label={t('Users')}
             value={stats.total_users}
-            detail={`${stats.new_users_7d} new this week`}
+            detail={t('{new_users_7d} new this week', { new_users_7d: stats.new_users_7d })}
             href="/users"
           />
           <StatTile
-            label="Active users"
+            label={t('Active users')}
             value={stats.active_users_7d}
-            detail="Signed in within 7 days"
+            detail={t('Signed in within 7 days')}
           />
           <StatTile
-            label="Published jobs"
+            label={t('Published jobs')}
             value={stats.jobs_by_status.published ?? 0}
-            detail={`${stats.new_jobs_7d} new this week`}
+            detail={t('{new_jobs_7d} new this week', { new_jobs_7d: stats.new_jobs_7d })}
             href="/jobs"
           />
-          <StatTile label="Applications" value={stats.total_applications} href="/applications" />
+          <StatTile label={t('Applications')} value={stats.total_applications} href="/applications" />
         </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <DailyChart title="New users per day" unit="new users" counts={users?.growth_daily} />
-        <DailyChart title="New jobs per day" unit="new jobs" counts={jobs?.posting_trend_daily} />
+        <DailyChart title={t('New users per day')} counts={users?.growth_daily} />
+        <DailyChart title={t('New jobs per day')} counts={jobs?.posting_trend_daily} />
       </div>
     </div>
   );

@@ -20,6 +20,7 @@ import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAppliedJobIds } from '../../hooks/useApplications';
 import { useJob } from '../../hooks/useJobs';
 import { useSavedJobIds, useToggleSavedJob } from '../../hooks/useSavedJobs';
+import { t, translate } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
 import { JobDetailResponse } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
@@ -38,12 +39,12 @@ export function JobDetailScreen({ route }: Props) {
 
   if (!job) {
     return (
-      <Screen title="Job">
+      <Screen title={t('Job')}>
         {isLoading ? (
-          <Loading message="Loading the job" />
+          <Loading message={t('Loading the job')} />
         ) : (
           <ErrorCard
-            message={extractErrorMessage(error, 'This job is not available.')}
+            message={extractErrorMessage(error, t('This job is not available.'))}
             onRetry={() => void refetch()}
           />
         )}
@@ -53,15 +54,15 @@ export function JobDetailScreen({ route }: Props) {
 
   return (
     <Screen
-      title="Job"
+      title={t('Job')}
       onRefresh={() => void refetch()}
       isRefreshing={isRefetching}
       action={
         <View style={styles.actions}>
-          <IconButton icon="share-social-outline" label="Share" onPress={() => void share(job)} />
+          <IconButton icon="share-social-outline" label={t('Share')} onPress={() => void share(job)} />
           <IconButton
             icon={isSaved ? 'bookmark' : 'bookmark-outline'}
-            label={isSaved ? 'Remove from saved jobs' : 'Save job'}
+            label={isSaved ? t('Remove from saved jobs') : t('Save job')}
             onPress={() => toggleSaved.mutate({ jobId, save: !isSaved, job })}
           />
         </View>
@@ -69,7 +70,7 @@ export function JobDetailScreen({ route }: Props) {
       footer={
         <Button
           title={
-            hasApplied ? 'You applied' : job.is_open ? 'Apply' : 'No longer accepting applications'
+            hasApplied ? t('You applied') : job.is_open ? t('Apply') : t('No longer accepting applications')
           }
           disabled={hasApplied || !job.is_open}
           onPress={() => setSheet('apply')}
@@ -87,7 +88,7 @@ export function JobDetailScreen({ route }: Props) {
             {job.company.is_verified ? (
               <View style={styles.verified}>
                 <Ionicons name="checkmark-circle" size={14} color={colors.primary} />
-                <Text style={styles.verifiedText}>Verified company</Text>
+                <Text style={styles.verifiedText}>{t('Verified company')}</Text>
               </View>
             ) : null}
           </View>
@@ -95,21 +96,21 @@ export function JobDetailScreen({ route }: Props) {
         <Text style={styles.salary}>
           {formatSalaryRange(job.salary_min, job.salary_max, job.currency)}
         </Text>
-        <Fact label="Place" value={[placeOf(job), job.region].filter(Boolean).join(', ')} />
-        <Fact label="Work" value={labelOf(job.work_arrangement)} />
-        <Fact label="Employment" value={labelOf(job.employment_type)} />
-        <Fact label="Experience" value={labelOf(job.experience_level)} />
-        <Fact label="Education" value={job.education_level && labelOf(job.education_level)} />
-        <Fact label="Industry" value={job.industry} />
-        <Fact label="Open positions" value={job.vacancies > 1 ? String(job.vacancies) : null} />
-        <Fact label="Published" value={formatDate(job.posted_date)} />
-        <Fact label="Apply before" value={formatDate(job.application_deadline)} />
+        <Fact label={t('Place')} value={[placeOf(job), job.region && translate(job.region)].filter(Boolean).join(', ')} />
+        <Fact label={t('Work')} value={labelOf(job.work_arrangement)} />
+        <Fact label={t('Employment')} value={labelOf(job.employment_type)} />
+        <Fact label={t('Experience')} value={labelOf(job.experience_level)} />
+        <Fact label={t('Education')} value={job.education_level && labelOf(job.education_level)} />
+        <Fact label={t('Industry')} value={job.industry && translate(job.industry)} />
+        <Fact label={t('Open positions')} value={job.vacancies > 1 ? String(job.vacancies) : null} />
+        <Fact label={t('Published')} value={formatDate(job.posted_date)} />
+        <Fact label={t('Apply before')} value={formatDate(job.application_deadline)} />
       </Card>
 
-      <SectionTitle>About the job</SectionTitle>
+      <SectionTitle>{t('About the job')}</SectionTitle>
       <Text style={styles.body}>{job.description}</Text>
-      <BulletList title="Responsibilities" items={job.responsibilities} />
-      <BulletList title="Requirements" items={job.requirements} />
+      <BulletList title={t('Responsibilities')} items={job.responsibilities} />
+      <BulletList title={t('Requirements')} items={job.requirements} />
       {job.tags?.length ? (
         <Chips>
           {job.tags.map((tag) => (
@@ -120,12 +121,12 @@ export function JobDetailScreen({ route }: Props) {
 
       <Card style={styles.card}>
         <Text style={styles.safety}>
-          Be careful with anyone who asks you to pay for a job, an interview or training.
+          {t('Be careful with anyone who asks you to pay for a job, an interview or training.')}
         </Text>
-        <Button title="Report this job" variant="ghost" onPress={() => setSheet('report')} />
+        <Button title={t('Report this job')} variant="ghost" onPress={() => setSheet('report')} />
       </Card>
 
-      {job.related_jobs.length ? <SectionTitle>Similar jobs</SectionTitle> : null}
+      {job.related_jobs.length ? <SectionTitle>{t('Similar jobs')}</SectionTitle> : null}
       {job.related_jobs.slice(0, 5).map((related) => (
         <SearchJobCard key={related.id} job={related} />
       ))}
@@ -141,7 +142,7 @@ async function share(job: JobDetailResponse) {
     `${job.title}, ${job.company.name}`,
     placeOf(job),
     formatSalaryRange(job.salary_min, job.salary_max, job.currency),
-    'Found on JobFinder',
+    t('Found on JobFinder'),
   ].join('\n');
   // Rejects when the person closes the share sheet on the web.
   await Share.share({ message }).catch(() => undefined);

@@ -19,6 +19,7 @@ import {
   useSetDefaultResume,
   useUploadResume,
 } from '../../hooks/useProfile';
+import { t } from '../../i18n';
 import { formatFileSize, pickResume } from '../../services/fileUpload';
 import { openResume } from '../../services/openResume';
 import { Resume } from '../../types';
@@ -45,14 +46,14 @@ export function ResumesScreen() {
       const file = await pickResume();
       if (!file) return;
       await upload.mutateAsync(file);
-      showMessage('Your CV was added.');
+      showMessage(t('Your CV was added.'));
     });
 
   const askToRemove = async (resume: Resume) => {
     const confirmed = await confirm({
-      title: 'Remove this CV?',
-      message: 'Employers who already received it can still open it.',
-      confirmLabel: 'Remove',
+      title: t('Remove this CV?'),
+      message: t('Employers who already received it can still open it.'),
+      confirmLabel: t('Remove'),
       destructive: true,
     });
     if (confirmed) await attempt(() => remove.mutateAsync(resume.id));
@@ -60,10 +61,10 @@ export function ResumesScreen() {
 
   return (
     <Screen
-      title="Your CVs"
+      title={t('Your CVs')}
       onRefresh={() => void refetch()}
       isRefreshing={isRefetching}
-      footer={<Button title="Add a CV" loading={upload.isPending} onPress={() => void add()} />}
+      footer={<Button title={t('Add a CV')} loading={upload.isPending} onPress={() => void add()} />}
     >
       {isLoading ? <Loading /> : null}
       {error && !data ? (
@@ -72,8 +73,8 @@ export function ResumesScreen() {
       {data?.length === 0 ? (
         <StateCard
           icon="document-outline"
-          title="No CV yet"
-          message="Add a PDF or Word file of up to 5 MB. You can then apply with one tap."
+          title={t('No CV yet')}
+          message={t('Add a PDF or Word file of up to 5 MB. You can then apply with one tap.')}
         />
       ) : null}
       {data?.map((resume) => (
@@ -81,30 +82,30 @@ export function ResumesScreen() {
           <Text style={styles.name}>{resume.file_name}</Text>
           <Text style={styles.muted}>
             {[
-              resume.is_default && 'Used by default',
+              resume.is_default && t('Used by default'),
               formatFileSize(resume.size_bytes),
-              `added ${formatDate(resume.created_at)}`,
+              t('added {date}', { date: formatDate(resume.created_at) }),
             ]
               .filter(Boolean)
               .join(' · ')}
           </Text>
           <View style={styles.actions}>
             <Button
-              title="Open"
+              title={t('Open')}
               variant="ghost"
               fullWidth={false}
               onPress={() => void attempt(() => openResume(resume))}
             />
             {resume.is_default ? null : (
               <Button
-                title="Use by default"
+                title={t('Use by default')}
                 variant="ghost"
                 fullWidth={false}
                 onPress={() => void attempt(() => setDefault.mutateAsync(resume.id))}
               />
             )}
             <Button
-              title="Remove"
+              title={t('Remove')}
               variant="ghost"
               fullWidth={false}
               onPress={() => void askToRemove(resume)}

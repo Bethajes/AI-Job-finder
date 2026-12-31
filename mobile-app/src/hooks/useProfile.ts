@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { profileApi } from '../api';
+import { translate } from '../i18n';
 import { SeekerProfile } from '../types';
 
 export const profileKeys = {
@@ -46,7 +47,7 @@ export function useReference() {
     staleTime: 24 * 60 * 60 * 1000,
   });
   const asOptions = (values: string[] = []) =>
-    values.map((value) => ({ value, label: value }));
+    values.map((value) => ({ value, label: translate(value) }));
   return {
     cities: asOptions([...new Set(data?.regions.flatMap((region) => region.cities))].sort()),
     places: asOptions([

@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { notificationsApi } from '../api/notifications';
+import { t } from '../i18n';
 
 /**
  * Push messages come from Firebase Cloud Messaging. Android builds that contain
@@ -29,7 +30,7 @@ export async function registerPush(): Promise<void> {
   if (!isSupported) return;
   try {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Applications and jobs',
+      name: t('Applications and jobs'),
       importance: Notifications.AndroidImportance.DEFAULT,
     });
     const { granted } = await Notifications.requestPermissionsAsync();

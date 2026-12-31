@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { t } from '../../i18n';
 
 interface SheetProps {
   visible: boolean;
@@ -38,7 +39,7 @@ function SheetContent({ title, onClose, footer, children }: Omit<SheetProps, 'vi
       style={styles.overlay}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Pressable accessibilityLabel="Close" style={styles.backdrop} onPress={onClose} />
+      <Pressable accessibilityLabel={t('Close')} style={styles.backdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.md }]}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>
@@ -46,7 +47,7 @@ function SheetContent({ title, onClose, footer, children }: Omit<SheetProps, 'vi
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t('Close')}
             onPress={onClose}
             hitSlop={10}
           >

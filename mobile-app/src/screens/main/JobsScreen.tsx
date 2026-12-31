@@ -27,6 +27,7 @@ import {
   spacing,
 } from '../../constants/theme';
 import { useInfiniteJobs } from '../../hooks/useJobs';
+import { t } from '../../i18n';
 import { JobFilters } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
 
@@ -61,12 +62,12 @@ export function JobsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.title}>Find Jobs</Text>
+        <Text style={styles.title}>{t('Find jobs')}</Text>
         <View style={styles.controlsRow}>
           <JobSearchBar onSearch={setSearchQuery} />
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Open filters"
+            accessibilityLabel={t('Open filters')}
             style={styles.filterButton}
             onPress={() => setIsFilterModalVisible(true)}
           >
@@ -86,7 +87,9 @@ export function JobsScreen() {
           >
             <Ionicons name="close-circle" size={14} color={colors.textMuted} />
             <Text style={styles.clearFiltersText}>
-              Clear {activeFilterCount === 1 ? 'the filter' : `${activeFilterCount} filters`}
+              {activeFilterCount === 1
+                ? t('Clear the filter')
+                : t('Clear {count} filters', { count: activeFilterCount })}
             </Text>
           </TouchableOpacity>
         ) : null}
@@ -119,21 +122,19 @@ export function JobsScreen() {
           }
           ListHeaderComponent={
             isSimilar ? (
-              <Text style={styles.similar}>
-                Nothing matches “{searchQuery}” exactly. These jobs are similar.
-              </Text>
+              <Text style={styles.similar}>{t('Nothing matches “{searchQuery}” exactly. These jobs are similar.', { searchQuery })}</Text>
             ) : null
           }
           ListEmptyComponent={
             <StateCard
               icon="briefcase-outline"
-              title="No jobs found"
+              title={t('No jobs found')}
               message={
                 searchQuery || activeFilterCount
-                  ? 'Try other words, or fewer filters.'
-                  : 'New jobs will show here as soon as employers publish them.'
+                  ? t('Try other words, or fewer filters.')
+                  : t('New jobs will show here as soon as employers publish them.')
               }
-              action={activeFilterCount ? 'Clear the filters' : undefined}
+              action={activeFilterCount ? t('Clear the filters') : undefined}
               onAction={() => setFilters({})}
             />
           }

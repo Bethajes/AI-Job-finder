@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { t, translate } from '@/i18n';
 
 /** Counts per group as bars with their number, largest first. */
 export function BreakdownCard({
@@ -24,7 +25,7 @@ export function BreakdownCard({
           <ul className="space-y-2 text-sm">
             {rows.map(([key, count]) => (
               <li key={key} className="grid grid-cols-[9rem_1fr_3rem] items-center gap-2">
-                <span className="truncate">{labels?.[key] ?? key}</span>
+                <span className="truncate">{labels?.[key] ?? translate(key)}</span>
                 <span
                   aria-hidden
                   className="h-3 rounded-r bg-primary"
@@ -35,7 +36,7 @@ export function BreakdownCard({
             ))}
           </ul>
         ) : (
-          <p className="py-6 text-center text-sm text-muted-foreground">Nothing to show yet.</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{t('Nothing to show yet.')}</p>
         )}
       </CardContent>
     </Card>

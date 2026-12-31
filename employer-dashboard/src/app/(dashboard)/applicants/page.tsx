@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useApplications } from '@/hooks/useApplications';
 import { useOwnJobs } from '@/hooks/useJobs';
+import { t } from '@/i18n';
 import { APPLICATION_STATUSES, APPLICATION_STATUS_LABELS } from '@/types';
 
 /** The filters live in the address, so going back from an applicant keeps them. */
@@ -43,13 +44,13 @@ function Applicants() {
     <div>
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold">
-          Applicants
+          {t('Applicants')}
           {data && (
             <span className="ml-2 text-base font-normal text-muted-foreground">{data.total}</span>
           )}
         </h1>
         <ChoiceSelect
-          aria-label="Filter by status"
+          aria-label={t('Filter by status')}
           className="w-44"
           value={status}
           onChange={(value) => update({ status: value })}
@@ -57,19 +58,19 @@ function Applicants() {
             value,
             label: APPLICATION_STATUS_LABELS[value],
           }))}
-          emptyLabel="All statuses"
+          emptyLabel={t('All statuses')}
         />
         <ChoiceSelect
-          aria-label="Filter by job"
+          aria-label={t('Filter by job')}
           className="w-56"
           value={job}
           onChange={(value) => update({ job: value })}
           options={(jobs?.items ?? []).map(({ id, title }) => ({ value: id, label: title }))}
-          emptyLabel="All jobs"
+          emptyLabel={t('All jobs')}
         />
         {(status || job) && (
           <Button variant="ghost" onClick={() => router.replace(pathname)}>
-            Clear
+            {t('Clear')}
           </Button>
         )}
       </div>
@@ -86,11 +87,11 @@ function Applicants() {
         <ApplicantTable applications={data.items} />
       ) : (
         <EmptyState
-          title={status || job ? 'No applicants match' : 'No applicants yet'}
+          title={status || job ? t('No applicants match') : t('No applicants yet')}
           description={
             status || job
-              ? 'Try another status or job.'
-              : 'Applications appear here as soon as someone applies to a published job.'
+              ? t('Try another status or job.')
+              : t('Applications appear here as soon as someone applies to a published job.')
           }
         />
       )}

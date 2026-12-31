@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { format } from 'date-fns';
 import { ArrowLeft, Mail, MapPin, Phone } from 'lucide-react';
 import { NotesCard } from '@/components/applicants/NotesCard';
 import { ResumeButton } from '@/components/applicants/ResumeButton';
@@ -15,10 +14,14 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useApplication, useUpdateApplicationStatus } from '@/hooks/useApplications';
+import { t, translate } from '@/i18n';
+import { formatDate, formatDateTime, formatMonth } from '@/lib/dates';
 import { resolveFileUrl } from '@/lib/api';
-import { APPLICATION_STATUS_LABELS, type ApplicationDetail } from '@/types';
-
-const month = (value: string) => format(new Date(`${value}-01T00:00:00`), 'MMM yyyy');
+import {
+  APPLICATION_STATUS_LABELS,
+  LANGUAGE_LEVEL_LABELS,
+  type ApplicationDetail,
+} from '@/types';
 
 export default function ApplicantPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,7 +43,7 @@ export default function ApplicantPage() {
         href="/applicants"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" aria-hidden /> All applicants
+        <ArrowLeft className="size-4" aria-hidden /> {t('All applicants')}
       </Link>
       {error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
@@ -77,11 +80,11 @@ function Details({ application }: { application: ApplicationDetail }) {
             </div>
             {applicant.headline && <p>{applicant.headline}</p>}
             <p className="text-sm text-muted-foreground">
-              Applied for{' '}
-              <Link href={`/jobs/${job.id}/edit`} className="text-primary hover:underline">
+                            <Link href={`/jobs/${job.id}/edit`} className="text-primary hover:underline">
                 {job.title}
-              </Link>{' '}
-              on {format(new Date(application.applied_at), 'd MMMM yyyy')}
+              </Link>
+              {' · '}
+              {t('applied on {date}', { date: formatDate(application.applied_at) })}
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <a href={`mailto:${applicant.email}`} className="inline-flex items-center gap-1 hover:underline">
@@ -97,7 +100,7 @@ function Details({ application }: { application: ApplicationDetail }) {
               )}
               {applicant.location && (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-4" aria-hidden /> {applicant.location}
+                  <MapPin className="size-4" aria-hidden /> {translate(applicant.location)}
                 </span>
               )}
             </div>
@@ -111,25 +114,25 @@ function Details({ application }: { application: ApplicationDetail }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Section title="Cover letter">
+          <Section title={t('Cover letter')}>
             <p className="whitespace-pre-wrap text-sm">
-              {application.cover_letter || 'No cover letter.'}
+              {application.cover_letter || t('No cover letter.')}
             </p>
           </Section>
           {profile?.bio && (
-            <Section title="About">
+            <Section title={t('About')}>
               <p className="whitespace-pre-wrap text-sm">{profile.bio}</p>
             </Section>
           )}
           {!!profile?.work_experience?.length && (
-            <Section title="Experience">
+            <Section title={t('Experience')}>
               <ul className="space-y-4">
                 {profile.work_experience.map((entry, index) => (
                   <li key={index} className="text-sm">
                     <p className="font-medium">{entry.job_title}</p>
                     <p className="text-muted-foreground">
-                      {entry.company} · {month(entry.start_date)} to{' '}
-                      {entry.end_date ? month(entry.end_date) : 'now'}
+                      {entry.company} · {formatMonth(entry.start_date)} –{' '}
+                      {entry.end_date ? formatMonth(entry.end_date) : t('now')}
                     </p>
                     {entry.description && (
                       <p className="mt-1 whitespace-pre-wrap">{entry.description}</p>
@@ -140,7 +143,7 @@ function Details({ application }: { application: ApplicationDetail }) {
             </Section>
           )}
           {!!profile?.education?.length && (
-            <Section title="Education">
+            <Section title={t('Education')}>
               <ul className="space-y-4">
                 {profile.education.map((entry, index) => (
                   <li key={index} className="text-sm">
@@ -161,7 +164,7 @@ function Details({ application }: { application: ApplicationDetail }) {
 
         <div className="space-y-6">
           {!!profile?.skills?.length && (
-            <Section title="Skills">
+            <Section title={t('Skills')}>
               <div className="flex flex-wrap gap-2">
                 {profile.skills.map((skill) => (
                   <Badge key={skill} variant="secondary">
@@ -172,32 +175,32 @@ function Details({ application }: { application: ApplicationDetail }) {
             </Section>
           )}
           {!!profile?.languages?.length && (
-            <Section title="Languages">
+            <Section title={t('Languages')}>
               <ul className="space-y-1 text-sm">
                 {profile.languages.map(({ name, proficiency }) => (
                   <li key={name} className="flex justify-between gap-2">
-                    {name}
-                    <span className="text-muted-foreground">{proficiency}</span>
+                    {translate(name)}
+                    <span className="text-muted-foreground">
+                      {LANGUAGE_LEVEL_LABELS[proficiency]}
+                    </span>
                   </li>
                 ))}
               </ul>
             </Section>
           )}
-          <Section title="History">
+          <Section title={t('History')}>
             <ol className="space-y-3 text-sm">
               {application.status_changes.map((change, index) => (
                 <li key={index} className="flex justify-between gap-2">
                   {APPLICATION_STATUS_LABELS[change.status]}
                   <time dateTime={change.changed_at} className="text-muted-foreground">
-                    {format(new Date(change.changed_at), 'd MMM, HH:mm')}
+                    {formatDateTime(change.changed_at)}
                   </time>
                 </li>
               ))}
             </ol>
             {application.interview_date && (
-              <p className="mt-3 border-t pt-3 text-sm">
-                Interview: {format(new Date(application.interview_date), 'EEE d MMM yyyy, HH:mm')}
-              </p>
+              <p className="mt-3 border-t pt-3 text-sm">{t('Interview: {date}', { date: formatDateTime(application.interview_date) })}</p>
             )}
           </Section>
           <NotesCard id={application.id} notes={application.employer_notes ?? null} />

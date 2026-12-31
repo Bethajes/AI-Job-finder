@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { labelOf } from '../../constants/labels';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { t } from '../../i18n';
 import { formatDate, formatSalaryRange, placeOf } from '../../utils/format';
 import { Avatar } from '../common/Layout';
 
@@ -43,7 +44,7 @@ export const JobCard = React.memo(function JobCard({
     labelOf(job.employment_type),
     job.experience_level && labelOf(job.experience_level),
   ].filter(Boolean);
-  const footnote = note ?? (job.posted_date ? `Posted ${formatDate(job.posted_date)}` : null);
+  const footnote = note ?? (job.posted_date ? t('Posted {date}', { date: formatDate(job.posted_date) }) : null);
 
   return (
     <View style={styles.card}>
@@ -68,7 +69,7 @@ export const JobCard = React.memo(function JobCard({
                   name="checkmark-circle"
                   size={14}
                   color={colors.primary}
-                  accessibilityLabel="Verified company"
+                  accessibilityLabel={t('Verified company')}
                 />
               ) : null}
             </View>
@@ -84,7 +85,7 @@ export const JobCard = React.memo(function JobCard({
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${isSaved ? 'Remove from saved jobs' : 'Save'}: ${job.title}`}
+        accessibilityLabel={`${isSaved ? t('Remove from saved jobs') : t('Save')}: ${job.title}`}
         onPress={onToggleSave}
         hitSlop={8}
         style={styles.save}

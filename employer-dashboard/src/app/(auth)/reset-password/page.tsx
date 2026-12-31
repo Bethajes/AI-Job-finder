@@ -10,6 +10,7 @@ import { AuthCard } from '@/components/auth/AuthCard';
 import { FormField } from '@/components/FormField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { t } from '@/i18n';
 import api, { clearTokens, getApiErrorMessage } from '@/lib/api';
 import { resetPasswordSchema, type ResetPasswordValues } from '@/lib/validations';
 
@@ -39,7 +40,7 @@ function ResetPasswordForm() {
       clearTokens();
       setDone(true);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not change the password. Please try again.'));
+      toast.error(getApiErrorMessage(error, t('Could not change the password. Please try again.')));
     }
   }
 
@@ -47,11 +48,11 @@ function ResetPasswordForm() {
     // The same link is emailed to job seekers, who sign in on the mobile app.
     return (
       <AuthCard
-        title="Password changed"
-        description="Every device was signed out. Sign in again with your new password, here or in the JobFinder app."
+        title={t('Password changed')}
+        description={t('Every device was signed out. Sign in again with your new password, here or in the JobFinder app.')}
         footer={
           <Link href="/login" className="font-medium text-primary hover:underline">
-            Employer sign in
+            {t('Employer sign in')}
           </Link>
         }
       />
@@ -61,11 +62,11 @@ function ResetPasswordForm() {
   if (!token) {
     return (
       <AuthCard
-        title="This link is incomplete"
-        description="Open the link from your email again, or ask for a new one."
+        title={t('This link is incomplete')}
+        description={t('Open the link from your email again, or ask for a new one.')}
         footer={
           <Link href="/forgot-password" className="font-medium text-primary hover:underline">
-            Send a new link
+            {t('Send a new link')}
           </Link>
         }
       />
@@ -73,20 +74,20 @@ function ResetPasswordForm() {
   }
 
   return (
-    <AuthCard title="Choose a new password" description="Use at least 8 characters.">
+    <AuthCard title={t('Choose a new password')} description={t('Use at least 8 characters.')}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <FormField id="new_password" label="New password" error={errors.new_password?.message}>
+        <FormField id="new_password" label={t('New password')} error={errors.new_password?.message}>
           <Input type="password" autoComplete="new-password" {...register('new_password')} />
         </FormField>
         <FormField
           id="confirm_password"
-          label="Repeat new password"
+          label={t('Repeat new password')}
           error={errors.confirm_password?.message}
         >
           <Input type="password" autoComplete="new-password" {...register('confirm_password')} />
         </FormField>
         <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? 'Saving…' : 'Change password'}
+          {isSubmitting ? t('Saving…') : t('Change password')}
         </Button>
       </form>
     </AuthCard>

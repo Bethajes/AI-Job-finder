@@ -6,6 +6,7 @@ import { CompanyLogo } from '@/components/company/CompanyLogo';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCompanyLogo } from '@/hooks/useCompany';
+import { t } from '@/i18n';
 import { getApiErrorMessage } from '@/lib/api';
 import type { CompanyProfile } from '@/types';
 
@@ -17,14 +18,14 @@ export function LogoCard({ company }: { company: CompanyProfile }) {
 
   async function change(file: File | null) {
     if (file && file.size > MAX_BYTES) {
-      toast.error('The image is larger than 5 MB');
+      toast.error(t('The image is larger than 5 MB'));
       return;
     }
     try {
       await logo.mutateAsync(file);
-      toast.success(file ? 'Logo updated' : 'Logo removed');
+      toast.success(file ? t('Logo updated') : t('Logo removed'));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not change the logo'));
+      toast.error(getApiErrorMessage(error, t('Could not change the logo')));
     }
   }
 
@@ -35,7 +36,7 @@ export function LogoCard({ company }: { company: CompanyProfile }) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{company.name}</p>
           <p className="text-sm text-muted-foreground">
-            Profile {company.profile_completeness ?? 0}% complete
+            {t('Profile {percent}% complete', { percent: company.profile_completeness ?? 0 })}
           </p>
         </div>
         <input
@@ -43,7 +44,7 @@ export function LogoCard({ company }: { company: CompanyProfile }) {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           className="sr-only"
-          aria-label="Logo image"
+          aria-label={t('Logo image')}
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = ''; // choosing the same file again must work
@@ -56,11 +57,11 @@ export function LogoCard({ company }: { company: CompanyProfile }) {
             disabled={logo.isPending}
             onClick={() => input.current?.click()}
           >
-            {logo.isPending ? 'Working…' : company.logo_url ? 'Change logo' : 'Add logo'}
+            {logo.isPending ? t('Working…') : company.logo_url ? t('Change logo') : t('Add logo')}
           </Button>
           {company.logo_url && (
             <Button variant="ghost" disabled={logo.isPending} onClick={() => void change(null)}>
-              Remove
+              {t('Remove')}
             </Button>
           )}
         </div>

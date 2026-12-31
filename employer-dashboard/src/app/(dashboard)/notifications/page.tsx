@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMarkRead, useNotifications } from '@/hooks/useNotifications';
+import { t } from '@/i18n';
 
 export default function NotificationsPage() {
   const [page, setPage] = useState(1);
@@ -18,14 +19,14 @@ export default function NotificationsPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Notifications</h1>
+        <h1 className="text-2xl font-bold">{t('Notifications')}</h1>
         {!!data?.unread && (
           <Button
             variant="outline"
             onClick={() => markRead.mutate(undefined)}
             disabled={markRead.isPending}
           >
-            Mark all as read
+            {t('Mark all as read')}
           </Button>
         )}
       </div>
@@ -41,8 +42,8 @@ export default function NotificationsPage() {
         </Card>
       ) : (
         <EmptyState
-          title="Nothing yet"
-          description="New applicants and news about your company and jobs appear here."
+          title={t('Nothing yet')}
+          description={t('New applicants and news about your company and jobs appear here.')}
         />
       )}
       <Pagination data={data} onPage={setPage} busy={isFetching} />

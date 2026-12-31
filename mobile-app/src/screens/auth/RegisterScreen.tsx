@@ -13,8 +13,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RegisterForm } from '../../components/auth';
+import { LanguageChoice } from '../../components/LanguageChoice';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAuth } from '../../hooks/useAuth';
+import { t } from '../../i18n';
 import { extractErrorMessage } from '../../utils/errors';
 import { AuthStackParamList } from '../../navigation/types';
 import { RegisterFormValues } from '../../utils/validators';
@@ -38,7 +40,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
           role: values.role,
         });
       } catch (failure) {
-        setError(extractErrorMessage(failure, 'Could not create your account.'));
+        setError(extractErrorMessage(failure, t('Could not create your account.')));
       }
     },
     [register],
@@ -58,11 +60,11 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
         >
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Back to login"
+            accessibilityLabel={t('Back to login')}
             onPress={() => navigation.goBack()}
             style={styles.backButton}
           >
-            <Text style={styles.backText}>‹ Back</Text>
+            <Text style={styles.backText}>{t('‹ Back')}</Text>
           </TouchableOpacity>
           <View style={styles.header}>
             <Image
@@ -70,10 +72,13 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
               style={styles.logo}
               resizeMode="contain"
             />
-            <Text style={styles.title}>Create your account</Text>
+            <Text style={styles.title}>{t('Create your account')}</Text>
             <Text style={styles.subtitle}>
-              Free for job seekers and employers
+              {t('Free for job seekers and employers')}
             </Text>
+          </View>
+          <View style={styles.language}>
+            <LanguageChoice />
           </View>
           <RegisterForm onSubmit={handleSubmit} loading={isLoading} error={error} />
           <TouchableOpacity
@@ -82,8 +87,8 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
             style={styles.linkButton}
           >
             <Text style={styles.linkText}>
-              Already have an account?{' '}
-              <Text style={styles.linkHighlight}>Sign in</Text>
+              {t('Already have an account?')}{' '}
+              <Text style={styles.linkHighlight}>{t('Sign in')}</Text>
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -93,6 +98,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  language: { alignItems: 'center', marginBottom: spacing.md },
   safe: {
     flex: 1,
     backgroundColor: colors.surface,

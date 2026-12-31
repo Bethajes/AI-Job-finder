@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useReferenceData } from '@/hooks/useCompany';
+import { t } from '@/i18n';
 import { jobSchema, type JobFormOutput, type JobFormValues } from '@/lib/validations';
 import {
   EDUCATION_LEVELS,
@@ -124,40 +125,40 @@ export function JobForm({ job, companies, actions }: JobFormProps) {
     >
       <Card>
         <CardHeader>
-          <CardTitle>The job</CardTitle>
+          <CardTitle>{t('The job')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {!job && companies.length > 1 &&
             choice(
               'company_id',
-              'Company',
+              t('Company'),
               companies.map(({ id, name }) => ({ value: id, label: name }))
             )}
-          <FormField id="title" label="Job title" error={errors.title?.message}>
-            <Input placeholder="Accountant" {...register('title')} />
+          <FormField id="title" label={t('Job title')} error={errors.title?.message}>
+            <Input placeholder={t('Accountant')} {...register('title')} />
           </FormField>
-          <FormField id="description" label="Description" error={errors.description?.message}>
+          <FormField id="description" label={t('Description')} error={errors.description?.message}>
             <Textarea
               rows={7}
-              placeholder="What the person will do, with whom, and what you offer."
+              placeholder={t('What the person will do, with whom, and what you offer.')}
               {...register('description')}
             />
           </FormField>
           <div className="grid gap-4 md:grid-cols-2">
             <FormField
               id="requirements"
-              label="Requirements"
+              label={t('Requirements')}
               optional
-              hint="One per line"
+              hint={t('One per line')}
               error={errors.requirements?.message}
             >
               <Textarea rows={5} {...register('requirements')} />
             </FormField>
             <FormField
               id="responsibilities"
-              label="Responsibilities"
+              label={t('Responsibilities')}
               optional
-              hint="One per line"
+              hint={t('One per line')}
               error={errors.responsibilities?.message}
             >
               <Textarea rows={5} {...register('responsibilities')} />
@@ -168,19 +169,19 @@ export function JobForm({ job, companies, actions }: JobFormProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Type and place</CardTitle>
+          <CardTitle>{t('Type and place')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           {choice(
             'employment_type',
-            'Employment type',
+            t('Employment type'),
             withCurrent(EMPLOYMENT_TYPES, job?.employment_type)
           )}
-          {choice('work_arrangement', 'Where the work happens', WORK_ARRANGEMENTS)}
+          {choice('work_arrangement', t('Where the work happens'), WORK_ARRANGEMENTS)}
           <FormField
             id="location"
-            label="City"
-            hint="Can stay empty for remote work"
+            label={t('City')}
+            hint={t('Can stay empty for remote work')}
             error={errors.location?.message}
           >
             <SuggestInput
@@ -188,24 +189,24 @@ export function JobForm({ job, companies, actions }: JobFormProps) {
               {...location}
             />
           </FormField>
-          <FormField id="region" label="Region" optional error={errors.region?.message}>
+          <FormField id="region" label={t('Region')} optional error={errors.region?.message}>
             <SuggestInput
               suggestions={reference?.regions.map(({ name }) => name)}
               {...register('region')}
             />
           </FormField>
-          {choice('experience_level', 'Experience', EXPERIENCE_LEVELS)}
-          {choice('education_level', 'Education', EDUCATION_LEVELS, 'Not specified')}
-          <FormField id="vacancies" label="Open positions" error={errors.vacancies?.message}>
+          {choice('experience_level', t('Experience'), EXPERIENCE_LEVELS)}
+          {choice('education_level', t('Education'), EDUCATION_LEVELS, t('Not specified'))}
+          <FormField id="vacancies" label={t('Open positions')} error={errors.vacancies?.message}>
             <Input inputMode="numeric" {...register('vacancies')} />
           </FormField>
           <FormField
             id="application_deadline"
-            label="Last day to apply"
+            label={t('Last day to apply')}
             optional
             hint={
               deadlinePassed
-                ? 'The old deadline has passed. Leave this empty for no deadline.'
+                ? t('The old deadline has passed. Leave this empty for no deadline.')
                 : undefined
             }
             error={errors.application_deadline?.message}
@@ -217,21 +218,21 @@ export function JobForm({ job, companies, actions }: JobFormProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Salary</CardTitle>
+          <CardTitle>{t('Salary')}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Per month, before tax. Without numbers, job seekers see &quot;Negotiable&quot;.
+            {t('Per month, before tax. Without numbers, job seekers see "Negotiable".')}
           </p>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
-          <FormField id="salary_min" label="From" optional error={errors.salary_min?.message}>
+          <FormField id="salary_min" label={t('From')} optional error={errors.salary_min?.message}>
             <Input inputMode="numeric" placeholder="15000" {...register('salary_min')} />
           </FormField>
-          <FormField id="salary_max" label="To" optional error={errors.salary_max?.message}>
+          <FormField id="salary_max" label={t('To')} optional error={errors.salary_max?.message}>
             <Input inputMode="numeric" placeholder="20000" {...register('salary_max')} />
           </FormField>
           {choice(
             'currency',
-            'Currency',
+            t('Currency'),
             withCurrent(CURRENCIES.map((code) => ({ value: code, label: code })), job?.currency)
           )}
         </CardContent>
@@ -239,17 +240,17 @@ export function JobForm({ job, companies, actions }: JobFormProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Help people find it</CardTitle>
+          <CardTitle>{t('Help people find it')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
-          <FormField id="category" label="Category" optional error={errors.category?.message}>
+          <FormField id="category" label={t('Category')} optional error={errors.category?.message}>
             <SuggestInput suggestions={reference?.job_categories} {...register('category')} />
           </FormField>
           <FormField
             id="industry"
-            label="Industry"
+            label={t('Industry')}
             optional
-            hint={job ? undefined : "Your company's industry is used if this is empty"}
+            hint={job ? undefined : t("Your company's industry is used if this is empty")}
             error={errors.industry?.message}
           >
             <SuggestInput suggestions={reference?.industries} {...register('industry')} />
@@ -257,12 +258,12 @@ export function JobForm({ job, companies, actions }: JobFormProps) {
           <div className="md:col-span-2">
             <FormField
               id="tags"
-              label="Skills"
+              label={t('Skills')}
               optional
-              hint="Separate with commas. Job seekers with these skills are alerted."
+              hint={t('Separate with commas. Job seekers with these skills are alerted.')}
               error={errors.tags?.message}
             >
-              <Input placeholder="Peachtree, Excel, Tax" {...register('tags')} />
+              <Input placeholder={t('Peachtree, Excel, Tax')} {...register('tags')} />
             </FormField>
           </div>
         </CardContent>
@@ -277,7 +278,7 @@ export function JobForm({ job, companies, actions }: JobFormProps) {
             disabled={isSubmitting}
             onClick={index === 0 ? undefined : handleSubmit(action.onSubmit)}
           >
-            {isSubmitting && index === 0 ? 'Saving…' : action.label}
+            {isSubmitting && index === 0 ? t('Saving…') : action.label}
           </Button>
         ))}
       </div>

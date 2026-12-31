@@ -59,6 +59,10 @@ All three use TypeScript, TanStack Query for data from the API, and React Hook F
 - The **mobile app** keeps the signed-in user in Zustand and tokens in the secure store of the
   phone. Public jobs are cached for reading offline.
 
+**Languages.** Each app has `src/i18n/`. The English text is the key: write `t('Save job')` and add
+`'Save job'` to `am.ts`. TypeScript refuses a text without Amharic. Messages, places and industries
+from the API are looked up in `serverTexts.ts`; what is missing there stays in English.
+
 ## Decisions
 
 | Topic | Decision | Reason |
