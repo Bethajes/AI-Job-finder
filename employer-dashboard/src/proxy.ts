@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { SESSION_COOKIE } from "@/lib/navigation";
 
 /** Pages that only make sense signed out. */
 const SIGNED_OUT_ONLY = ["/login", "/register", "/forgot-password"];
@@ -11,12 +12,12 @@ const EMAIL_LINKS = ["/verify-email", "/reset-password"];
  * here protects data.
  */
 export function proxy(request: NextRequest) {
-  const token = request.cookies.get("accessToken")?.value;
+  const signedIn = request.cookies.has(SESSION_COOKIE);
   const { pathname } = request.nextUrl;
   if (EMAIL_LINKS.includes(pathname)) return NextResponse.next();
   const isAuthPage = SIGNED_OUT_ONLY.includes(pathname);
 
-  if (!token && !isAuthPage) {
+  if (!signedIn && !isAuthPage) {
     const loginUrl = new URL("/login", request.url);
     if (pathname !== "/") {
       loginUrl.searchParams.set("next", pathname);
@@ -24,7 +25,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (token && isAuthPage) {
+  if (signedIn && isAuthPage) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 

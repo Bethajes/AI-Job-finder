@@ -3,48 +3,82 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { ChoiceSelect } from '@/components/ChoiceSelect';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorState } from '@/components/ErrorState';
+import { Pagination } from '@/components/Pagination';
+import { SearchInput } from '@/components/SearchInput';
 import { JobTable } from '@/components/jobs/JobTable';
-import { useJobs } from '@/hooks/useJobs';
-import { JOB_STATUSES } from '@/types';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useOwnJobs } from '@/hooks/useJobs';
+import { JOB_STATUSES, JOB_STATUS_LABELS } from '@/types';
 
 export default function JobsPage() {
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const { data, isLoading } = useJobs(statusFilter === 'all' ? undefined : statusFilter);
+  const [filters, setFilters] = useState({ status: '', q: '', page: 1 });
+  const { data, error, refetch, isFetching } = useOwnJobs({
+    status: filters.status || undefined,
+    q: filters.q || undefined,
+    page: filters.page,
+  });
+  const filtered = Boolean(filters.status || filters.q);
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-bold">My Jobs</h1>
-        <div className="flex items-center gap-3">
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-36" aria-label="Filter by status">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              {JOB_STATUSES.map((status) => (
-                <SelectItem key={status} value={status} className="capitalize">
-                  {status.charAt(0).toUpperCase() + status.slice(1)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button asChild>
-            <Link href="/jobs/new">
-              <Plus className="size-4" /> Post New Job
-            </Link>
-          </Button>
-        </div>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <h1 className="mr-auto text-2xl font-bold">Jobs</h1>
+        <SearchInput
+          label="Search jobs"
+          onSearch={(q) => setFilters((current) => ({ ...current, q, page: 1 }))}
+        />
+        <ChoiceSelect
+          aria-label="Filter by status"
+          className="w-40"
+          value={filters.status}
+          onChange={(status) => setFilters({ ...filters, status, page: 1 })}
+          options={JOB_STATUSES.map((status) => ({
+            value: status,
+            label: JOB_STATUS_LABELS[status],
+          }))}
+          emptyLabel="All statuses"
+        />
+        <Button asChild>
+          <Link href="/jobs/new">
+            <Plus /> Post a job
+          </Link>
+        </Button>
       </div>
-      <JobTable jobs={data?.items} isLoading={isLoading} />
+
+      {error ? (
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      ) : !data ? (
+        <div className="space-y-3">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-14 w-full" />
+          ))}
+        </div>
+      ) : data.items.length ? (
+        <JobTable jobs={data.items} />
+      ) : (
+        <EmptyState
+          title={filtered ? 'No jobs match' : 'No jobs yet'}
+          description={
+            filtered ? 'Try another word or status.' : 'Post your first job to receive applications.'
+          }
+          action={
+            !filtered && (
+              <Button asChild>
+                <Link href="/jobs/new">Post a job</Link>
+              </Button>
+            )
+          }
+        />
+      )}
+      <Pagination
+        data={data}
+        busy={isFetching}
+        onPage={(page) => setFilters({ ...filters, page })}
+      />
     </div>
   );
 }

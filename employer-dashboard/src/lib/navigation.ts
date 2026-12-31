@@ -1,3 +1,5 @@
+export const SESSION_COOKIE = "jobfinder_employer";
+
 /**
  * Only follow a `next` parameter that stays on this site. Anything else, such
  * as `//evil.example` or `/\evil.example`, would be an open redirect.

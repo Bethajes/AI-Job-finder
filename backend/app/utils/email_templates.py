@@ -141,16 +141,20 @@ def new_application_employer_html(
 
 
 def application_status_update_html(
-    first_name: str, job_title: str, company_name: str, new_status: str
+    first_name: str,
+    job_title: str,
+    company_name: str,
+    new_status: str,
+    interview_time: str | None = None,
 ) -> tuple[str, str]:
     label = STATUS_LABELS.get(new_status, new_status)
+    paragraphs = [
+        f"Your application for {_bold(job_title)} at {_bold(company_name)} is now {_bold(label)}."
+    ]
+    if interview_time:
+        paragraphs.append(f"Interview: {_bold(interview_time)}.")
     return f"Application update: {job_title}", _layout(
-        "Application update",
-        first_name,
-        [
-            f"Your application for {_bold(job_title)} at {_bold(company_name)} "
-            f"is now {_bold(label)}."
-        ],
+        "Application update", first_name, paragraphs
     )
 
 

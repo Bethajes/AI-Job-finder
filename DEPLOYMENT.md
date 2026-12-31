@@ -55,7 +55,7 @@ docker compose -f docker-compose.prod.yml logs -f api
 
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.production exec api \
-  python scripts/create_admin.py admin@yourdomain.com '<strong-password>' First Last
+  python scripts/create_admin.py admin@yourdomain.com First Last
 ```
 
 Then add the email to `SUPER_ADMIN_EMAILS` in `.env.production` and restart the API.

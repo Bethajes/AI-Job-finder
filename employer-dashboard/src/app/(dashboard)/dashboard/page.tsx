@@ -1,162 +1,129 @@
 'use client';
 
 import Link from 'next/link';
-import { format } from 'date-fns';
-import {
-  ArrowRight,
-  Briefcase,
-  FileText,
-  Send,
-  Users,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/applicants/StatusBadge';
-import { JobStatusBadge } from '@/components/jobs/JobStatusBadge';
-import { useJobs } from '@/hooks/useJobs';
-import { useApplications } from '@/hooks/useApplications';
+import { ApplicationsChart } from '@/components/dashboard/ApplicationsChart';
+import { PipelineCard } from '@/components/dashboard/PipelineCard';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorState } from '@/components/ErrorState';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useApplications, useRecruitmentStatistics } from '@/hooks/useApplications';
+import { useAuth } from '@/hooks/useAuth';
+import { useMyCompanies } from '@/hooks/useCompany';
 
 export default function DashboardPage() {
-  const { data: jobsData, isLoading: jobsLoading } = useJobs();
-  const { data: appsData, isLoading: appsLoading } = useApplications({
-    sort_by: 'applied_at',
-    sort_order: 'desc',
-  });
-  const { data: newAppsData } = useApplications({ status: 'applied' });
+  const { user } = useAuth();
+  const { data: companies } = useMyCompanies();
+  const { data: statistics, error, refetch } = useRecruitmentStatistics();
+  const { data: recent } = useApplications({ limit: 5 });
 
-  const jobs = jobsData?.items ?? [];
-  const published = jobs.filter((job) => job.status === 'published').length;
-  const drafts = jobs.filter((job) => job.status === 'draft').length;
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  if (!statistics || !companies || !recent) return <Skeleton className="h-96 w-full" />;
 
-  const stats = [
-    { label: 'Total Jobs', value: jobsData?.total ?? 0, icon: Briefcase },
-    { label: 'Published', value: published, icon: Send },
-    { label: 'Drafts', value: drafts, icon: FileText },
-    { label: 'New Applicants', value: newAppsData?.total ?? 0, icon: Users },
+  if (!companies.length) {
+    return (
+      <EmptyState
+        title={`Welcome, ${user?.first_name}`}
+        description="Start with your company. Then you can post jobs and receive applications."
+        action={
+          <Button asChild>
+            <Link href="/profile">Add your company</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  const tiles = [
+    { label: 'Published jobs', value: statistics.jobs_by_status.published ?? 0, href: '/jobs' },
+    {
+      label: 'New applicants',
+      value: statistics.applications_by_status.applied ?? 0,
+      href: '/applicants?status=applied',
+    },
+    { label: 'All applications', value: statistics.total_applications, href: '/applicants' },
+    { label: 'Job views', value: statistics.total_views, href: '/jobs' },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) =>
-          jobsLoading || appsLoading ? (
-            <Skeleton key={stat.label} className="h-28" />
-          ) : (
-            <Card key={stat.label}>
-              <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {stat.label}
-                </CardTitle>
-                <stat.icon className="size-4 text-muted-foreground" />
-              </CardHeader>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <Button asChild>
+          <Link href="/jobs/new">Post a job</Link>
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {tiles.map((tile) => (
+          <Link key={tile.label} href={tile.href} className="rounded-xl">
+            <Card className="h-full transition-shadow hover:shadow-md">
               <CardContent>
-                <p className="text-3xl font-bold">{stat.value}</p>
+                <p className="text-sm text-muted-foreground">{tile.label}</p>
+                <p className="mt-1 text-3xl font-semibold">{tile.value.toLocaleString('en')}</p>
               </CardContent>
             </Card>
-          )
-        )}
+          </Link>
+        ))}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
+        <ApplicationsChart counts={statistics.applications_last_30_days} />
+        <PipelineCard counts={statistics.applications_by_status} />
+
         <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle>Recent Applicants</CardTitle>
-              <CardDescription>Latest applications to your jobs</CardDescription>
-            </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/applicants">
-                View all <ArrowRight className="size-4" />
-              </Link>
-            </Button>
+          <CardHeader>
+            <CardTitle>Latest applicants</CardTitle>
           </CardHeader>
           <CardContent>
-            {appsLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12" />
-                ))}
-              </div>
-            ) : appsData?.items.length ? (
+            {recent.items.length ? (
               <ul className="divide-y">
-                {appsData.items.slice(0, 5).map((application) => (
-                  <li key={application.id} className="flex items-center justify-between py-3">
+                {recent.items.map(({ id, applicant, job, status }) => (
+                  <li key={id} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
-                        {application.applicant.full_name}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {application.job.title}
-                      </p>
+                      <Link
+                        href={`/applicants/${id}`}
+                        className="block truncate text-sm font-medium hover:underline"
+                      >
+                        {applicant.full_name}
+                      </Link>
+                      <p className="truncate text-xs text-muted-foreground">{job.title}</p>
                     </div>
-                    <StatusBadge status={application.status} />
+                    <StatusBadge status={status} />
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No applications yet.
-              </p>
+              <p className="py-8 text-center text-sm text-muted-foreground">No applicants yet.</p>
             )}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle>Your Job Postings</CardTitle>
-              <CardDescription>Status of your listings</CardDescription>
-            </div>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/jobs">
-                Manage <ArrowRight className="size-4" />
-              </Link>
-            </Button>
+          <CardHeader>
+            <CardTitle>Jobs with the most applicants</CardTitle>
           </CardHeader>
           <CardContent>
-            {jobsLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="h-12" />
-                ))}
-              </div>
-            ) : jobs.length ? (
+            {statistics.top_jobs.length ? (
               <ul className="divide-y">
-                {jobs.slice(0, 5).map((job) => (
-                  <li key={job.id} className="flex items-center justify-between py-3">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/jobs/${job.id}/edit`}
-                        className="block truncate text-sm font-medium hover:underline"
-                      >
-                        {job.title}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {job.applications_count} applicant
-                        {job.applications_count === 1 ? '' : 's'} ·{' '}
-                        {job.posted_date
-                          ? format(new Date(job.posted_date), 'MMM d')
-                          : 'draft'}
-                      </p>
-                    </div>
-                    <JobStatusBadge status={job.status} />
+                {statistics.top_jobs.map((job) => (
+                  <li key={job.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                    <Link
+                      href={`/applicants?job=${job.id}`}
+                      className="min-w-0 truncate font-medium hover:underline"
+                    >
+                      {job.title}
+                    </Link>
+                    <span className="shrink-0 text-muted-foreground">
+                      Applied {job.applications_count} · Viewed {job.views_count}
+                    </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <div className="py-8 text-center">
-                <p className="text-sm text-muted-foreground">No jobs posted yet.</p>
-                <Button size="sm" className="mt-3" asChild>
-                  <Link href="/jobs/new">Post your first job</Link>
-                </Button>
-              </div>
+              <p className="py-8 text-center text-sm text-muted-foreground">No jobs yet.</p>
             )}
           </CardContent>
         </Card>

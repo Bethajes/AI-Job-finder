@@ -1,143 +1,76 @@
 "use client";
 
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
-import { useMyCompanies } from "@/hooks/useCompany";
-import { JOB_STATUSES, type Job, type JobListResponse } from "@/types";
+import type { JobFormOutput } from "@/lib/validations";
+import type { Job, OwnJob, Page } from "@/types";
 
 export const JOBS_QUERY_KEY = ["jobs"];
 
-const EMPTY_LIST: JobListResponse = {
-  items: [],
-  total: 0,
-  page: 1,
-  page_size: 100,
-  total_pages: 1,
-};
+export interface JobFilters {
+  status?: string;
+  q?: string;
+  page?: number;
+  limit?: number;
+}
 
-/**
- * List the company's jobs.
- *
- * The public listing endpoint (`GET /jobs`) filters by exactly one status
- * (defaults to `published` when omitted), so an "all statuses" view merges
- * one request per status. Owners may filter private statuses such as drafts.
- */
-export function useJobs(status?: string) {
-  const { data: companies } = useMyCompanies();
-  const companyId = companies?.[0]?.id;
-
+/** The jobs of all the employer's companies, newest first. */
+export function useOwnJobs(filters: JobFilters = {}) {
   return useQuery({
-    queryKey: [...JOBS_QUERY_KEY, "company", companyId, status ?? "all"],
-    queryFn: async (): Promise<JobListResponse> => {
-      if (!companyId) return EMPTY_LIST;
-      const statuses = status ? [status] : [...JOB_STATUSES];
-      const responses = await Promise.all(
-        statuses.map((jobStatus) =>
-          api.get<JobListResponse>("/jobs", {
-            params: { company_id: companyId, page_size: 100, status: jobStatus },
-          })
-        )
-      );
-      const items = responses
-        .flatMap((res) => res.data.items)
-        .sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-      return { ...EMPTY_LIST, items, total: items.length };
-    },
-    enabled: !!companyId,
+    queryKey: [...JOBS_QUERY_KEY, "mine", filters],
+    queryFn: async () =>
+      (await api.get<Page<OwnJob>>("/jobs/mine", { params: filters })).data,
+    placeholderData: (previous) => previous,
   });
 }
 
-export function useJob(jobId?: string) {
+export function useJob(jobId: string) {
   return useQuery({
     queryKey: [...JOBS_QUERY_KEY, "detail", jobId],
-    queryFn: async () => {
-      const res = await api.get<Job>(`/jobs/${jobId}`);
-      return res.data;
-    },
-    enabled: !!jobId,
+    queryFn: async () => (await api.get<Job>(`/jobs/${jobId}`)).data,
   });
 }
 
-export interface JobPayload {
-  title: string;
-  description: string;
-  requirements: string[];
-  responsibilities: string[];
-  employment_type: Job["employment_type"];
-  experience_level: Job["experience_level"];
-  salary_min?: number;
-  salary_max?: number;
-  currency: string;
-  location?: string;
-  is_remote: boolean;
-  application_deadline?: string;
-  category?: string;
-  tags: string[];
+function useJobMutation<T, R>(request: (input: T) => Promise<R>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: request,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: JOBS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: ["applications"] }),
+      ]),
+  });
 }
 
 export function useCreateJob() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ companyId, data }: { companyId: string; data: JobPayload }) => {
-      const res = await api.post<Job>("/jobs", { ...data, company_id: companyId });
-      return res.data;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: JOBS_QUERY_KEY }),
-  });
+  return useJobMutation(async (data: JobFormOutput) => (await api.post<Job>("/jobs", data)).data);
 }
 
-export function useUpdateJob() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ jobId, data }: { jobId: string; data: Partial<JobPayload> }) => {
-      const res = await api.put<Job>(`/jobs/${jobId}`, data);
-      return res.data;
-    },
-    onSuccess: (job) => {
-      queryClient.invalidateQueries({ queryKey: JOBS_QUERY_KEY });
-      queryClient.invalidateQueries({ queryKey: ["jobs", "detail", job.id] });
-    },
-  });
+export function useUpdateJob(jobId: string) {
+  return useJobMutation(
+    // A job stays with the company that posted it.
+    async (data: JobFormOutput) =>
+      (await api.put<Job>(`/jobs/${jobId}`, { ...data, company_id: undefined })).data
+  );
 }
 
-function invalidateJobsAndApplications(queryClient: ReturnType<typeof useQueryClient>) {
-  queryClient.invalidateQueries({ queryKey: JOBS_QUERY_KEY });
-  queryClient.invalidateQueries({ queryKey: ["applications"] });
-}
-
-/** Soft delete: backend sets status to closed. */
-export function useDeleteJob() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (jobId: string) => api.delete(`/jobs/${jobId}`),
-    onSuccess: (_data, jobId) => {
-      queryClient.removeQueries({ queryKey: ["jobs", "detail", jobId] });
-      invalidateJobsAndApplications(queryClient);
-    },
-  });
-}
-
+/** Also reopens a closed or expired job. */
 export function usePublishJob() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (jobId: string) =>
-      api.patch<Job>(`/jobs/${jobId}/publish`).then((res) => res.data),
-    onSuccess: () => invalidateJobsAndApplications(queryClient),
-  });
+  return useJobMutation(
+    async (jobId: string) => (await api.patch<Job>(`/jobs/${jobId}/publish`)).data
+  );
 }
 
 export function useCloseJob() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (jobId: string) =>
-      api.patch<Job>(`/jobs/${jobId}/close`).then((res) => res.data),
-    onSuccess: () => invalidateJobsAndApplications(queryClient),
+  return useJobMutation(
+    async (jobId: string) => (await api.patch<Job>(`/jobs/${jobId}/close`)).data
+  );
+}
+
+/** Removes a draft. A job that was public is closed instead. */
+export function useDeleteJob() {
+  return useJobMutation(async (jobId: string) => {
+    await api.delete(`/jobs/${jobId}`);
   });
 }

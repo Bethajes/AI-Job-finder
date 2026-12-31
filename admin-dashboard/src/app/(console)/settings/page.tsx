@@ -1,0 +1,215 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import toast from 'react-hot-toast';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { FormField } from '@/components/FormField';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { useAuth } from '@/hooks/useAuth';
+import api, { getApiErrorMessage } from '@/lib/api';
+import {
+  accountSchema,
+  changePasswordSchema,
+  type AccountFormValues,
+  type ChangePasswordValues,
+} from '@/lib/validations';
+import type { User } from '@/types';
+
+export default function SettingsPage() {
+  const { user } = useAuth();
+  if (!user) return null;
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <AccountCard key={user.id} user={user} />
+      <PasswordCard />
+      <SessionCard />
+    </div>
+  );
+}
+
+function AccountCard({ user }: { user: User }) {
+  const { setUser } = useAuth();
+  const [sending, setSending] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm<AccountFormValues>({ resolver: zodResolver(accountSchema) });
+
+  useEffect(() => {
+    reset({
+      first_name: user.first_name,
+      last_name: user.last_name,
+      phone: user.phone ?? '',
+    });
+  }, [user, reset]);
+
+  async function onSubmit(values: AccountFormValues) {
+    try {
+      const res = await api.patch<User>('/users/me', { ...values, phone: values.phone || null });
+      setUser(res.data);
+      toast.success('Account updated');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not save your account'));
+    }
+  }
+
+  async function resend() {
+    setSending(true);
+    try {
+      await api.post('/auth/resend-verification');
+      toast.success('Verification email sent');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not send the email'));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Account</CardTitle>
+        <CardDescription>Your name appears in the audit log.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>{user.email}</span>
+          <Badge variant={user.is_verified ? 'secondary' : 'outline'}>
+            {user.is_verified ? 'Verified' : 'Not verified'}
+          </Badge>
+          {!user.is_verified && (
+            <Button variant="link" size="sm" onClick={resend} disabled={sending}>
+              {sending ? 'Sending…' : 'Send the verification email again'}
+            </Button>
+          )}
+        </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField id="first_name" label="First name" error={errors.first_name?.message}>
+              <Input autoComplete="given-name" {...register('first_name')} />
+            </FormField>
+            <FormField id="last_name" label="Last name" error={errors.last_name?.message}>
+              <Input autoComplete="family-name" {...register('last_name')} />
+            </FormField>
+          </div>
+          <FormField id="phone" label="Phone" optional error={errors.phone?.message}>
+            <Input type="tel" autoComplete="tel" placeholder="0911 234 567" {...register('phone')} />
+          </FormField>
+          <Button type="submit" disabled={isSubmitting || !isDirty}>
+            {isSubmitting ? 'Saving…' : 'Save changes'}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function PasswordCard() {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ChangePasswordValues>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: { current_password: '', new_password: '', confirm_password: '' },
+  });
+
+  async function onSubmit({ current_password, new_password }: ChangePasswordValues) {
+    try {
+      await api.post('/users/me/change-password', { current_password, new_password });
+      reset();
+      toast.success('Password changed. Your other devices were signed out.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not change the password'));
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Password</CardTitle>
+        <CardDescription>Changing it signs out your other devices.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <FormField
+            id="current_password"
+            label="Current password"
+            error={errors.current_password?.message}
+          >
+            <Input type="password" autoComplete="current-password" {...register('current_password')} />
+          </FormField>
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField id="new_password" label="New password" error={errors.new_password?.message}>
+              <Input type="password" autoComplete="new-password" {...register('new_password')} />
+            </FormField>
+            <FormField
+              id="confirm_password"
+              label="Repeat new password"
+              error={errors.confirm_password?.message}
+            >
+              <Input type="password" autoComplete="new-password" {...register('confirm_password')} />
+            </FormField>
+          </div>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Saving…' : 'Change password'}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SessionCard() {
+  const { logout } = useAuth();
+  const [open, setOpen] = useState(false);
+
+  async function logoutEverywhere() {
+    try {
+      await api.post('/auth/logout-all');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not sign out your devices'));
+      throw error;
+    }
+    await logout();
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Sessions</CardTitle>
+        <CardDescription>Lost a device? Sign out everywhere.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-3">
+        <Button variant="outline" onClick={() => void logout()}>
+          Sign out
+        </Button>
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          Sign out everywhere
+        </Button>
+        <ConfirmDialog
+          open={open}
+          onOpenChange={setOpen}
+          title="Sign out everywhere?"
+          description="Every device, including this one, will need to sign in again."
+          confirmLabel="Sign out everywhere"
+          onConfirm={logoutEverywhere}
+        />
+      </CardContent>
+    </Card>
+  );
+}

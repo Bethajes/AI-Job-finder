@@ -14,15 +14,14 @@ export default function Error({
   const router = useRouter();
 
   useEffect(() => {
-    // Surface to console / Sentry in production.
     console.error(error);
   }, [error]);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] px-4 text-center">
-      <h2 className="text-2xl font-bold mb-2">Something went wrong!</h2>
+      <h2 className="text-2xl font-bold mb-2">Something went wrong</h2>
       <p className="text-gray-600 mb-1 max-w-md">
-        {error.message || 'An unexpected error occurred while loading this page.'}
+        This page could not be shown. Try again, or come back in a few minutes.
       </p>
       {error.digest && (
         <p className="mb-4 text-xs text-muted-foreground">Ref: {error.digest}</p>

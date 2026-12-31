@@ -243,3 +243,20 @@ async def test_suspended_company_can_be_reactivated(client: AsyncClient):
 
 async def test_ready_check_reaches_the_database(client: AsyncClient):
     assert (await client.get(f"{API}/health/ready")).json() == {"status": "ok"}
+
+
+async def test_interview_invitation_tells_the_time(client: AsyncClient):
+    employer, seeker = await register(client, "employer"), await register(client)
+    job = await create_job(client, employer, (await create_company(client, employer))["id"])
+    application = (await apply(client, seeker, job["id"])).json()
+    for body in (
+        {"status": "viewed"},
+        {"status": "shortlisted"},
+        {"status": "interviewed", "interview_date": "2030-01-07T07:00:00Z"},
+    ):
+        response = await client.patch(
+            f"{API}/applications/{application['id']}/status", json=body, headers=employer.headers
+        )
+        assert response.status_code == 200, response.text
+    newest = (await inbox(client, seeker))["items"][0]
+    assert "Monday 7 January 2030, 10:00" in newest["body"]

@@ -77,14 +77,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await api.post<AuthTokens>("/auth/login", { email, password });
       storeTokens(res.data);
       const me = await fetchMe();
-      if (me.role !== "employer" && me.role !== "admin") {
+      if (me.role !== "employer") {
         clearTokens();
         throw new WrongAccountError(
-          "This dashboard is for employer and admin accounts only"
+          me.role === "admin"
+            ? "Administrators sign in to the separate admin dashboard"
+            : "This dashboard is for employers. Job seekers use the JobFinder app"
         );
       }
       setUser(me);
-      router.push(next ?? (me.role === "admin" ? "/admin" : "/dashboard"));
+      router.push(next ?? "/dashboard");
     },
     [router]
   );

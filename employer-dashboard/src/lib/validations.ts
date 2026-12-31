@@ -61,74 +61,85 @@ export const accountSchema = z.object({
 });
 export type AccountFormValues = z.infer<typeof accountSchema>;
 
-const employmentTypes = [
-  "full-time",
-  "part-time",
-  "contract",
-  "internship",
-  "remote",
-] as const;
+const money = z
+  .string()
+  .trim()
+  .regex(/^\d{0,12}$/, "Use whole numbers without commas")
+  .transform((v) => (v ? Number(v) : null));
 
-const experienceLevels = ["entry", "mid", "senior", "lead"] as const;
+const optionalChoice = z.string().transform((v) => v || null);
+const optionalLine = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Use at most ${max} characters`)
+    .transform((v) => v || null);
+
+/** Requirements and responsibilities: one per line, commas are part of the text. */
+export function splitLines(value: string): string[] {
+  return value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+}
+
+/** Skills and tags: separated by commas or lines. */
+export function splitTags(value: string): string[] {
+  return [...new Set(value.split(/[\r\n,]+/).map((item) => item.trim()).filter(Boolean))];
+}
+
+const listOf = (split: (value: string) => string[], max: number) =>
+  z
+    .string()
+    .transform(split)
+    .refine((items) => items.length <= max, `Use at most ${max}`);
+
+/** A date from a date picker, as the end of that day on this computer's clock. */
+export function endOfDay(date: string): Date {
+  return new Date(`${date}T23:59:59`);
+}
 
 export const jobSchema = z
   .object({
-    title: z
+    company_id: z.string().min(1, "Choose a company"),
+    title: z.string().trim().min(3, "Use at least 3 characters").max(200),
+    description: z
       .string()
-      .min(3, "Title must be at least 3 characters")
-      .max(200, "Title must be at most 200 characters"),
-    description: z.string().min(10, "Description must be at least 10 characters"),
-    requirements: z.string().optional().default(""),
-    responsibilities: z.string().optional().default(""),
-    employment_type: z.enum(employmentTypes),
-    experience_level: z.enum(experienceLevels),
-    salary_min: z
-      .union([z.coerce.number().min(0, "Must be positive"), z.literal("")])
-      .optional()
-      .transform((v) => (v === "" || v === undefined ? undefined : v)),
-    salary_max: z
-      .union([z.coerce.number().min(0, "Must be positive"), z.literal("")])
-      .optional()
-      .transform((v) => (v === "" || v === undefined ? undefined : v)),
-    currency: z.string().length(3, "Use a 3-letter code e.g. ETB"),
-    location: z.string().max(255).optional().or(z.literal("")),
-    is_remote: z.boolean(),
+      .trim()
+      .min(10, "Describe the job in at least 10 characters")
+      .max(20_000, "The description is too long"),
+    requirements: listOf(splitLines, 50),
+    responsibilities: listOf(splitLines, 50),
+    employment_type: z.string().min(1),
+    experience_level: z.string().min(1),
+    education_level: optionalChoice,
+    work_arrangement: z.string().min(1),
+    vacancies: z
+      .string()
+      .trim()
+      .regex(/^[1-9]\d{0,3}$/, "Enter a number from 1 to 9999")
+      .transform(Number),
+    location: optionalLine(255),
+    region: optionalLine(100),
+    salary_min: money,
+    salary_max: money,
+    currency: z.string().length(3),
     application_deadline: z
       .string()
-      .optional()
-      .or(z.literal(""))
-      .refine(
-        (v) =>
-          !v ||
-          new Date(v).getTime() > Date.now() ||
-          Number.isNaN(new Date(v).getTime()),
-        "Deadline must be in the future"
-      ),
-    category: z.string().max(100).optional().or(z.literal("")),
-    tags: z.string().optional().default(""),
+      .refine((v) => !v || endOfDay(v).getTime() > Date.now(), "Choose today or a later date")
+      .transform((v) => (v ? endOfDay(v).toISOString() : null)),
+    industry: optionalLine(100),
+    category: optionalLine(100),
+    tags: listOf(splitTags, 30),
   })
   .refine(
-    (data) =>
-      data.salary_min === undefined ||
-      data.salary_max === undefined ||
-      data.salary_min <= data.salary_max,
-    {
-      message: "Minimum salary must be less than or equal to maximum salary",
-      path: ["salary_max"],
-    }
-  );
+    (job) => job.salary_min === null || job.salary_max === null || job.salary_min <= job.salary_max,
+    { message: "The highest salary is below the lowest", path: ["salary_max"] }
+  )
+  .refine((job) => job.work_arrangement === "remote" || job.location, {
+    message: "Enter the city where the work is",
+    path: ["location"],
+  });
 
 export type JobFormValues = z.input<typeof jobSchema>;
 export type JobFormOutput = z.output<typeof jobSchema>;
-
-/** Convert newline/comma separated textarea input to string arrays for the API. */
-export function splitLines(value?: string): string[] {
-  if (!value) return [];
-  return value
-    .split(/\r?\n|,(?![^(]*\))/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
 
 export const COMPANY_SIZES = ["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"] as const;
 
