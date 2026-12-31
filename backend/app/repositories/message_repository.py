@@ -2,12 +2,13 @@ import uuid
 from collections.abc import Collection, Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.application import Application
-from app.models.application_message import ApplicationMessage, MessageReport
+from app.models.application_message import ApplicationMessage, MessageBlock, MessageReport
 from app.models.job import Job
 from app.models.job_report import ReportStatus
 from app.models.notification import Notification, NotificationType
@@ -105,6 +106,33 @@ class MessageRepository:
             .group_by(ApplicationMessage.application_id)
         )
         return {row[0]: row[1] for row in result.all()}
+
+    # ── Blocks ──────────────────────────────────────────────────────────
+
+    async def blocked_by(self, application: Application) -> set[bool]:
+        """`True` when the applicant blocked the company, `False` for the reverse."""
+        result = await self.session.execute(
+            select(MessageBlock.by_applicant).where(
+                MessageBlock.company_id == application.job.company_id,
+                MessageBlock.applicant_id == application.applicant_id,
+            )
+        )
+        return set(result.scalars().all())
+
+    async def set_block(
+        self, application: Application, *, by_applicant: bool, blocked: bool
+    ) -> None:
+        values = {
+            "company_id": application.job.company_id,
+            "applicant_id": application.applicant_id,
+            "by_applicant": by_applicant,
+        }
+        if blocked:
+            await self.session.execute(
+                insert(MessageBlock).values(**values).on_conflict_do_nothing()
+            )
+        else:
+            await self.session.execute(delete(MessageBlock).filter_by(**values))
 
     # ── Reports ─────────────────────────────────────────────────────────
 

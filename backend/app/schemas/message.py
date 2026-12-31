@@ -46,6 +46,8 @@ class MessageView(BaseModel):
 class MessageList(_Page):
     items: list[MessageView]
     can_write: bool
+    # Whether your side blocked the other. The other side is not told.
+    is_blocked: bool
 
 
 class MessageReportCreate(BaseModel):

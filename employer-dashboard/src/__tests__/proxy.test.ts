@@ -21,7 +21,7 @@ describe('redirects', () => {
   });
 
   it('opens the public pages for everyone', () => {
-    for (const path of ['/job', '/job?q=nurse', '/company/abay', '/robots.txt', '/sitemap.xml']) {
+    for (const path of ['/job', '/job?q=nurse', '/company/abay', '/help', '/delete-account', '/robots.txt', '/sitemap.xml']) {
       expect(redirect(path, false)).toBeNull();
     }
     expect(redirect('/jobs', false)).not.toBeNull();

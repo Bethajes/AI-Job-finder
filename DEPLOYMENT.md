@@ -106,7 +106,13 @@ npx eas-cli@latest build --profile production --platform all
 npx eas-cli@latest submit --profile production --platform android  # internal test track
 ```
 
-The stores ask for a privacy policy and for a way to delete an account. The app has the second.
+What Google Play asks for ([account deletion](https://support.google.com/googleplay/android-developer/answer/13327111),
+[messages between people](https://support.google.com/googleplay/android-developer/answer/9876937)):
+
+- A web address for deleting an account: `https://<employer dashboard>/delete-account`
+- Reporting and blocking in the messages: both are in the app
+- Terms that people accept before they write, and a privacy policy. **Both are missing.** Somebody who
+  knows Ethiopian law must write them before the app can be published.
 
 ## 5. After each deploy
 

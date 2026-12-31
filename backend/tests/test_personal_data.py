@@ -26,6 +26,7 @@ INCLUDED = {
     "auth_sessions", "companies", "device_tokens", "job_seeker_profiles", "notifications",
     "resumes", "saved_searches", "company_follows", "company_members", "jobs", "applications",
     "job_reports", "saved_jobs", "application_messages", "message_reports",
+    "message_blocks",
 }
 # The audit log belongs to the operation of the platform, and administrators are its staff.
 LEFT_OUT = {"admin_logs"}

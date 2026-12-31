@@ -91,3 +91,22 @@ class MessageReport(Base):
 
     message: Mapped[ApplicationMessage] = relationship(ApplicationMessage, back_populates="report")
     reporter: Mapped["User | None"] = relationship("User")
+
+
+class MessageBlock(Base):
+    """One side that wants no more messages from the other, for every application
+    of that person to that company."""
+
+    __tablename__ = "message_blocks"
+
+    company_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("companies.id", ondelete="CASCADE"), primary_key=True
+    )
+    applicant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    # Each side has its own, and can only take back its own.
+    by_applicant: Mapped[bool] = mapped_column(Boolean, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -553,4 +553,59 @@ export const am = {
   "Could not download your data": "መረጃዎን ማውረድ አልተቻለም",
   "Get a file with everything that JobFinder keeps about you. It does not hold the data of applicants.":
     "JobFinder ስለ እርስዎ የያዘውን መረጃ ሁሉ የያዘ ፋይል ያግኙ። የአመልካቾችን መረጃ አልያዘም።",
+  // Blocking
+  "Block messages": "መልእክቶችን አግድ",
+  "Block this person?": "ይህን ሰው ያግዱ?",
+  "You and this person cannot write to each other any more, in any application. They are not told that you blocked them.":
+    "እርስዎና ይህ ሰው በማንኛውም ማመልከቻ ላይ ከእንግዲህ መጻጻፍ አትችሉም። እንዳገዱት አይነገረውም።",
+  Block: "አግድ",
+  "Your company blocked this person.": "ድርጅትዎ ይህን ሰው አግዷል።",
+  Unblock: "እገዳውን አንሳ",
+  // Help and deleting an account, without signing in
+  Help: "እገዛ",
+  "Do you need more help? Write to": "ተጨማሪ እገዛ ይፈልጋሉ? እዚህ ይጻፉ፦",
+  "How do I apply for a job?": "ለሥራ እንዴት አመለክታለሁ?",
+  "Create an account in the JobFinder app, add your CV or make one from your profile, open a job and tap Apply. The app shows every step of your application.":
+    "በJobFinder መተግበሪያ መለያ ይክፈቱ፣ ሲቪዎን ያስገቡ ወይም ከመገለጫዎ ያዘጋጁ፣ ከዚያ ሥራውን ከፍተው «አመልክት»ን ይንኩ። መተግበሪያው የማመልከቻዎን እያንዳንዱን ደረጃ ያሳያል።",
+  "Does it cost anything to apply?": "ለማመልከት ክፍያ አለው?",
+  "No. Never pay money to get a job. If an employer asks for money, report the job or the message.":
+    "የለውም። ሥራ ለማግኘት ገንዘብ በፍጹም አይክፈሉ። አሠሪ ገንዘብ ከጠየቀ ሥራውን ወይም መልእክቱን ሪፖርት ያድርጉ።",
+  "How do I report something?": "ሪፖርት እንዴት አደርጋለሁ?",
+  "Open the job and choose Report this job, or choose Report under a message. The other side is not told who reported it.":
+    "ሥራውን ከፍተው «ይህን ሥራ ሪፖርት አድርግ»ን ይምረጡ፣ ወይም ከመልእክቱ ሥር «ሪፖርት አድርግ»ን ይምረጡ። ማን ሪፖርት እንዳደረገ ለሌላው ወገን አይነገርም።",
+  "How do I stop somebody from writing to me?": "አንድ ሰው እንዳይጽፍልኝ እንዴት አደርጋለሁ?",
+  "Block them in the messages of the application. You can unblock them in the same place.":
+    "በማመልከቻው መልእክቶች ውስጥ ያግዱት። እገዳውን እዚያው ማንሳት ይችላሉ።",
+  "Who can see my CV?": "ሲቪዬን ማን ማየት ይችላል?",
+  "Only the companies that you apply to, for the application you sent it with.":
+    "ያመለከቱባቸው ድርጅቶች ብቻ፣ ከማመልከቻው ጋር የላኩትን ሲቪ።",
+  "How do I get a copy of my data?": "የመረጃዬን ቅጂ እንዴት አገኛለሁ?",
+  "Sign in and choose Download my data in the settings.":
+    "ይግቡና በቅንብሮች ውስጥ «መረጃዬን አውርድ»ን ይምረጡ።",
+  "How do I delete my account?": "መለያዬን እንዴት እሰርዛለሁ?",
+  "Delete your account on this website": "መለያዎን በዚህ ድረ ገጽ ይሰርዙ",
+  "Delete your JobFinder account": "የJobFinder መለያዎን ይሰርዙ",
+  "Sign in below to delete your account. It is deleted at once, and this cannot be undone. You do not need the app.":
+    "መለያዎን ለመሰረዝ ከታች ይግቡ። ወዲያውኑ ይሰረዛል፣ መመለስም አይቻልም። መተግበሪያው አያስፈልግዎትም።",
+  "Everything in the list below is deleted for good. This cannot be undone.":
+    "ከታች በዝርዝሩ ያለው ሁሉ እስከመጨረሻው ይሰረዛል። መመለስ አይቻልም።",
+  "You can close this page and remove the app from your phone.":
+    "ይህን ገጽ መዝጋትና መተግበሪያውን ከስልክዎ ማስወገድ ይችላሉ።",
+  "What is deleted": "የሚሰረዘው",
+  "Job seekers: your profile, CVs, applications, messages, saved jobs and notifications.":
+    "ሥራ ፈላጊዎች፦ መገለጫዎ፣ ሲቪዎችዎ፣ ማመልከቻዎችዎ፣ መልእክቶችዎ፣ ያስቀመጧቸው ሥራዎችና ማሳወቂያዎችዎ።",
+  "Employers: your account, your companies, their jobs and the applications to them.":
+    "አሠሪዎች፦ መለያዎ፣ ድርጅቶችዎ፣ ሥራዎቻቸውና የቀረቡላቸው ማመልከቻዎች።",
+  "What stays": "የሚቀረው",
+  "What you did for a company that somebody else owns, such as its jobs and messages, stays with that company, without your name.":
+    "የሌላ ሰው ለሆነ ድርጅት የሠሩት፣ ለምሳሌ ሥራዎቹና መልእክቶቹ፣ ያለ ስምዎ ከድርጅቱ ጋር ይቀራል።",
+  "Reports that you sent about jobs or messages, without your name.":
+    "ስለ ሥራዎች ወይም መልእክቶች የላኳቸው ሪፖርቶች፣ ያለ ስምዎ።",
+  "If our team acted on your account, the record of that action.":
+    "ቡድናችን በመለያዎ ላይ እርምጃ ወስዶ ከሆነ የዚያ እርምጃ መዝገብ።",
+  "Emails that were already sent, and files that an employer already downloaded.":
+    "የተላኩ ኢሜይሎችና አሠሪ ያወረዳቸው ፋይሎች።",
+  "Backup copies, until newer ones replace them.": "መጠባበቂያ ቅጂዎች፣ በአዲስ እስኪተኩ ድረስ።",
+  "Do you want to keep a copy? First sign in and choose Download my data in the settings.":
+    "ቅጂ ማስቀረት ይፈልጋሉ? መጀመሪያ ይግቡና በቅንብሮች ውስጥ «መረጃዬን አውርድ»ን ይምረጡ።",
 } as const satisfies Record<string, string>;

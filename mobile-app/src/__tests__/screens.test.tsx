@@ -219,6 +219,7 @@ describe('messages', () => {
   const conversation: MessagesResponse = {
     items: [fromEmployer],
     can_write: true,
+    is_blocked: false,
     page: 1,
     has_next: false,
   };
@@ -262,6 +263,22 @@ describe('messages', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Asks for money' }));
     await press('Send report');
     await waitFor(() => expect(report).toHaveBeenCalledWith('a1', 'm1', 'asks-for-money', ''));
+  });
+
+  it('can be blocked, and allowed again', async () => {
+    const seen = { ...fromEmployer, read_at: '2026-12-02T08:00:00Z' };
+    const list = jest
+      .spyOn(messagesApi, 'list')
+      .mockResolvedValue({ ...conversation, items: [seen] });
+    const setBlocked = jest.spyOn(messagesApi, 'setBlocked').mockResolvedValue();
+    await show(MessagesScreen, { applicationId: 'a1' });
+    await press('Block messages');
+    expect(setBlocked).not.toHaveBeenCalled();
+    list.mockResolvedValue({ items: [seen], can_write: false, is_blocked: true, page: 1, has_next: false });
+    await press('Block');
+    await press('Unblock');
+    expect(screen.queryByLabelText('Your message')).toBeNull();
+    await waitFor(() => expect(setBlocked.mock.calls).toEqual([['a1', true], ['a1', false]]));
   });
 
   it('cannot be written when the conversation is closed', async () => {

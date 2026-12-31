@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import Constants from 'expo-constants';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 
 import { authApi } from '../../api';
 import {
@@ -19,6 +19,7 @@ import {
   showError,
   showMessage,
 } from '../../components/common';
+import { EMPLOYER_APP_URL } from '../../config';
 import { LanguageChoice } from '../../components/LanguageChoice';
 import { SwitchRow } from '../../components/profile/SwitchRow';
 import { colors, fontSize, spacing } from '../../constants/theme';
@@ -102,11 +103,20 @@ export function SettingsScreen() {
         onPress={() => void downloadMyData()}
       />
       <Button title={t('Delete account')} variant="danger" onPress={() => setSheet('delete')} />
+      <SectionTitle>{t('Help')}</SectionTitle>
+      <Button title={t('Open the help page')} variant="outline" onPress={openHelp} />
       <Text style={styles.version}>JobFinder {Constants.expoConfig?.version}</Text>
 
       {sheet === 'password' ? <PasswordSheet onClose={() => setSheet(null)} /> : null}
       {sheet === 'delete' ? <DeleteSheet onClose={() => setSheet(null)} /> : null}
     </Screen>
+  );
+}
+
+function openHelp() {
+  const page = `${EMPLOYER_APP_URL}/help`;
+  void Linking.openURL(page).catch(() =>
+    showError(t('Open {EMPLOYER_APP_URL} in your browser.', { EMPLOYER_APP_URL: page })),
   );
 }
 

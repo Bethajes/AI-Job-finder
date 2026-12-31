@@ -408,6 +408,13 @@ test('the two sides write to each other', async () => {
   await tap('Send report');
   await expect(seeker.getByText('Our team will look at this message')).toBeVisible();
   await expect(seeker.getByText('Reported', { exact: true })).toBeVisible();
+
+  await tap('Block messages');
+  await tap('Block');
+  await expect(seeker.getByText('You blocked this company.')).toBeVisible();
+  await expect(employer.getByText('This conversation is closed.')).toBeVisible({ timeout: 15_000 });
+  await tap('Unblock');
+  await expect(field('Your message')).toBeVisible();
   await tap('Go back');
 });
 
@@ -488,6 +495,26 @@ test('the job seeker withdraws, signs out and signs in again', async () => {
   await field('Password').fill(PASSWORD);
   await tap('Sign in');
   await expect(seeker.getByText('Hello, Sara')).toBeVisible();
+});
+
+test('the job seeker deletes the account on the web', async ({ page, request }) => {
+  await page.goto(`${EMPLOYER_APP}/help`);
+  await page.getByRole('link', { name: 'Delete your account on this website' }).click();
+  const remove = async (password: string) => {
+    await page.getByLabel('Email').fill(emailFor('sara'));
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Delete account' }).click();
+    await page.getByRole('button', { name: 'Delete for good' }).click();
+  };
+  await remove('wrong-password');
+  await expect(page.getByText(/incorrect|invalid/i)).toBeVisible();
+  await remove(PASSWORD);
+  await expect(page.getByRole('heading', { name: 'Your account was deleted' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBeNull();
+  const login = await request.post(`${API}/auth/login`, {
+    data: { email: emailFor('sara'), password: PASSWORD },
+  });
+  expect(login.status()).toBe(401);
 });
 
 test('signing out protects the pages', async () => {

@@ -51,8 +51,8 @@ hears about waiting applicants at most once a week, and only when somebody new i
 every ten seconds while a conversation is on the screen. That is simple, and enough for a few messages a day.
 
 **Public pages** are part of the employer dashboard and need no account: all open jobs with a search (`/job`),
-one job (`/job/{id}`) and one company (`/company/{slug}`). They are drawn on the server, because Telegram,
-WhatsApp and search engines read them without running scripts. A job holds the data that Google's job search
+one job (`/job/{id}`), one company (`/company/{slug}`), `/help` and `/delete-account`. They are drawn on the
+server, because Telegram, WhatsApp and search engines read them without running scripts. A job holds the data that Google's job search
 asks for. `/sitemap.xml` lists the newest 1,000 open jobs and their companies, and `/robots.txt` keeps search
 engines out of the dashboard. People still apply in the app.
 

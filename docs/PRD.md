@@ -14,7 +14,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 ## What it does
 
 **Job seekers** (mobile app)
-- Register, confirm the email address, reset the password, download their data, delete the account
+- Register, confirm the email address, reset the password, download their data, delete the account (also on the web, without the app)
 - Build a profile with photo, skills, languages, education, experience and several CVs, and see
   what is still missing
 - Get a CV as a PDF made from the profile, for people who have no file
@@ -30,7 +30,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - See when and where an interview is, confirm it, ask for another time, and put it in Google Calendar
 - Be reminded the day before an interview, and when a saved job closes within two days
 - Write to the employer inside an application, and read their answers
-- Report a suspicious job or message
+- Report a suspicious job or message, and block a company in the messages
 
 **Employers** (web)
 - Create companies and ask for verification
@@ -44,7 +44,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 - Read applications, download CVs, keep private notes, and move people through
   the steps up to an interview, an offer and a hire
 - Plan an interview with a time and a place, change it later, and see who confirmed and which ones are next
-- Write to an applicant. Everyone in the team can read and answer. A message can be reported.
+- Write to an applicant. Everyone in the team can read and answer. A message can be reported, and an applicant blocked.
 - Be reminded two days before a job closes, and when new applicants wait for more than three days
 - Copy the link of a published job to share it, for example on Telegram
 - See how many people view and apply
