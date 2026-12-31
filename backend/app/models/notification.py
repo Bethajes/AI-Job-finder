@@ -22,6 +22,8 @@ class NotificationType(str, enum.Enum):
     interview_changed = "interview_changed"
     interview_confirmed = "interview_confirmed"
     saved_job_closing = "saved_job_closing"
+    applicants_waiting = "applicants_waiting"
+    own_job_closing = "own_job_closing"
 
 
 class Notification(Base):

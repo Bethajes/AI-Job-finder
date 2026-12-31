@@ -189,6 +189,29 @@ def new_application_employer_html(
     )
 
 
+def applicants_waiting_html(
+    language: str, first_name: str, company: str, count: int
+) -> tuple[str, str]:
+    return t(language, "Applicants are waiting: {company}", company=company), _layout(
+        language,
+        t(language, "Applicants are waiting"),
+        first_name,
+        [
+            t(
+                language,
+                "New applicants at {company} who have waited more than three days: {count}.",
+                company=_bold(company),
+                count=_bold(str(count)),
+            ),
+            t(
+                language,
+                "Open your employer dashboard to look at them. Each one hears about it when "
+                "you change the status, so nobody has to guess.",
+            ),
+        ],
+    )
+
+
 def new_message_html(
     language: str, first_name: str, sender: str, job_title: str, *, to_employer: bool
 ) -> tuple[str, str]:

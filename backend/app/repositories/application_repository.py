@@ -39,6 +39,8 @@ _LOAD_OPTIONS = (
 )
 
 MAX_SEARCH_WORDS = 8
+# How long a new applicant waits before the employer is reminded.
+WAITING_AFTER = timedelta(days=3)
 
 
 def _values_of(entries: Any) -> ColumnElement[str]:
@@ -185,6 +187,57 @@ class ApplicationRepository:
             .execution_options(synchronize_session=False)
         )
         return result.scalars().all()
+
+    def _waiting(self, now: datetime) -> list[Any]:
+        """Applications that are still new after three days."""
+        return [
+            Application.status == ApplicationStatus.APPLIED,
+            Application.applied_at <= now - WAITING_AFTER,
+        ]
+
+    async def claim_waiting_reminders(self) -> Sequence[uuid.UUID]:
+        """Companies with waiting applicants, at most once a week and only when
+        somebody is waiting whom no reminder has counted yet. Applications older than
+        a month are left alone, so that an old company is not woken up by this."""
+        now = datetime.now(UTC)
+        not_counted = (
+            select(Application.id)
+            .join(Job, Job.id == Application.job_id)
+            .where(
+                Job.company_id == Company.id,
+                *self._waiting(now),
+                Application.applied_at > now - timedelta(days=30),
+                or_(
+                    Company.applicants_reminded_at.is_(None),
+                    Application.applied_at > Company.applicants_reminded_at - WAITING_AFTER,
+                ),
+            )
+            .correlate(Company)
+            .exists()
+        )
+        result = await self.session.execute(
+            update(Company)
+            .where(
+                Company.is_active.is_(True),
+                or_(
+                    Company.applicants_reminded_at.is_(None),
+                    Company.applicants_reminded_at <= now - timedelta(days=7),
+                ),
+                not_counted,
+            )
+            .values(applicants_reminded_at=now, updated_at=Company.updated_at)
+            .returning(Company.id)
+            .execution_options(synchronize_session=False)
+        )
+        return result.scalars().all()
+
+    async def count_waiting(self, company_id: uuid.UUID) -> int:
+        count = await self.session.scalar(
+            select(func.count(Application.id))
+            .join(Job, Job.id == Application.job_id)
+            .where(Job.company_id == company_id, *self._waiting(datetime.now(UTC)))
+        )
+        return count or 0
 
     # ── Listings ────────────────────────────────────────────────────────
 

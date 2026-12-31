@@ -183,6 +183,9 @@ class Job(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # The deadline that the employer was reminded of. A new deadline gets a new reminder.
+    reminded_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     # Metadata / counters
     views_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     applications_count: Mapped[int] = mapped_column(

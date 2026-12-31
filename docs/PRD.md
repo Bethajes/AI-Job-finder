@@ -45,6 +45,7 @@ are real, applications get an answer, and everything works on a phone with a slo
   the steps up to an interview, an offer and a hire
 - Plan an interview with a time and a place, change it later, and see who confirmed and which ones are next
 - Write to an applicant. Everyone in the team can read and answer. A message can be reported.
+- Be reminded two days before a job closes, and when new applicants wait for more than three days
 - Copy the link of a published job to share it, for example on Telegram
 - See how many people view and apply
 

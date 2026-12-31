@@ -32,6 +32,7 @@ V2 has started:
 | Failed emails are tried again | Done |
 | Messages between employers and applicants, with reports | Done |
 | Reminders before interviews and before saved jobs close | Done |
+| Reminders for employers about waiting applicants and closing jobs | Done |
 | A CV made from the profile, without AI | Done |
 | Searching and sorting applicants by fixed rules, without AI | Done |
 | One step for several applicants at once | Done |

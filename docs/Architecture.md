@@ -42,7 +42,10 @@ The list of notifications is
 written in the same transaction and is complete.
 
 **Recurring work**: every ten minutes each process closes jobs whose deadline has passed and
-removes old sessions, sends the emails that wait for another try, and reminds people of interviews and saved jobs. Doing it twice does no harm, so no scheduler is needed.
+removes old sessions, sends the emails that wait for another try, and reminds people of interviews and saved jobs,
+and employers of jobs that close soon and of applicants who are still new after three days. The database
+notes each reminder before it goes out, so doing it twice does no harm and no scheduler is needed. A company
+hears about waiting applicants at most once a week, and only when somebody new is waiting.
 
 **Messages** belong to an application, and the same rule decides who can read both. The apps ask for new ones
 every ten seconds while a conversation is on the screen. That is simple, and enough for a few messages a day.

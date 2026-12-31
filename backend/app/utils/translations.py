@@ -145,6 +145,17 @@ AMHARIC = {
     "Interview with {name} for {job}: {time}.": "ለ{job} ሥራ ከ{name} ጋር ያለዎት ቃለ መጠይቅ፦ {time}።",
     "If the time no longer suits you, write a message in the application.":
         "ሰዓቱ የማይመችዎ ከሆነ በማመልከቻው ውስጥ መልእክት ይጻፉ።",
+    "Your job closes soon": "ያወጡት ሥራ በቅርቡ ይዘጋል",
+    "{job} takes applications until {time}. Applicants so far: {count}. "
+    "You can still choose a later date.":
+        "ለ{job} ሥራ ማመልከት የሚቻለው እስከ {time} ነው። እስካሁን ያመለከቱ፦ {count}። አሁንም ቀኑን ማራዘም ይችላሉ።",
+    "Applicants are waiting": "አመልካቾች እየጠበቁ ነው",
+    "Applicants are waiting: {company}": "አመልካቾች እየጠበቁ ነው፦ {company}",
+    "New applicants at {company} who have waited more than three days: {count}.":
+        "በ{company} ከሦስት ቀን በላይ የጠበቁ አዲስ አመልካቾች፦ {count}።",
+    "Open your employer dashboard to look at them. Each one hears about it when "
+    "you change the status, so nobody has to guess.":
+        "እነሱን ለማየት የአሠሪዎች ገጽዎን ይክፈቱ። ሁኔታውን ሲቀይሩ እያንዳንዱ አመልካች ይነገረዋል፣ ስለዚህ ማንም መገመት የለበትም።",
     "A saved job closes soon": "ያስቀመጡት ሥራ በቅርቡ ይዘጋል",
     "{job} at {company} takes applications until {time}.":
         "በ{company} ለ{job} ሥራ ማመልከት የሚቻለው እስከ {time} ነው።",

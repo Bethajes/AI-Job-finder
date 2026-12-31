@@ -34,6 +34,7 @@ not available. [QA-CHECKLIST.md](QA-CHECKLIST.md) is what remains.
 - Two secret keys are in the history of this public repository. They must never be used.
 - New messages show within 10 seconds while a conversation is open, because the apps ask for them. There is
   no live connection. Several messages in a row are announced once an hour until they are read.
+- Employers hear about waiting applicants at most once a week, and only about those still marked as new.
 - A reminder is sent once. When the deadline of a saved job moves afterwards, there is no second one.
 - Hosts that put an idle API to sleep delay reminders until it wakes up.
 - The link of a shared job opens a web page, and a button there opens the app. Opening the app straight from
