@@ -22,7 +22,7 @@ import {
 } from '../../hooks/useProfile';
 import { t } from '../../i18n';
 import { formatFileSize, pickResume } from '../../services/fileUpload';
-import { openResume } from '../../services/openResume';
+import { openResume } from '../../services/openFile';
 import { Resume } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
 import { formatDate } from '../../utils/format';

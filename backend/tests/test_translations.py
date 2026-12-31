@@ -22,6 +22,7 @@ SOURCES = [
     APP / "utils" / "cv_pdf.py",
     APP / "utils" / "applicants_xlsx.py",
     APP / "services" / "notification_service.py",
+    APP / "services" / "personal_data_service.py",
 ]
 
 

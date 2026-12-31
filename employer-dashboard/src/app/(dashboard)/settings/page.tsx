@@ -20,7 +20,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/i18n';
-import api, { clearTokens, getApiErrorMessage } from '@/lib/api';
+import api, { clearTokens, downloadFile, getApiErrorMessage } from '@/lib/api';
 import {
   accountSchema,
   changePasswordSchema,
@@ -38,6 +38,7 @@ export default function SettingsPage() {
       <LanguageCard />
       <PasswordCard />
       <SessionCard />
+      <DataCard />
       <DeleteAccountCard />
     </div>
   );
@@ -227,6 +228,37 @@ function SessionCard() {
           confirmLabel={t('Sign out everywhere')}
           onConfirm={logoutEverywhere}
         />
+      </CardContent>
+    </Card>
+  );
+}
+
+function DataCard() {
+  const [busy, setBusy] = useState(false);
+
+  async function download() {
+    setBusy(true);
+    try {
+      await downloadFile('/users/me/data', 'jobfinder-my-data.zip');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, t('Could not download your data')));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('Your data')}</CardTitle>
+        <CardDescription>
+          {t('Get a file with everything that JobFinder keeps about you. It does not hold the data of applicants.')}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button variant="outline" onClick={() => void download()} disabled={busy}>
+          {busy ? t('Downloading…') : t('Download my data')}
+        </Button>
       </CardContent>
     </Card>
   );

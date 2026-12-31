@@ -21,7 +21,7 @@ the starting point and [PRD.md](PRD.md) for what it does.
 | 14 | Deployment preparation | Prepared. Nothing has been deployed. |
 | 15 | Final production readiness audit | See [Release.md](Release.md) |
 
-V2 has started:
+V2 is complete, and like V1 waits for accounts to go online:
 
 | Feature | Status |
 | --- | --- |
@@ -43,6 +43,12 @@ V2 has started:
 | Company pages in the app, and following a company | Done |
 | Web pages for shared jobs, with previews | Done. Not yet tried on Telegram or WhatsApp. |
 | Finding jobs and companies on the web, without the app | Done. Search engines can find them once the site is online. |
+
+V3 prepares the launch and the first users:
+
+| Feature | Status |
+| --- | --- |
+| Downloading everything that is kept about oneself | Done |
 
 ## Before a launch
 

@@ -149,6 +149,11 @@ AMHARIC = {
     "{job} takes applications until {time}. Applicants so far: {count}. "
     "You can still choose a later date.":
         "ለ{job} ሥራ ማመልከት የሚቻለው እስከ {time} ነው። እስካሁን ያመለከቱ፦ {count}። አሁንም ቀኑን ማራዘም ይችላሉ።",
+    "This is what JobFinder keeps about you. Your password is not in it, because only "
+    "a scrambled form of it is kept. Private notes of employers and administrators are "
+    "not in it either.":
+        "ይህ JobFinder ስለ እርስዎ የያዘው መረጃ ነው። የይለፍ ቃልዎ እዚህ ውስጥ የለም፣ ምክንያቱም የሚቀመጠው "
+        "ሊነበብ በማይችል መልኩ ብቻ ነው። የአሠሪዎች እና የአስተዳዳሪዎች የግል ማስታወሻዎችም እዚህ ውስጥ የሉም።",
     "Applicants are waiting": "አመልካቾች እየጠበቁ ነው",
     "Applicants are waiting: {company}": "አመልካቾች እየጠበቁ ነው፦ {company}",
     "New applicants at {company} who have waited more than three days: {count}.":
