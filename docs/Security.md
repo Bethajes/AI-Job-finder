@@ -47,7 +47,11 @@ On in production, for each `RATE_LIMIT_PERIOD` (60 seconds):
 Ethiopian mobile networks put many people behind one address. That is why the limit for an
 address is generous and the limit for an account is low.
 
-`X-Forwarded-For` is ignored unless `TRUSTED_PROXY_COUNT` says how many proxies add to it.
+The address comes from the connection, unless one of these says where else to look. Anyone can
+send these headers, so set only the one that your host overwrites:
+
+- `CLIENT_IP_HEADER`: `cf-connecting-ip` on Render, `x-real-ip` on Railway.
+- `TRUSTED_PROXY_COUNT`: how many proxies of your own append to `X-Forwarded-For`.
 
 ## Files
 

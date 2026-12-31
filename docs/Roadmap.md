@@ -1,7 +1,7 @@
-# JobFinder roadmap
+# Roadmap
 
-V1 is delivered in phases, each through pull requests into `develop`.
-See [Audit.md](Audit.md) for the starting point and the reasons behind each item.
+V1 was built in phases, each through pull requests into `develop`. See [Audit.md](Audit.md) for
+the starting point and [PRD.md](PRD.md) for what it does.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
@@ -12,16 +12,28 @@ See [Audit.md](Audit.md) for the starting point and the reasons behind each item
 | 5 | Job creation and management | Done |
 | 6 | Job discovery and search | Done |
 | 7 | Application management | Done |
-| 8 | Mobile application integration | Partly in place |
-| 9 | Employer dashboard integration | Partly in place |
-| 10 | Admin dashboard integration | Partly in place |
-| 11 | Notifications and file storage | Partly in place |
-| 12 | Security and performance | Not started |
-| 13 | Automated and end-to-end testing | Backend only |
-| 14 | Deployment preparation | Partly in place |
-| 15 | Final production readiness audit | Not started |
+| 8 | Mobile application | Done. Not yet tried on physical phones. |
+| 9 | Employer dashboard | Done |
+| 10 | Admin dashboard | Done |
+| 11 | Notifications and file storage | Done. Email, push and Cloudinary not yet tried with real accounts. |
+| 12 | Security and performance | Done |
+| 13 | Automated and end-to-end testing | Done |
+| 14 | Deployment preparation | Prepared. Nothing has been deployed. |
+| 15 | Final production readiness audit | See [Release.md](Release.md) |
 
-## Out of V1 scope
+## Before a launch
 
-Google Sign-In, AI matching and CV analysis, messaging, subscriptions and
-payments, microservices.
+1. Create the accounts in [DEPLOYMENT.md](../DEPLOYMENT.md) and deploy a staging copy.
+2. Go through [QA-CHECKLIST.md](QA-CHECKLIST.md).
+
+## Good next steps
+
+- Amharic: move the texts of the three apps into language files
+- Push messages on iPhones (needs the Firebase SDK in the iOS app)
+- Several people for one company
+- Search that forgives typing mistakes
+- Sessions in `HttpOnly` cookies for the dashboards, once everything has its own domain
+
+## Later, if approved
+
+Signing in with Google, AI matching and CV analysis, messaging, subscriptions and payments.

@@ -1,42 +1,36 @@
 # JobFinder
 
-A modern job-finding platform built for the Ethiopian market.
+A job platform for the Ethiopian market. Job seekers search and apply in a mobile app,
+employers hire from a web dashboard, and administrators keep the platform honest from
+another.
 
-**Status:** V1 in development. See the [roadmap](docs/Roadmap.md) and the [implementation audit](docs/Audit.md).
+| Folder | What it is | Built with |
+| --- | --- | --- |
+| [`backend/`](backend/README.md) | REST API | FastAPI, SQLAlchemy, Alembic, PostgreSQL |
+| [`mobile-app/`](mobile-app/README.md) | App for job seekers | Expo, React Native, TypeScript |
+| [`employer-dashboard/`](employer-dashboard/README.md) | Web app for employers | Next.js, Tailwind CSS, shadcn/ui |
+| [`admin-dashboard/`](admin-dashboard/README.md) | Web app for administrators | Next.js, Tailwind CSS, shadcn/ui |
+| [`e2e/`](e2e/README.md) | One test through all of them | Playwright |
 
-- **Backend:** FastAPI modular monolith — see [`backend/README.md`](backend/README.md)
-- **Mobile:** React Native + Expo (`mobile-app/`)
-- **Employer Dashboard:** Next.js (`employer-dashboard/`)
-- **Admin Dashboard:** served by the Next.js app at `/admin` (role-gated)
-- **Docs:** [`docs/`](docs/)
-- **Deployment:** [`DEPLOYMENT.md`](DEPLOYMENT.md) · QA checklist: [`docs/QA-CHECKLIST.md`](docs/QA-CHECKLIST.md)
+## Run it
 
-## Quick Start (backend)
-
-```bash
-cd backend
-cp .env.example .env   # then fill in real values
-python -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/alembic upgrade head
-.venv/bin/uvicorn app.main:app --reload
-```
-
-Or start the API with PostgreSQL and Redis in Docker:
+With Docker and Node.js 22:
 
 ```bash
-cd backend && docker compose up --build
+cd backend && docker compose up --build                                         # API on :8000
+cd employer-dashboard && npm install && cp .env.example .env.local && npm run dev   # :3000
+cd admin-dashboard && npm install && cp .env.example .env.local && npm run dev      # :3001
+cd mobile-app && npm install && cp .env.example .env && npx expo start
 ```
 
-Run the tests (they create and use their own `*_test` databases):
+[docs/Installation.md](docs/Installation.md) has the details, a way without Docker, and how
+to make the first administrator.
 
-```bash
-cd backend && .venv/bin/pytest -n auto
-```
+## Documentation
 
-- API docs (Swagger): http://localhost:8000/docs
-- Health check: http://localhost:8000/api/v1/health
-
-## Contributing
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- [Installation](docs/Installation.md) and [environment variables](docs/Environment.md)
+- [What the product does](docs/PRD.md) and [what comes next](docs/Roadmap.md)
+- [Architecture](docs/Architecture.md), [database](docs/Database.md), [API](docs/API.md)
+- [Security](docs/Security.md), [testing](docs/Testing.md), [deployment](DEPLOYMENT.md)
+- [How to contribute](CONTRIBUTING.md)
+- [Audit of the starting point](docs/Audit.md)
