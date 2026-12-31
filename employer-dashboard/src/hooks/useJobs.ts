@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import type { JobFormOutput } from "@/lib/validations";
 import type { Job, OwnJob, Page } from "@/types";
@@ -24,10 +24,10 @@ export function useOwnJobs(filters: JobFilters = {}) {
   });
 }
 
-export function useJob(jobId: string) {
+export function useJob(jobId: string | null) {
   return useQuery({
     queryKey: [...JOBS_QUERY_KEY, "detail", jobId],
-    queryFn: async () => (await api.get<Job>(`/jobs/${jobId}`)).data,
+    queryFn: jobId ? async () => (await api.get<Job>(`/jobs/${jobId}`)).data : skipToken,
   });
 }
 

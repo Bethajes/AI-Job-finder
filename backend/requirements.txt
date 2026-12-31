@@ -33,3 +33,6 @@ Pillow==13.0.0
 
 # CVs made from the profile
 fpdf2==2.9.0
+
+# Lists of applicants as a spreadsheet
+XlsxWriter==3.3.8

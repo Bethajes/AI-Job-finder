@@ -15,6 +15,7 @@ from fastapi import (
     Response,
     UploadFile,
 )
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -57,10 +58,12 @@ from app.services.notification_service import (
     announce_interview_confirmed,
     announce_withdrawal,
 )
+from app.utils.applicants_xlsx import draw_applicants
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 
 MAX_PAGE_SIZE = 100
+MAX_EXPORT_SIZE = 5000
 
 
 def _get_application_service(session: AsyncSession) -> ApplicationService:
@@ -238,6 +241,36 @@ async def list_company_applications(
         items=[ApplicationEmployerView.model_validate(item) for item in items],
         **compute_pagination(total=total, page=page, limit=limit),
         filters=filters,
+    )
+
+
+@router.get("/company/export", dependencies=[rate_limit("export")])
+async def export_company_applications(
+    current_user: User = Depends(require_employer),
+    session: AsyncSession = Depends(get_db),
+    job_id: uuid.UUID | None = None,
+    status: ApplicationStatus | None = None,
+    search: str | None = Query(None, max_length=200),
+    city: str | None = Query(None, max_length=100),
+    min_experience: int | None = Query(None, ge=0, le=60),
+    sort_by: str = Query("applied_at", pattern="^(applied_at|matching_skills)$"),
+) -> Response:
+    """The same list as an Excel file, up to 5,000 applications."""
+    items, _ = await _get_application_service(session).list_company_applications(
+        user=current_user,
+        job_id=job_id,
+        status=status,
+        search=search,
+        city=city,
+        min_experience=min_experience,
+        sort_by=sort_by,
+        limit=MAX_EXPORT_SIZE,
+    )
+    contents = await run_in_threadpool(draw_applicants, items, current_user.language)
+    return download(
+        contents,
+        file_name="applicants.xlsx",
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
 
 

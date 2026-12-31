@@ -519,4 +519,10 @@ export const am = {
   "When can you start?": "ሥራ መቼ መጀመር ይችላሉ?",
   "Use at most {count} characters for each question": "ለእያንዳንዱ ጥያቄ ቢበዛ {count} ፊደላት ይጠቀሙ",
   "Answers to your questions": "ለጥያቄዎችዎ የተሰጡ መልሶች",
+  // Time savers
+  "Use for a new job": "ለአዲስ ሥራ ተጠቀም",
+  'This starts with everything from "{title}". The old job stays as it is.':
+    "ይህ “{title}” ካለው መረጃ ሁሉ ይጀምራል። የድሮው ሥራ እንዳለ ይቆያል።",
+  "Download for Excel": "ለExcel አውርድ",
+  "Could not download the list": "ዝርዝሩን ማውረድ አልተቻለም",
 } as const satisfies Record<string, string>;

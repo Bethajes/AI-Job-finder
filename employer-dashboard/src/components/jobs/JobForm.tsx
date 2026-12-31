@@ -62,12 +62,14 @@ function withCurrent(options: readonly { value: string; label: string }[], curre
 
 interface JobFormProps {
   job?: Job;
+  /** A new job starts with the texts of this one. */
+  copyOf?: Job;
   companies: { id: string; name: string }[];
   /** One button per way to submit. The first is the main one. */
   actions: { label: string; onSubmit: (values: JobFormOutput) => Promise<void> }[];
 }
 
-export function JobForm({ job, companies, actions }: JobFormProps) {
+export function JobForm({ job, copyOf, companies, actions }: JobFormProps) {
   const { data: reference } = useReferenceData();
   const {
     register,
@@ -78,7 +80,13 @@ export function JobForm({ job, companies, actions }: JobFormProps) {
     formState: { errors, isSubmitting },
   } = useForm<JobFormValues, unknown, JobFormOutput>({
     resolver: zodResolver(jobSchema),
-    defaultValues: defaultsFor(job?.company_id ?? companies[0]?.id ?? '', job),
+    defaultValues: defaultsFor(
+      job?.company_id ??
+        companies.find(({ id }) => id === copyOf?.company_id)?.id ??
+        companies[0]?.id ??
+        '',
+      job ?? copyOf
+    ),
   });
 
   const deadlinePassed =

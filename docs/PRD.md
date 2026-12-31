@@ -34,6 +34,7 @@ are real, applications get an answer, and everything works on a phone with a slo
 **Employers** (web)
 - Create companies and ask for verification
 - Invite colleagues, who then manage the jobs, the applicants and the company page
+- Start a new job from an old one, and download the list of applicants for Excel
 - Ask up to five own questions, which everyone who applies must answer
 - Draft, publish, edit, close and reopen jobs, with a deadline after which a job closes itself
 - Search applicants by name, profession, skill or past work, filter by job, step, city and experience,
