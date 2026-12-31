@@ -275,3 +275,24 @@ class JobRepository:
             .execution_options(synchronize_session=False)
         )
         return result.rowcount or 0
+
+    async def claim_closing_reminders(self) -> Sequence[uuid.UUID]:
+        """Jobs that close within two days, once for each deadline. Whoever published
+        one just now still knows."""
+        now = datetime.now(UTC)
+        result = await self.session.execute(
+            update(Job)
+            .where(
+                Job.status == JobStatus.published,
+                Job.is_hidden.is_(False),
+                Job.company_id.in_(select(Company.id).where(Company.is_active.is_(True))),
+                Job.application_deadline > now,
+                Job.application_deadline <= now + timedelta(days=2),
+                Job.reminded_deadline.is_distinct_from(Job.application_deadline),
+                Job.posted_date <= now - timedelta(hours=12),
+            )
+            .values(reminded_deadline=Job.application_deadline, updated_at=Job.updated_at)
+            .returning(Job.id)
+            .execution_options(synchronize_session=False)
+        )
+        return result.scalars().all()

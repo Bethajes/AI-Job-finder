@@ -29,6 +29,7 @@ from app.models.job import Job
 from app.models.job_seeker import JobSeekerProfile
 from app.models.notification import Notification, NotificationType
 from app.models.user import DEFAULT_NOTIFICATION_PREFERENCES, User, UserRole
+from app.repositories.application_repository import ApplicationRepository
 from app.repositories.company_repository import CompanyRepository
 from app.repositories.notification_repository import DeviceTokenRepository
 from app.repositories.saved_job_repository import SavedJobRepository
@@ -439,6 +440,61 @@ async def remind_of_saved_job(saved_job_id: uuid.UUID) -> None:
             data={"job_id": job.id},
             push_preference="new_jobs",
         )
+
+
+@_background
+async def remind_of_closing_job(job_id: uuid.UUID) -> None:
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(
+            select(Job).where(Job.id == job_id).options(selectinload(Job.company))
+        )
+        job = result.scalar_one_or_none()
+        if job is None or job.application_deadline is None:
+            return
+        for user in await CompanyRepository(session).list_people(job.company):
+            await NotificationService(session).notify(
+                [user],
+                type=NotificationType.own_job_closing,
+                title="Your job closes soon",
+                body=(
+                    "{job} takes applications until {time}. Applicants so far: {count}. "
+                    "You can still choose a later date."
+                ),
+                values={
+                    "job": job.title,
+                    "time": interview_time(job.application_deadline, user.language),
+                    "count": str(job.applications_count),
+                },
+                data={"job_id": job.id},
+                push_preference="application_updates",
+            )
+
+
+@_background
+async def remind_of_waiting_applicants(company_id: uuid.UUID) -> None:
+    async with AsyncSessionLocal() as session:
+        company = await session.get(Company, company_id)
+        count = await ApplicationRepository(session).count_waiting(company_id)
+        if company is None or not count:
+            return
+        people = await CompanyRepository(session).list_people(company)
+        await NotificationService(session).notify(
+            people,
+            type=NotificationType.applicants_waiting,
+            title="Applicants are waiting",
+            body="New applicants at {company} who have waited more than three days: {count}.",
+            values={"company": company.name, "count": str(count)},
+            data={"company_id": company.id},
+            push_preference="application_updates",
+        )
+        for person in people:
+            if preferences_of(person)["application_updates"]:
+                await _email(
+                    person,
+                    email_templates.applicants_waiting_html(
+                        person.language, person.first_name, company.name, count
+                    ),
+                )
 
 
 @_background

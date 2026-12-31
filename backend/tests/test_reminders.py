@@ -1,4 +1,4 @@
-"""Reminders before an interview and before a saved job closes."""
+"""Reminders of interviews, of jobs that close soon and of applicants who wait."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -115,3 +115,61 @@ async def test_saved_jobs_that_close_soon(client: AsyncClient, emails):
     (reminder,) = await told(client, saver, "saved_job_closing")
     assert reminder["data"] == {"job_id": job["id"]}
     assert await told(client, applicant, "saved_job_closing") == []
+
+
+async def test_employers_hear_once_that_their_job_closes(client: AsyncClient, emails):
+    employer = await register(client, "employer")
+    job = await create_job(client, employer, (await create_company(client, employer))["id"])
+    assert await remind() == 0  # no deadline
+    await execute("UPDATE jobs SET application_deadline = :at", at=soon(hours=40))
+    assert await remind() == 0  # published a moment ago
+    await execute("UPDATE jobs SET posted_date = posted_date - interval '13 hours'")
+    assert await remind() == 1
+    assert await remind() == 0
+    (reminder,) = await told(client, employer, "own_job_closing")
+    assert "Applicants so far: 0." in reminder["body"]
+    assert reminder["data"] == {"job_id": job["id"]}
+
+    await execute("UPDATE jobs SET application_deadline = :at", at=soon(hours=47))
+    await execute("UPDATE jobs SET status = 'closed'")
+    assert await remind() == 0
+    await execute("UPDATE jobs SET status = 'published'")
+    assert await remind() == 1  # a new deadline
+
+
+async def test_employers_hear_that_applicants_wait(client: AsyncClient, emails):
+    employer = await register(client, "employer")
+    company = await create_company(client, employer)
+    job = await create_job(client, employer, company["id"])
+    first, second, third = [
+        (await apply(client, await register(client), job["id"])).json()["id"] for _ in range(3)
+    ]
+
+    async def age(application: str, days: int) -> None:
+        await execute(
+            "UPDATE applications SET applied_at = :at WHERE id = :id",
+            at=soon(days=-days),
+            id=application,
+        )
+
+    emails.clear()
+    assert await remind() == 0
+    await age(first, 40)
+    assert await remind() == 0  # too old to start with
+    await age(second, 4)
+    await execute("UPDATE companies SET is_active = false")
+    assert await remind() == 0
+    await execute("UPDATE companies SET is_active = true")
+    assert await remind() == 1
+    (reminder,) = await told(client, employer, "applicants_waiting")
+    assert reminder["body"].endswith("more than three days: 2.")
+    assert [to for to, _ in emails] == [employer.email]
+
+    await age(third, 4)
+    assert await remind() == 0  # not twice in a week
+    await execute("UPDATE companies SET applicants_reminded_at = :at", at=soon(days=-8))
+    await execute("UPDATE applications SET status = 'viewed' WHERE id = :id", id=third)
+    await age(second, 12)
+    assert await remind() == 0  # nobody whom the first reminder did not count
+    await execute("UPDATE applications SET status = 'applied' WHERE id = :id", id=third)
+    assert await remind() == 1

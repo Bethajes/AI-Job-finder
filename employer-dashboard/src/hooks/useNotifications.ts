@@ -36,6 +36,7 @@ const ABOUT_AN_APPLICANT = ["new_application", "interview_reminder", "interview_
 export function notificationHref({ type, data }: AppNotification): string {
   if (ABOUT_AN_APPLICANT.includes(type) && data.application_id) return `/applicants/${data.application_id}`;
   if (type === "new_message" && data.application_id) return `/applicants/${data.application_id}#messages`;
+  if (type === "applicants_waiting") return "/applicants?status=applied";
   if (type === "company_verification" || type === "company_invitation") return "/profile";
   if (data.job_id) return `/jobs/${data.job_id}/edit`;
   return "/notifications";
