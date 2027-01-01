@@ -36,6 +36,7 @@ export interface RegisterPayload {
   last_name: string;
   phone?: string;
   password: string;
+  accepts_terms: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);

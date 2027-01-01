@@ -14,6 +14,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.utils.insults import refuse_insults
+
 EmploymentTypeLiteral = Literal[
     "full-time", "part-time", "contract", "internship", "remote"
 ]
@@ -79,6 +81,10 @@ class JobCreate(BaseModel):
     category: str | None = Field(None, max_length=100)
     tags: list[str] = Field(default_factory=list, max_length=30)
 
+    _refuse_insults = field_validator(
+        "title", "description", "requirements", "responsibilities", "questions", "tags"
+    )(refuse_insults)
+
     @field_validator("currency")
     @classmethod
     def uppercase_currency(cls, v: str) -> str:
@@ -139,6 +145,10 @@ class JobUpdate(BaseModel):
     industry: str | None = Field(None, max_length=100)
     category: str | None = Field(None, max_length=100)
     tags: list[str] | None = Field(None, max_length=30)
+
+    _refuse_insults = field_validator(
+        "title", "description", "requirements", "responsibilities", "questions", "tags"
+    )(refuse_insults)
 
     @field_validator("currency")
     @classmethod

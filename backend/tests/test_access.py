@@ -25,6 +25,7 @@ PUBLIC = {
     ("GET", "/jobs/{job_id}"),
     ("GET", "/files/images/{folder}/{name}"),
     ("GET", "/meta/reference"),
+    ("GET", "/meta/about"),
     ("GET", "/health"),
     ("GET", "/health/ready"),
 }

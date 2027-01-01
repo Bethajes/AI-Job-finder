@@ -16,7 +16,7 @@ export async function register(
   data: { email: string; first_name: string; last_name: string; role: string }
 ): Promise<{ Authorization: string }> {
   const response = await request.post(`${API}/auth/register`, {
-    data: { ...data, password: PASSWORD },
+    data: { ...data, password: PASSWORD, accepts_terms: true },
   });
   expect(response.status(), await response.text()).toBe(201);
   return { Authorization: `Bearer ${(await response.json()).access_token}` };
@@ -35,6 +35,10 @@ export const apiEnvironment = {
     process.env.E2E_DATABASE_URL ??
     'postgresql+asyncpg://postgres:postgres@localhost:5432/jobfinder_e2e',
   SECRET_KEY: 'e2e-only-secret-key-0123456789abcdef',
+  TERMS_URL: 'http://localhost:3000/help#terms',
+  PRIVACY_URL: 'http://localhost:3000/help#privacy',
+  TERMS_VERSION: '2027-02-01',
+  SUPPORT_EMAIL: 'help@example.com',
   JWT_SECRET_KEY: 'e2e-only-jwt-secret-key-0123456789abcdef',
   UPLOAD_DIR: process.env.E2E_UPLOAD_DIR ?? '/tmp/jobfinder-e2e-uploads',
 };

@@ -12,6 +12,7 @@ import {
   companiesApi,
   jobsApi,
   messagesApi,
+  aboutApi,
   notificationsApi,
   profileApi,
   savedSearchesApi,
@@ -24,6 +25,7 @@ import { JobsScreen } from '../screens/main/JobsScreen';
 import { MessagesScreen } from '../screens/main/MessagesScreen';
 import { RecommendedJobsScreen } from '../screens/main/RecommendedJobsScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
+import { RegisterScreen } from '../screens/auth/RegisterScreen';
 import { SkillsScreen } from '../screens/profile/SkillsScreen';
 import { queryClient } from '../services/queryClient';
 import {
@@ -64,6 +66,7 @@ const press = async (name: string) => fireEvent.press(await screen.findByRole('b
 afterEach(() => {
   queryClient.clear();
   jest.restoreAllMocks();
+  jest.clearAllMocks();
 });
 
 describe('signing in', () => {
@@ -83,6 +86,52 @@ describe('signing in', () => {
     await fireEvent.changeText(screen.getByLabelText('Password'), 'wrong');
     await press('Sign in');
     expect(await screen.findByText('Incorrect email or password')).toBeOnTheScreen();
+  });
+});
+
+describe('registering', () => {
+  const fill = async () => {
+    for (const [label, value] of [
+      ['First name', 'Sara'],
+      ['Last name', 'Tesfaye'],
+      ['Email', 'sara@example.com'],
+      ['Password', 'a-long-password'],
+    ]) {
+      await fireEvent.changeText(screen.getByLabelText(label), value);
+    }
+  };
+
+  it('needs the terms once there are any', async () => {
+    jest.spyOn(aboutApi, 'get').mockResolvedValue({
+      terms_url: 'https://example.com/terms',
+      privacy_url: 'https://example.com/privacy',
+      support_email: null,
+    });
+    const send = jest.spyOn(authApi, 'register').mockRejectedValue(new Error('No connection'));
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await show(RegisterScreen);
+    await fireEvent.press(await screen.findByRole('link', { name: 'Privacy policy' }));
+    expect(open).toHaveBeenCalledWith('https://example.com/privacy');
+    await fill();
+    await press('Create account');
+    expect(await screen.findByText('Accept them to create an account.')).toBeOnTheScreen();
+    expect(send).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('checkbox', { name: /I have read and accept/ }));
+    await press('Create account');
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(send.mock.calls[0][0]).toMatchObject({ accepts_terms: true });
+  });
+
+  it('does not mention terms before there are any', async () => {
+    jest
+      .spyOn(aboutApi, 'get')
+      .mockResolvedValue({ terms_url: null, privacy_url: null, support_email: null });
+    const send = jest.spyOn(authApi, 'register').mockRejectedValue(new Error('No connection'));
+    await show(RegisterScreen);
+    await fill();
+    expect(screen.queryByRole('checkbox', { name: /I have read and accept/ })).toBeNull();
+    await press('Create account');
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
   });
 });
 

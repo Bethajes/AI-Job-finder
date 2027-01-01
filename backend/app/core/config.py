@@ -1,7 +1,7 @@
 
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PLACEHOLDER_SECRETS = {"", "change-me", "changeme", "secret"}
@@ -39,6 +39,17 @@ class Settings(BaseSettings):
     # Public address of the web app that hosts the verification and password
     # reset pages linked from emails.
     WEB_APP_URL: str = "http://localhost:3000"
+
+    # Shown in the apps. Who registers must accept the terms and the privacy policy
+    # as soon as all three are set. The version is a name such as 2027-02-01.
+    TERMS_URL: str = ""
+    PRIVACY_URL: str = ""
+    TERMS_VERSION: str = Field("", max_length=30)
+    # Where people can ask for help.
+    SUPPORT_EMAIL: str = ""
+    # More words that nobody may write in messages, jobs and company pages, next to
+    # those in app/utils/insults.py. `word*` also finds longer forms of it.
+    BLOCKED_WORDS: list[str] = []
 
     # CORS
     CORS_ORIGINS: list[str] = [
@@ -127,7 +138,20 @@ class Settings(BaseSettings):
             missing.append("FIREBASE_CREDENTIALS_JSON: no push messages")
         if not (self.CLIENT_IP_HEADER or self.TRUSTED_PROXY_COUNT):
             missing.append("CLIENT_IP_HEADER: behind a proxy, rate limits count everyone together")
+        if not self.TERMS_VERSION:
+            missing.append("TERMS_*, PRIVACY_URL: people register without accepting any terms")
+        if not self.SUPPORT_EMAIL:
+            missing.append("SUPPORT_EMAIL: people cannot see where to ask for help")
         return missing
+
+    @model_validator(mode="after")
+    def _terms_are_complete(self) -> "Settings":
+        terms = (self.TERMS_URL, self.PRIVACY_URL, self.TERMS_VERSION)
+        if any(terms) and not all(terms):
+            raise ValueError("Set TERMS_URL, PRIVACY_URL and TERMS_VERSION together")
+        if any(url and not url.startswith(("https://", "http://")) for url in terms[:2]):
+            raise ValueError("TERMS_URL and PRIVACY_URL must be web addresses")
+        return self
 
     @model_validator(mode="after")
     def _refuse_unsafe_production_config(self) -> "Settings":

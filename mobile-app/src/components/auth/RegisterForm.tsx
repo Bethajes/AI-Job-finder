@@ -1,15 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AcceptTerms } from '../AcceptTerms';
 import { Button, FormError, FormField } from '../common';
 import { colors, fontFamily, fontSize, radius, spacing } from '../../constants/theme';
+import { useAbout } from '../../hooks/useAbout';
 import { t, Text as Phrase } from '../../i18n';
 import { RegisterFormValues, registerSchema } from '../../utils/validators';
 
 interface RegisterFormProps {
-  onSubmit: (values: RegisterFormValues) => Promise<void>;
+  onSubmit: (values: RegisterFormValues, acceptsTerms: boolean) => Promise<void>;
   loading?: boolean;
   error?: string | null;
 }
@@ -39,6 +41,17 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
       role: 'job_seeker' as RegisterFormValues['role'],
     },
     mode: 'onTouched',
+  });
+  const { data: about, refetch } = useAbout();
+  const [accepted, setAccepted] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const mustAccept = Boolean(about?.terms_url);
+
+  const submit = handleSubmit(async (values) => {
+    setAsked(true);
+    if (mustAccept && !accepted) return;
+    await onSubmit(values, mustAccept && accepted);
+    if (!mustAccept) void refetch(); // The terms may be newer than this screen.
   });
 
   return (
@@ -120,10 +133,18 @@ export function RegisterForm({ onSubmit, loading = false, error }: RegisterFormP
           </View>
         )}
       />
+      {about && mustAccept ? (
+        <AcceptTerms
+          about={about}
+          accepted={accepted}
+          error={asked && !accepted ? t('Accept them to create an account.') : null}
+          onChange={setAccepted}
+        />
+      ) : null}
       <FormError message={error} />
       <Button
         title={t('Create account')}
-        onPress={() => void handleSubmit(onSubmit)()}
+        onPress={() => void submit()}
         loading={loading}
       />
     </View>

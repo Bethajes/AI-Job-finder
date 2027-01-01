@@ -106,13 +106,19 @@ npx eas-cli@latest build --profile production --platform all
 npx eas-cli@latest submit --profile production --platform android  # internal test track
 ```
 
-What Google Play asks for ([account deletion](https://support.google.com/googleplay/android-developer/answer/13327111),
-[messages between people](https://support.google.com/googleplay/android-developer/answer/9876937)):
+What the stores ask for, checked on 2027-01-01. Google Play:
+[account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) and
+[messages between people](https://support.google.com/googleplay/android-developer/answer/9876937). Apple:
+[review guidelines](https://developer.apple.com/app-store/review/guidelines/) 1.2, 1.5, 2.1 and 5.1.1.
 
-- A web address for deleting an account: `https://<employer dashboard>/delete-account`
-- Reporting and blocking in the messages: both are in the app
-- Terms that people accept before they write, and a privacy policy. **Both are missing.** Somebody who
-  knows Ethiopian law must write them before the app can be published.
+| Asked for | State |
+| --- | --- |
+| Deleting an account in the app, and for Google also on the web | Done: `https://<employer dashboard>/delete-account` |
+| Reporting and blocking in the messages | Done |
+| A filter for insulting texts | Done, in English. Add Amharic words with `BLOCKED_WORDS`. |
+| Terms that people accept, and a privacy policy that the app links to | **The texts are missing.** Somebody who knows Ethiopian law must write them. Then set `TERMS_URL`, `PRIVACY_URL` and `TERMS_VERSION`. |
+| An address where people reach you | Set `SUPPORT_EMAIL`, and read what arrives there |
+| A test account for the reviewers | Make one on the real server, and give it to the store |
 
 ## 5. After each deploy
 

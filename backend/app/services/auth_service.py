@@ -78,10 +78,14 @@ class AuthService:
         password: str,
         role: UserRole = UserRole.job_seeker,
         language: str = DEFAULT_LANGUAGE,
+        accepts_terms: bool = False,
         user_agent: str | None = None,
     ) -> tuple[User, TokenResponse]:
         if role == UserRole.admin:
             raise ForbiddenException(detail="Administrator accounts cannot be registered")
+        terms_version = settings.TERMS_VERSION or None
+        if terms_version and not accepts_terms:
+            raise BadRequestException(detail="Accept the terms and the privacy policy first")
         if await self.user_repo.get_by_email(email) is not None:
             raise ConflictException(detail="An account with this email already exists")
         await self._ensure_phone_available(phone)
@@ -95,6 +99,8 @@ class AuthService:
                 hashed_password=get_password_hash(password),
                 role=role.value,
                 language=language,
+                terms_version=terms_version,
+                terms_accepted_at=datetime.now(UTC) if terms_version else None,
             )
         except IntegrityError as exc:  # lost a race with an identical request
             await self.session.rollback()

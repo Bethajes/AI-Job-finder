@@ -40,6 +40,14 @@ services:
         sync: false
       - key: WEB_APP_URL
         sync: false
+      - key: TERMS_URL # set TERMS_URL, PRIVACY_URL and TERMS_VERSION together
+        sync: false
+      - key: PRIVACY_URL
+        sync: false
+      - key: TERMS_VERSION # 2027-02-01
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
       - key: SUPER_ADMIN_EMAILS # ["you@example.com"]
         sync: false
       - key: EMAIL_FROM

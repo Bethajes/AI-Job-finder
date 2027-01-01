@@ -561,6 +561,12 @@ export const am = {
   Block: "አግድ",
   "Your company blocked this person.": "ድርጅትዎ ይህን ሰው አግዷል።",
   Unblock: "እገዳውን አንሳ",
+  // Terms
+  "Terms of use": "የአጠቃቀም ደንቦች",
+  "Privacy policy": "የግላዊነት ፖሊሲ",
+  "I have read and accept the terms of use and the privacy policy. You can open them below.":
+    "የአጠቃቀም ደንቦቹንና የግላዊነት ፖሊሲውን አንብቤ ተቀብያለሁ። ከታች ሊከፍቷቸው ይችላሉ።",
+  "Accept them to create an account.": "መለያ ለመክፈት ይቀበሏቸው።",
   // Help and deleting an account, without signing in
   Help: "እገዛ",
   "Do you need more help? Write to": "ተጨማሪ እገዛ ይፈልጋሉ? እዚህ ይጻፉ፦",

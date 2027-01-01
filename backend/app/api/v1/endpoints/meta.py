@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Response
 
+from app.core.config import settings
 from app.data import reference
 
 router = APIRouter(prefix="/meta", tags=["reference data"])
@@ -18,4 +19,15 @@ async def get_reference_data(response: Response) -> dict:
         "industries": reference.INDUSTRIES,
         "job_categories": reference.JOB_CATEGORIES,
         "languages": reference.LANGUAGES,
+    }
+
+
+@router.get("/about")
+async def get_about(response: Response) -> dict[str, str | None]:
+    """Where people find the terms and help. Empty until somebody provides them."""
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return {
+        "terms_url": settings.TERMS_URL or None,
+        "privacy_url": settings.PRIVACY_URL or None,
+        "support_email": settings.SUPPORT_EMAIL or None,
     }
