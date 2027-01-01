@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { BadgeCheck, Briefcase } from 'lucide-react';
 import { LanguageChoice } from '@/components/LanguageChoice';
+import { LegalLinks } from '@/components/LegalLinks';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n';
@@ -33,6 +34,7 @@ export function PublicPage({ children }: { children: React.ReactNode }) {
         <Link href="/help" className="font-medium text-primary hover:underline">
           {t('Help')}
         </Link>
+        <LegalLinks />
       </footer>
     </div>
   );

@@ -1,11 +1,12 @@
 import React from 'react';
-import { Linking, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
-import { Button, Screen, showError } from '../../components/common';
+import { Button, Screen } from '../../components/common';
 import { EMPLOYER_APP_URL } from '../../config';
 import { colors, fontSize } from '../../constants/theme';
 import { useAuth } from '../../hooks/useAuth';
 import { t } from '../../i18n';
+import { openPage } from '../../utils/openPage';
 
 /** This app is for job seekers. Employers have a dashboard on the web. */
 export function EmployerScreen() {
@@ -17,11 +18,7 @@ export function EmployerScreen() {
       </Text>
       <Button
         title={t('Open the employer dashboard')}
-        onPress={() =>
-          void Linking.openURL(EMPLOYER_APP_URL).catch(() =>
-            showError(t('Open {EMPLOYER_APP_URL} in your browser.', { EMPLOYER_APP_URL })),
-          )
-        }
+        onPress={() => openPage(EMPLOYER_APP_URL)}
       />
       <Button title={t('Sign out')} variant="ghost" onPress={() => void logout()} />
     </Screen>

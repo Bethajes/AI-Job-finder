@@ -18,7 +18,7 @@ export const queryClient = new QueryClient({
 });
 
 /** Public data only: nothing about the person is written to plain storage. */
-const KEPT_OFFLINE = ['jobs', 'reference'];
+const KEPT_OFFLINE = ['jobs', 'reference', 'about'];
 
 /** Keeps jobs that were already seen, for when the connection is slow or gone. */
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {

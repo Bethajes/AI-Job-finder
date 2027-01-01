@@ -28,7 +28,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = useCallback(
-    async (values: RegisterFormValues) => {
+    async (values: RegisterFormValues, accepts_terms: boolean) => {
       setError(null);
       try {
         await register({
@@ -38,6 +38,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
           phone: values.phone || undefined,
           password: values.password,
           role: values.role,
+          accepts_terms,
         });
       } catch (failure) {
         setError(extractErrorMessage(failure, t('Could not create your account.')));

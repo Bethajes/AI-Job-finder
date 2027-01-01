@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from app.core.enums import VerificationStatus
+from app.utils.insults import refuse_insults
 
 CompanySize = Literal["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"]
 
@@ -36,14 +37,14 @@ def _text(max_length: int, min_length: int = 0) -> StringConstraints:
     return StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length)
 
 
-Name = Annotated[str, _text(255, min_length=2)]
+Name = Annotated[str, _text(255, min_length=2), AfterValidator(refuse_insults)]
 Short = Annotated[str, _text(100)]
 
 
 class CompanyDetails(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    description: Annotated[str, _text(5000)] | None = None
+    description: Annotated[str, _text(5000), AfterValidator(refuse_insults)] | None = None
     industry: Short | None = None
     company_size: CompanySize | None = None
     website: Annotated[str | None, AfterValidator(_web_address)] = None

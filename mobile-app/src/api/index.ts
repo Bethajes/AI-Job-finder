@@ -9,3 +9,5 @@ export { savedSearchesApi } from './savedSearches';
 export { profileApi } from './profile';
 export { messagesApi } from './messages';
 export { notificationsApi } from './notifications';
+export { aboutApi } from './about';
+export type { About } from './about';

@@ -69,6 +69,8 @@ send these headers, so set only the one that your host overwrites:
   administrators included, it answers 404.
 - An administrator sees a message only after the other side reported it, and never the messages
   around it. Removing it hides the text from both sides and is written to the audit log.
+- Messages, jobs and company pages with plain insults are refused (`app/utils/insults.py`). A list of words
+  cannot find everything, so reports stay important.
 - Either side can block the other. That ends the messages between this person and this company in every
   application. The other side sees a closed conversation, not who closed it. Changes of the status still arrive.
 - Emails and notifications say who wrote and about which job, not what.

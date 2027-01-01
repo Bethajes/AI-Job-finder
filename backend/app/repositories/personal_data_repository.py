@@ -52,6 +52,8 @@ class PersonalDataRepository:
                 User.notification_preferences,
                 User.created_at,
                 User.last_login,
+                User.terms_version,
+                User.terms_accepted_at,
             ).where(User.id == user_id),
             "profile": select(
                 JobSeekerProfile.title,

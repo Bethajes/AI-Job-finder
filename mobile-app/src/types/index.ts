@@ -42,6 +42,7 @@ export interface RegisterPayload {
   password: string;
   role?: Exclude<UserRole, 'admin'>;
   language?: 'en' | 'am';
+  accepts_terms?: boolean;
 }
 
 export interface RefreshTokenPayload {

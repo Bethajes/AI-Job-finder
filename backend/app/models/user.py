@@ -71,6 +71,11 @@ class User(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # The terms and the privacy policy that were accepted at the registration.
+    # Empty for accounts from before there were any.
+    terms_version: Mapped[str | None] = mapped_column(String(30))
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     # Week 7: push notification preferences (JSON with sensible defaults)
     notification_preferences: Mapped[dict | None] = mapped_column(
         JSON, nullable=True

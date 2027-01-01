@@ -122,6 +122,8 @@ export const serverTexts: Record<string, string> = {
   "Software Development": "ሶፍትዌር ልማት",
 
   // Messages
+  "Accept the terms and the privacy policy first": "መጀመሪያ የአጠቃቀም ደንቦቹንና የግላዊነት ፖሊሲውን ይቀበሉ",
+  "Remove the insulting or indecent words first": "መጀመሪያ ስድብ ወይም ነውር የሆኑ ቃላትን ያስወግዱ",
   "An account with these details already exists": "በዚህ መረጃ የተከፈተ መለያ አለ",
   "An account with this email already exists": "በዚህ ኢሜይል የተከፈተ መለያ አለ",
   "Another upload is in progress. Try again": "ሌላ ፋይል እየተላከ ነው። እንደገና ይሞክሩ",

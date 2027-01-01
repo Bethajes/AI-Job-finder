@@ -27,6 +27,8 @@ class UserCreate(BaseModel):
     # Administrators are created with scripts/create_admin.py, never here.
     role: Literal["job_seeker", "employer"] = "job_seeker"
     language: Language = "en"
+    # The terms and the privacy policy of `GET /meta/about`. Needed once there are any.
+    accepts_terms: bool = False
 
 
 class UserLogin(BaseModel):

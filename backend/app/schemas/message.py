@@ -4,15 +4,20 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, StringConstraints, model_validator
 
 from app.models.application_message import ApplicationMessage, MessageReportReason
 from app.models.job_report import ReportStatus
 from app.schemas.report import Text, _Page
+from app.utils.insults import refuse_insults
 
 
 class MessageCreate(BaseModel):
-    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    body: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=2000),
+        AfterValidator(refuse_insults),
+    ]
 
 
 class MessageView(BaseModel):

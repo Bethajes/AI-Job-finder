@@ -25,6 +25,8 @@ class UserRepository:
         hashed_password: str,
         role: str = "job_seeker",
         language: str = "en",
+        terms_version: str | None = None,
+        terms_accepted_at: datetime | None = None,
     ) -> User:
         user = User(
             email=email.strip().lower(),
@@ -34,6 +36,8 @@ class UserRepository:
             hashed_password=hashed_password,
             role=role,
             language=language,
+            terms_version=terms_version,
+            terms_accepted_at=terms_accepted_at,
         )
         self.session.add(user)
         await self.session.flush()

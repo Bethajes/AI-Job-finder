@@ -88,6 +88,7 @@ async def register(
         password=body.password,
         role=UserRole(body.role),
         language=body.language,
+        accepts_terms=body.accepts_terms,
         user_agent=request.headers.get("user-agent"),
     )
     _queue_email(

@@ -68,6 +68,9 @@ test('a job seeker registers and completes a profile', async () => {
   await field('Phone (optional)').fill(`09${Date.now().toString().slice(-8)}`);
   await field('Password').fill(PASSWORD);
   await tap('Create account');
+  await expect(seeker.getByText('Accept them to create an account.')).toBeVisible();
+  await seeker.getByRole('checkbox', { name: /I have read and accept/ }).click();
+  await tap('Create account');
   await expect(seeker.getByText('Hello, Sara')).toBeVisible();
 
   await expect(seeker.getByText('Your profile is 0% complete')).toBeVisible();
@@ -130,6 +133,7 @@ test('an employer registers and creates a company', async () => {
   await employer.getByLabel('Last name').fill('Bekele');
   await employer.getByLabel('Email').fill(emailFor('dawit'));
   await employer.getByLabel('Password').fill(PASSWORD);
+  await employer.getByRole('checkbox', { name: /I have read and accept/ }).click();
   await employer.getByRole('button', { name: /create/i }).click();
 
   await employer.getByRole('link', { name: 'Add your company' }).click();
@@ -398,6 +402,9 @@ test('the two sides write to each other', async () => {
   await employer.goto(`${EMPLOYER_APP}/notifications`);
   await employer.getByText(/Sara Tesfaye wrote to you/).click();
   await expect(employer.getByText('Is the interview in your office?')).toBeVisible();
+  await employer.getByLabel('Your message').fill('Yes, bitch');
+  await employer.getByRole('button', { name: 'Send message' }).click();
+  await expect(employer.getByText(/Remove the insulting/)).toBeVisible();
   await employer.getByLabel('Your message').fill('Yes. Bring 500 birr.');
   await employer.getByRole('button', { name: 'Send message' }).click();
 

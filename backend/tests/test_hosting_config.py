@@ -29,7 +29,13 @@ def test_addresses_of_managed_databases_work(given: str, used: str) -> None:
 
 def test_missing_accounts_are_named() -> None:
     names = [line.split(":")[0] for line in _settings(RESEND_API_KEY="key").missing_services]
-    assert names == ["CLOUDINARY_*", "FIREBASE_CREDENTIALS_JSON", "CLIENT_IP_HEADER"]
+    assert names == [
+        "CLOUDINARY_*",
+        "FIREBASE_CREDENTIALS_JSON",
+        "CLIENT_IP_HEADER",
+        "TERMS_*, PRIVACY_URL",
+        "SUPPORT_EMAIL",
+    ]
 
 
 def test_the_host_can_name_the_header_with_the_address(monkeypatch) -> None:

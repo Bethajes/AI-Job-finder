@@ -19,7 +19,7 @@ Production does not serve it.
 | 403 | Signed in with the wrong role |
 | 404 | Does not exist, or belongs to somebody else |
 | 409 | Exists already, such as a second application |
-| 413, 422 | Too large; or a field is missing or wrong |
+| 413, 422 | Too large; or a field is missing or wrong, or a message, job or company page holds insults |
 | 429 | Too many requests. `Retry-After` says how long to wait. |
 
 An application moves from `applied` to `viewed`, `shortlisted`, `interviewed`, `offered` and
@@ -31,7 +31,7 @@ Who: – is anyone, "any" is every signed-in user.
 
 | Method | Path | Who | Purpose |
 | --- | --- | --- | --- |
-| POST | `/auth/register` | – | Create a job seeker or employer. Nobody can register as an administrator. `language` (`en` or `am`) is for emails and notifications. |
+| POST | `/auth/register` | – | Create a job seeker or employer. Nobody can register as an administrator. `language` (`en` or `am`) is for emails and notifications. `accepts_terms` must be true once `GET /meta/about` names terms. |
 | POST | `/auth/login` | – | An access and a refresh token |
 | POST | `/auth/refresh` | – | Swap the refresh token for a new pair. Each works once. |
 | POST | `/auth/logout` | any | End this session |
@@ -185,5 +185,6 @@ Who: – is anyone, "any" is every signed-in user.
 | --- | --- | --- | --- |
 | GET | `/files/images/{folder}/{name}` | – | Photos and logos without Cloudinary |
 | GET | `/meta/reference` | – | Suggestions: regions, cities, industries, skills |
+| GET | `/meta/about` | – | `terms_url`, `privacy_url` and `support_email`, each empty until it is set |
 | GET | `/health` | – | The process runs |
 | GET | `/health/ready` | – | The database answers too |

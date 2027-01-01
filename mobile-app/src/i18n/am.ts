@@ -438,6 +438,12 @@ export const am = {
   'You will have to sign in again on every phone and computer.':
     'በእያንዳንዱ ስልክና ኮምፒውተር ላይ እንደገና መግባት ይኖርብዎታል።',
   Help: 'እገዛ',
+  'Write to us': 'ይጻፉልን',
+  'Terms of use': 'የአጠቃቀም ደንቦች',
+  'Privacy policy': 'የግላዊነት ፖሊሲ',
+  'I have read and accept the terms of use and the privacy policy.':
+    'የአጠቃቀም ደንቦቹንና የግላዊነት ፖሊሲውን አንብቤ ተቀብያለሁ።',
+  'Accept them to create an account.': 'መለያ ለመክፈት ይቀበሏቸው።',
   'Open the help page': 'የእገዛ ገጹን ክፈት',
   'Delete account': 'መለያ ሰርዝ',
   'Delete my account': 'መለያዬን ሰርዝ',
@@ -471,7 +477,8 @@ export const am = {
   'Post jobs and review applicants in the employer dashboard. Sign in there with the same email address and password.':
     'ሥራ ለማውጣትና አመልካቾችን ለመገምገም የአሠሪዎችን ገጽ ይጠቀሙ። እዚያ በተመሳሳይ ኢሜይልና የይለፍ ቃል ይግቡ።',
   'Open the employer dashboard': 'የአሠሪዎችን ገጽ ክፈት',
-  'Open {EMPLOYER_APP_URL} in your browser.': 'በአሳሽዎ {EMPLOYER_APP_URL}ን ይክፈቱ።',
+  'Open {address} in your browser.': 'በአሳሽዎ {address}ን ይክፈቱ።',
+  'Write to {address}': 'ወደ {address} ይጻፉ',
 
   // Months of the Gregorian calendar
   Jan: 'ጃንዩ',

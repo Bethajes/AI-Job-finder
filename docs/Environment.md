@@ -14,6 +14,9 @@ Real values never go into git. Each folder has an example file to copy.
 | `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS` | 30, 7 | How long tokens last |
 | `CORS_ORIGINS` | localhost | JSON list of the addresses of both dashboards |
 | `WEB_APP_URL` | `http://localhost:3000` | Employer dashboard. Links in emails go there. |
+| `TERMS_URL`, `PRIVACY_URL`, `TERMS_VERSION` | empty | Set them together, the version as the date of the texts. From then on everybody who registers must accept them, and the apps link to them. Accounts from before are not asked. |
+| `SUPPORT_EMAIL` | empty | Shown in the app, on `/help` and on `/delete-account` |
+| `BLOCKED_WORDS` | `[]` | JSON list of more words that nobody may write in messages, jobs and company pages. `word*` also finds longer forms. |
 | `SUPER_ADMIN_EMAILS` | `[]` | JSON list of administrators with extra rights |
 | `REDIS_URL` | localhost | Shares rate limits and statistics between workers. Without Redis each worker keeps its own. |
 | `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_PERIOD` | 100, 60 | General limit, and its period in seconds |
@@ -39,7 +42,6 @@ In production the API logs a warning at start for the first three when they are 
 | Variable | Meaning |
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | The API, with `/api/v1`. Built into the pages, so build again after a change. |
-| `NEXT_PUBLIC_SUPPORT_EMAIL` | Optional, employer dashboard. Shown on `/help` and `/delete-account`. Built in as well. |
 
 ## Mobile app (`mobile-app/.env`, or EAS)
 
