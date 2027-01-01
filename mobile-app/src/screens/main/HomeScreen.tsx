@@ -3,8 +3,8 @@ import { useNavigation } from '@react-navigation/native';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Card, ErrorCard, Screen, SectionTitle, StateCard } from '../../components/common';
-import { JobCardSkeleton, NoRecommendations, SearchJobCard } from '../../components/jobs';
+import { Card, Screen, SectionTitle } from '../../components/common';
+import { LatestJobs, NoRecommendations, SearchJobCard } from '../../components/jobs';
 import { NotificationsButton } from '../../components/NotificationsButton';
 import { CompletenessCard } from '../../components/profile/CompletenessCard';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
@@ -15,7 +15,6 @@ import { useCompleteness } from '../../hooks/useProfile';
 import { useInfiniteSavedJobs } from '../../hooks/useSavedJobs';
 import { t } from '../../i18n';
 import { MainTabParamList } from '../../navigation/types';
-import { extractErrorMessage } from '../../utils/errors';
 
 const RECOMMENDED = 3;
 
@@ -78,24 +77,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<MainTabParamList
         </>
       ) : null}
 
-      <SectionTitle action={t('See all')} onAction={() => navigation.navigate('Jobs')}>
-        {t('Latest jobs')}
-      </SectionTitle>
-      {jobs.data ? (
-        jobs.data.items.length ? (
-          jobs.data.items.map((job) => <SearchJobCard key={job.id} job={job} />)
-        ) : (
-          <StateCard
-            icon="briefcase-outline"
-            title={t('No jobs yet')}
-            message={t('New jobs will show here as soon as employers publish them.')}
-          />
-        )
-      ) : jobs.isError ? (
-        <ErrorCard message={extractErrorMessage(jobs.error)} onRetry={refresh} />
-      ) : (
-        [1, 2, 3].map((key) => <JobCardSkeleton key={key} />)
-      )}
+      <LatestJobs
+        jobs={jobs}
+        onSeeAll={() => navigation.navigate('Jobs')}
+        onRetry={refresh}
+      />
     </Screen>
   );
 }

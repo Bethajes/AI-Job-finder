@@ -59,7 +59,8 @@ async function seekerHeaders() {
 
 test('a job seeker registers and completes a profile', async () => {
   await seeker.goto(SEEKER_APP);
-  await seeker.getByText('Register').click();
+  await expect(seeker.getByText('Find your next job')).toBeVisible();
+  await tap('Create account');
   await tap('Create account');
   await expect(seeker.getByText('Enter a valid email address')).toBeVisible();
   await field('First name').fill('Sara');
@@ -202,6 +203,34 @@ test('anyone can open the link of a job', async ({ browser }) => {
   await visitor.getByRole('option', { name: 'Internship' }).click();
   await expect(visitor).toHaveURL(/employment_type=internship/);
   await expect(visitor.getByText('No jobs found')).toBeVisible();
+  await visitor.close();
+});
+
+test('a visitor looks at the job in the app, and comes back to it after signing in', async ({
+  browser,
+}) => {
+  const visitor = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const press = (name: string | RegExp) => visitor.getByRole('button', { name, exact: true }).click();
+  await visitor.goto(SEEKER_APP);
+  await visitor.getByRole('tab', { name: 'Jobs' }).click();
+  await visitor.getByLabel('Search jobs').fill(JOB);
+  await press(`${JOB}, ${COMPANY}`);
+  await visitor.getByRole('link', { name: `About ${COMPANY}` }).click();
+  await press('Follow');
+  await expect(visitor.getByText(/Create an account to follow companies/)).toBeVisible();
+  await press('Go back');
+  await press('Go back');
+  await press('Apply');
+  await expect(visitor.getByText(/Create an account to apply/)).toBeVisible();
+  await press(/Already have an account/);
+  const input = (label: string) => visitor.getByLabel(label, { exact: true }).filter({ visible: true });
+  await input('Email').fill(emailFor('sara'));
+  await input('Password').fill(PASSWORD);
+  await press('Sign in');
+  await press('Apply');
+  await expect(visitor.getByText('Cover letter')).toBeVisible();
+  await visitor.goto(SEEKER_APP);
+  await expect(visitor.getByText('Hello, Sara')).toBeVisible();
   await visitor.close();
 });
 
@@ -495,6 +524,9 @@ test('the job seeker withdraws, signs out and signs in again', async () => {
   await expect(seeker.getByText('Adama University')).toBeVisible();
   await tap('Sign out');
   await seeker.getByRole('button', { name: 'Sign out', exact: true }).last().click();
+  await expect(seeker.getByText('Find your next job')).toBeVisible();
+  await expect(seeker.getByRole('tab')).toHaveCount(2);
+  await tap('Sign in');
   await field('Email').fill(emailFor('sara'));
   await field('Password').fill('wrong-password');
   await tap('Sign in');

@@ -26,6 +26,7 @@ import { useJob } from '../../hooks/useJobs';
 import { useSavedJobIds, useToggleSavedJob } from '../../hooks/useSavedJobs';
 import { t, translate } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
+import { useMembersOnly } from '../../navigation/useMembersOnly';
 import { JobDetailResponse } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
 import { formatDate, formatSalaryRange, placeOf } from '../../utils/format';
@@ -39,6 +40,7 @@ export function JobDetailScreen({ navigation, route }: Props) {
   const hasApplied = useAppliedJobIds().has(jobId);
   const isSaved = useSavedJobIds().has(jobId);
   const toggleSaved = useToggleSavedJob();
+  const membersOnly = useMembersOnly();
   const [sheet, setSheet] = useState<'apply' | 'report' | null>(null);
   const close = () => setSheet(null);
 
@@ -68,7 +70,9 @@ export function JobDetailScreen({ navigation, route }: Props) {
           <IconButton
             icon={isSaved ? 'bookmark' : 'bookmark-outline'}
             label={isSaved ? t('Remove from saved jobs') : t('Save job')}
-            onPress={() => toggleSaved.mutate({ jobId, save: !isSaved, job })}
+            onPress={() =>
+              membersOnly('save', () => toggleSaved.mutate({ jobId, save: !isSaved, job }))
+            }
           />
         </View>
       }
@@ -78,7 +82,7 @@ export function JobDetailScreen({ navigation, route }: Props) {
             hasApplied ? t('You applied') : job.is_open ? t('Apply') : t('No longer accepting applications')
           }
           disabled={hasApplied || !job.is_open}
-          onPress={() => setSheet('apply')}
+          onPress={() => membersOnly('apply', () => setSheet('apply'))}
         />
       }
     >
@@ -132,7 +136,11 @@ export function JobDetailScreen({ navigation, route }: Props) {
         <Text style={styles.safety}>
           {t('Be careful with anyone who asks you to pay for a job, an interview or training.')}
         </Text>
-        <Button title={t('Report this job')} variant="ghost" onPress={() => setSheet('report')} />
+        <Button
+          title={t('Report this job')}
+          variant="ghost"
+          onPress={() => membersOnly('report', () => setSheet('report'))}
+        />
       </Card>
 
       {job.related_jobs.length ? <SectionTitle>{t('Similar jobs')}</SectionTitle> : null}

@@ -13,15 +13,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LoginForm } from '../../components/auth';
+import { BackButton } from '../../components/common';
 import { LanguageChoice } from '../../components/LanguageChoice';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAuth } from '../../hooks/useAuth';
 import { t } from '../../i18n';
 import { extractErrorMessage } from '../../utils/errors';
-import { AuthStackParamList } from '../../navigation/types';
+import { RootStackParamList } from '../../navigation/types';
 import { LoginFormValues } from '../../utils/validators';
 
-type LoginScreenProps = NativeStackScreenProps<AuthStackParamList, 'Login'>;
+type LoginScreenProps = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 export function LoginScreen({ navigation }: LoginScreenProps) {
   const { login, isLoading } = useAuth();
@@ -51,6 +52,9 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
+          <View style={styles.back}>
+            <BackButton />
+          </View>
           <View style={styles.header}>
             <Image
               source={require('../../../assets/images/icon.png')}
@@ -75,7 +79,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="button"
-            onPress={() => navigation.navigate('Register')}
+            onPress={() => navigation.navigate('Register', undefined, { pop: true })}
             style={styles.linkButton}
           >
             <Text style={styles.linkText}>
@@ -100,8 +104,10 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    justifyContent: 'center',
     padding: spacing.lg,
+  },
+  back: {
+    alignSelf: 'flex-start',
   },
   header: {
     alignItems: 'center',

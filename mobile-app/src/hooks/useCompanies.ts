@@ -4,6 +4,7 @@ import { companiesApi } from '../api';
 import { showError } from '../components/common/Dialogs';
 import { Company } from '../types';
 import { extractErrorMessage } from '../utils/errors';
+import { useSignedIn } from './useAuth';
 
 const FOLLOWED = ['followed-companies'];
 
@@ -16,7 +17,12 @@ export function useCompany(slug: string) {
 }
 
 export function useFollowedCompanies() {
-  return useQuery({ queryKey: FOLLOWED, queryFn: companiesApi.followed, staleTime: 60_000 });
+  return useQuery({
+    queryKey: FOLLOWED,
+    queryFn: companiesApi.followed,
+    enabled: useSignedIn(),
+    staleTime: 60_000,
+  });
 }
 
 /** Shows the change at once, and takes it back when it did not work. */

@@ -13,18 +13,30 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RegisterForm } from '../../components/auth';
+import { BackButton } from '../../components/common';
 import { LanguageChoice } from '../../components/LanguageChoice';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useAuth } from '../../hooks/useAuth';
-import { t } from '../../i18n';
+import { t, Text as Phrase } from '../../i18n';
 import { extractErrorMessage } from '../../utils/errors';
-import { AuthStackParamList } from '../../navigation/types';
+import { RegisterReason, RootStackParamList } from '../../navigation/types';
 import { RegisterFormValues } from '../../utils/validators';
 
-type RegisterScreenProps = NativeStackScreenProps<AuthStackParamList, 'Register'>;
+type RegisterScreenProps = NativeStackScreenProps<RootStackParamList, 'Register'>;
 
-export function RegisterScreen({ navigation }: RegisterScreenProps) {
+const REASONS: Record<RegisterReason, Phrase> = {
+  apply: 'Create an account to apply. Afterwards you are back at the job.',
+  save: 'Create an account to save jobs.',
+  search: 'Create an account to save this search and hear about new jobs.',
+  follow: 'Create an account to follow companies and hear about their new jobs.',
+  report: 'Create an account to report a job.',
+};
+
+export function RegisterScreen({ navigation, route }: RegisterScreenProps) {
   const { register, isLoading } = useAuth();
+  // It can come from a link, so it may be anything.
+  const why = route.params?.why;
+  const reason = why && Object.hasOwn(REASONS, why) ? REASONS[why] : undefined;
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = useCallback(
@@ -59,14 +71,9 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
           keyboardShouldPersistTaps="handled"
           bounces={false}
         >
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={t('Back to login')}
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
-            <Text style={styles.backText}>{t('‹ Back')}</Text>
-          </TouchableOpacity>
+          <View style={styles.back}>
+            <BackButton />
+          </View>
           <View style={styles.header}>
             <Image
               source={require('../../../assets/images/icon.png')}
@@ -75,7 +82,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
             />
             <Text style={styles.title}>{t('Create your account')}</Text>
             <Text style={styles.subtitle}>
-              {t('Free for job seekers and employers')}
+              {t(reason ?? 'Free for job seekers and employers')}
             </Text>
           </View>
           <View style={styles.language}>
@@ -84,7 +91,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
           <RegisterForm onSubmit={handleSubmit} loading={isLoading} error={error} />
           <TouchableOpacity
             accessibilityRole="button"
-            onPress={() => navigation.navigate('Login')}
+            onPress={() => navigation.navigate('Login', undefined, { pop: true })}
             style={styles.linkButton}
           >
             <Text style={styles.linkText}>
@@ -112,15 +119,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingBottom: spacing.xl,
   },
-  backButton: {
+  back: {
     alignSelf: 'flex-start',
-    paddingVertical: spacing.sm,
-    paddingRight: spacing.md,
-  },
-  backText: {
-    fontSize: fontSize.md,
-    fontFamily: fontFamily.medium,
-    color: colors.primary,
   },
   header: {
     alignItems: 'center',

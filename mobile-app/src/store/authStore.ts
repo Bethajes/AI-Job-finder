@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { authApi, setOnUnauthorized } from '../api';
 import { t, useLanguage } from '../i18n';
+import { showMessage } from '../components/common/Dialogs';
 import { unregisterPush } from '../services/push';
 import { queryClient } from '../services/queryClient';
 import { LoginPayload, RegisterPayload, User } from '../types';
@@ -19,6 +20,8 @@ import { extractErrorMessage, isSessionInvalidError } from '../utils/errors';
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
+  /** Counts how often somebody signed out since the app was opened. */
+  signOuts: number;
   isBootstrapping: boolean;
   isLoading: boolean;
   error: string | null;
@@ -38,11 +41,19 @@ const unauthenticatedState = {
   isAuthenticated: false,
 };
 
+const signedOut = ({ signOuts }: AuthState) => ({
+  ...unauthenticatedState,
+  isLoading: false,
+  error: null,
+  signOuts: signOuts + 1,
+});
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
       isAuthenticated: false,
+      signOuts: 0,
       isBootstrapping: true,
       isLoading: false,
       error: null,
@@ -89,7 +100,7 @@ export const useAuthStore = create<AuthState>()(
         await authApi.logout().catch(() => undefined);
         await clearSession();
         queryClient.clear();
-        set({ ...unauthenticatedState, isLoading: false, error: null });
+        set(signedOut);
       },
 
       restoreSession: async () => {
@@ -126,7 +137,7 @@ export const useAuthStore = create<AuthState>()(
       endSession: async () => {
         await clearSession();
         queryClient.clear();
-        set({ ...unauthenticatedState, isLoading: false, error: null });
+        set(signedOut);
       },
 
       syncLanguage: async () => {
@@ -158,7 +169,10 @@ export const useAuthStore = create<AuthState>()(
 );
 
 setOnUnauthorized(() => {
+  const { isAuthenticated, isBootstrapping } = useAuthStore.getState();
+  if (!isAuthenticated && !isBootstrapping) return;
   // The next person on this phone must not see this person's data.
   queryClient.clear();
-  useAuthStore.setState(unauthenticatedState);
+  useAuthStore.setState(signedOut);
+  showMessage(t('Your session ended. Sign in again.'));
 });

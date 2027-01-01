@@ -91,7 +91,10 @@ All three use TypeScript, TanStack Query for data from the API, and React Hook F
   protection. They share the look and a few copied components, which is cheaper than a shared
   package at this size.
 - The **mobile app** keeps the signed-in user in Zustand and tokens in the secure store of the
-  phone. Public jobs are cached for reading offline.
+  phone. Public jobs are cached for reading offline. Visitors and job seekers share one stack of screens:
+  signing in only swaps the screens that are for one of them, so the person is back at the job they came
+  from. `useMembersOnly` guards the buttons that need an account, and queries about the person are off for
+  visitors.
 
 **Languages.** Each app has `src/i18n/`. The English text is the key: write `t('Save job')` and add
 `'Save job'` to `am.ts`. TypeScript refuses a text without Amharic. Messages, places and industries

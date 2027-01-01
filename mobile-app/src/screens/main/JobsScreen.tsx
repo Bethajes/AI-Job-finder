@@ -27,10 +27,12 @@ import {
   radius,
   spacing,
 } from '../../constants/theme';
+import { useSignedIn } from '../../hooks/useAuth';
 import { useInfiniteJobs } from '../../hooks/useJobs';
 import { useSaveSearch, useSavedSearches } from '../../hooks/useSavedSearches';
 import { t } from '../../i18n';
 import { MainTabParamList } from '../../navigation/types';
+import { useMembersOnly } from '../../navigation/useMembersOnly';
 import { JobFilters } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
 import { isSameSearch, toSavedSearch } from '../../utils/searches';
@@ -180,9 +182,11 @@ function SaveSearchButton({ filters }: { filters: JobFilters }) {
   const { data: searches } = useSavedSearches();
   const save = useSaveSearch();
   const wanted = toSavedSearch(filters);
-  if (!searches || !wanted) return null;
+  const membersOnly = useMembersOnly();
+  const isVisitor = !useSignedIn();
+  if (!wanted || (!searches && !isVisitor)) return null;
 
-  const isSaved = searches.some((search) => isSameSearch(search.filters, wanted));
+  const isSaved = Boolean(searches?.some((search) => isSameSearch(search.filters, wanted)));
   const label = isSaved ? t('Search saved') : t('Save this search');
   const press = () => {
     if (isSaved) {
@@ -199,7 +203,7 @@ function SaveSearchButton({ filters }: { filters: JobFilters }) {
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={save.isPending}
-      onPress={press}
+      onPress={() => membersOnly('search', press)}
       style={styles.headerAction}
     >
       <Ionicons
