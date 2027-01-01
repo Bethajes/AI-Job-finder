@@ -157,6 +157,16 @@ async def test_odd_skills_do_not_break_it(client: AsyncClient, post) -> None:
     assert (await recommended(client, seeker))["items"] == []
 
 
+async def test_amharic_requirements_are_found(client: AsyncClient, post) -> None:
+    await post("ጀማሪ የሂሳብ ሠራተኛ", requirements=["ሂሳብ አያያዝ", "ኤክሴል"])
+    seeker = await seeker_with(client, skills=["ኤክሴል", "መንጃ ፈቃድ"])
+
+    [job] = (await recommended(client, seeker))["items"]
+    assert job["match"]["skills"] == ["ኤክሴል"]
+    found = (await client.get(f"{API}/jobs/search", params={"q": "ሂሳብ አያያዝ"})).json()
+    assert [job["title"] for job in found["items"]] == ["ጀማሪ የሂሳብ ሠራተኛ"]
+
+
 def test_region_of() -> None:
     assert region_of(" hawassa ") == "Sidama"
     assert region_of("Nairobi") is None

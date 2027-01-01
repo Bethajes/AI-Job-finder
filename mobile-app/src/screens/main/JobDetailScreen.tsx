@@ -29,7 +29,7 @@ import { RootStackParamList } from '../../navigation/types';
 import { useMembersOnly } from '../../navigation/useMembersOnly';
 import { JobDetailResponse } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
-import { formatDate, formatSalaryRange, placeOf } from '../../utils/format';
+import { formatDate, formatSalaryRange, fullPlaceOf, placeOf } from '../../utils/format';
 import { shareLink } from '../../utils/share';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'JobDetail'>;
@@ -109,7 +109,7 @@ export function JobDetailScreen({ navigation, route }: Props) {
         <Text style={styles.salary}>
           {formatSalaryRange(job.salary_min, job.salary_max, job.currency)}
         </Text>
-        <Fact label={t('Place')} value={[placeOf(job), job.region && translate(job.region)].filter(Boolean).join(', ')} />
+        <Fact label={t('Place')} value={fullPlaceOf(job)} />
         <Fact label={t('Work')} value={labelOf(job.work_arrangement)} />
         <Fact label={t('Employment')} value={labelOf(job.employment_type)} />
         <Fact label={t('Experience')} value={labelOf(job.experience_level)} />

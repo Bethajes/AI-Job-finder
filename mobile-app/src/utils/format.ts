@@ -84,3 +84,14 @@ export function placeOf(job: {
   const place = translate(job.location ?? 'Ethiopia');
   return job.work_arrangement === 'hybrid' ? t('{place}, hybrid', { place }) : place;
 }
+
+/** With the region, unless the city has the same name, as Addis Ababa. */
+export function fullPlaceOf(job: {
+  is_remote: boolean;
+  location: string | null;
+  region: string | null;
+}): string {
+  if (job.is_remote) return t('Remote');
+  const places = new Set([job.location, job.region].filter((place) => place != null));
+  return [...places].map(translate).join(', ') || translate('Ethiopia');
+}

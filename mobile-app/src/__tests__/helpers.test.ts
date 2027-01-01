@@ -7,7 +7,7 @@ import { addSkills } from '../screens/profile/SkillsScreen';
 import { validateResumeFile } from '../services/fileUpload';
 import { describeSearch, isSameSearch, toSavedSearch } from '../utils/searches';
 import { extractErrorMessage } from '../utils/errors';
-import { formatMonth, formatSalaryRange } from '../utils/format';
+import { formatMonth, formatSalaryRange, fullPlaceOf } from '../utils/format';
 
 function failure(status: number, data: unknown) {
   const config = { headers: new AxiosHeaders() };
@@ -25,6 +25,15 @@ it('writes salaries as people read them', () => {
   expect(formatSalaryRange(15000, null, 'ETB')).toBe('From ETB 15,000');
   expect(formatSalaryRange(null, 20000, 'ETB')).toBe('Up to ETB 20,000');
   expect(formatSalaryRange(null, null, 'ETB')).toBe('Negotiable');
+});
+
+test('the place of a job', () => {
+  const place = (location: string | null, region: string | null, is_remote = false) =>
+    fullPlaceOf({ location, region, is_remote });
+  expect(place('Adama', 'Oromia')).toBe('Adama, Oromia');
+  expect(place('Addis Ababa', 'Addis Ababa')).toBe('Addis Ababa');
+  expect(place(null, null)).toBe('Ethiopia');
+  expect(place('Adama', 'Oromia', true)).toBe('Remote');
 });
 
 it('writes months', () => {

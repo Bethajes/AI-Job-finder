@@ -20,7 +20,8 @@ import {
 
 /** A job for people who got a link, with or without the app. */
 export function PublicJob({ job }: { job: Job }) {
-  const place = [job.location, job.region]
+  // Addis Ababa is a city and a region.
+  const place = [...new Set([job.location, job.region])]
     .filter((part) => part != null)
     .map(translate)
     .join(', ');
