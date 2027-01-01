@@ -1,22 +1,25 @@
 """Admin-specific queries: listings with filters + platform aggregations (Week 8)."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.admin_log import AdminLog
 from app.models.application import Application
+from app.models.application_message import MessageReport
 from app.models.company import Company
 from app.models.job import Job
+from app.models.job_report import JobReport, ReportStatus
 from app.models.user import User
+from app.repositories.company_repository import escape_like, managed_by
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class AdminRepository:
@@ -28,10 +31,10 @@ class AdminRepository:
     async def list_users(
         self,
         *,
-        search: Optional[str] = None,
-        role: Optional[str] = None,
-        is_active: Optional[bool] = None,
-        is_verified: Optional[bool] = None,
+        search: str | None = None,
+        role: str | None = None,
+        is_active: bool | None = None,
+        is_verified: bool | None = None,
         sort_by: str = "created_at",
         sort_order: str = "desc",
         offset: int = 0,
@@ -90,7 +93,7 @@ class AdminRepository:
 
     async def get_employer_job_stats(self, user_id: uuid.UUID) -> dict[str, Any]:
         job_ids = (
-            await self.session.execute(select(Job.id).where(Job.posted_by_id == user_id))
+            await self.session.execute(select(Job.id).join(Company).where(managed_by(user_id)))
         ).scalars().all()
         if not job_ids:
             return {"total_jobs": 0, "total_applications_received": 0}
@@ -113,10 +116,10 @@ class AdminRepository:
     async def list_companies(
         self,
         *,
-        search: Optional[str] = None,
-        verification_status: Optional[str] = None,
-        created_after: Optional[datetime] = None,
-        created_before: Optional[datetime] = None,
+        search: str | None = None,
+        verification_status: str | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[Company], int]:
@@ -169,13 +172,13 @@ class AdminRepository:
     async def list_jobs(
         self,
         *,
-        status: Optional[str] = None,
-        company_id: Optional[uuid.UUID] = None,
+        status: str | None = None,
+        company_id: uuid.UUID | None = None,
         flagged_only: bool = False,
         hidden_only: bool = False,
-        search: Optional[str] = None,
-        created_after: Optional[datetime] = None,
-        created_before: Optional[datetime] = None,
+        search: str | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[Job], int]:
@@ -189,7 +192,7 @@ class AdminRepository:
         if hidden_only:
             conditions.append(Job.is_hidden.is_(True))
         if search:
-            conditions.append(Job.title.ilike(f"%{search}%"))
+            conditions.append(Job.title.ilike(f"%{escape_like(search)}%"))
         if created_after is not None:
             conditions.append(Job.created_at >= created_after)
         if created_before is not None:
@@ -276,6 +279,8 @@ class AdminRepository:
             "companies_by_verification": self._count_grouped(
                 companies_by_verification_rows
             ),
+            "open_reports": await self._count_open(JobReport),
+            "open_message_reports": await self._count_open(MessageReport),
             "new_users_7d": await _count(User, User.created_at, window_7d),
             "new_users_30d": await _count(User, User.created_at, window_30d),
             "new_jobs_7d": await _count(Job, Job.created_at, window_7d),
@@ -349,6 +354,10 @@ class AdminRepository:
             "jobs_by_employment_type": self._count_grouped(type_rows),
             "average_applications_per_job": round(float(avg_apps or 0), 2),
         }
+
+    async def _count_open(self, report: type[JobReport] | type[MessageReport]) -> int:
+        statement = select(func.count(report.id)).where(report.status == ReportStatus.open)
+        return (await self.session.execute(statement)).scalar_one()
 
     # ── Reports ─────────────────────────────────────────────────────────
 

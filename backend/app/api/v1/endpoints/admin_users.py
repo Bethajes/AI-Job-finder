@@ -1,13 +1,15 @@
 """Week 8: admin user-management endpoints."""
 
 import uuid
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.client_ip import get_client_ip
 from app.core.database import get_db
 from app.core.pagination import compute_pagination
+from app.core.rate_limit import rate_limit
 from app.dependencies.admin import require_admin
 from app.models.user import User
 from app.repositories.admin_repository import AdminRepository
@@ -19,7 +21,11 @@ from app.schemas.admin import (
 )
 from app.services.admin_service import AdminService
 
-router = APIRouter(prefix="/admin/users", tags=["admin"])
+router = APIRouter(
+    prefix="/admin/users",
+    tags=["admin"],
+    dependencies=[rate_limit("admin")],
+)
 
 MAX_PAGE_SIZE = 100
 
@@ -30,7 +36,7 @@ def _get_service(session: AsyncSession) -> AdminService:
 
 def _request_context(request: Request) -> dict[str, Any]:
     return {
-        "ip_address": request.client.host if request.client else None,
+        "ip_address": get_client_ip(request),
         "user_agent": request.headers.get("user-agent"),
     }
 
@@ -41,10 +47,10 @@ async def list_users(
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    search: Optional[str] = Query(None, max_length=200),
-    role: Optional[str] = Query(None, pattern="^(job_seeker|employer|admin)$"),
-    is_active: Optional[bool] = None,
-    is_verified: Optional[bool] = None,
+    search: str | None = Query(None, max_length=200),
+    role: str | None = Query(None, pattern="^(job_seeker|employer|admin)$"),
+    is_active: bool | None = None,
+    is_verified: bool | None = None,
     sort_by: str = Query("created_at", pattern="^(created_at|last_login|email)$"),
     sort_order: str = Query("desc", pattern="^(asc|desc)$"),
 ) -> AdminUserListResponse:

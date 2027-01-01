@@ -1,4 +1,5 @@
-from typing import Any, Dict, Optional
+from typing import Any
+
 from fastapi import HTTPException, status
 
 
@@ -8,8 +9,8 @@ class AppException(HTTPException):
         self,
         status_code: int,
         detail: str,
-        error_code: Optional[str] = None,
-        data: Optional[Dict[str, Any]] = None,
+        error_code: str | None = None,
+        data: dict[str, Any] | None = None,
     ):
         super().__init__(status_code=status_code, detail=detail)
         self.error_code = error_code

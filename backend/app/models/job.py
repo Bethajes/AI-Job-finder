@@ -1,8 +1,8 @@
 import enum
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     JSON,
@@ -16,6 +16,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -33,6 +34,7 @@ class EmploymentType(str, enum.Enum):
     part_time = "part-time"
     contract = "contract"
     internship = "internship"
+    # Kept for jobs created before `work_arrangement` existed.
     remote = "remote"
 
 
@@ -41,6 +43,24 @@ class ExperienceLevel(str, enum.Enum):
     mid = "mid"
     senior = "senior"
     lead = "lead"
+
+
+class WorkArrangement(str, enum.Enum):
+    on_site = "on-site"
+    hybrid = "hybrid"
+    remote = "remote"
+
+
+class EducationLevel(str, enum.Enum):
+    """Lowest level of education that the employer asks for."""
+
+    none = "none"
+    high_school = "high-school"
+    tvet = "tvet"  # technical and vocational certificate
+    diploma = "diploma"
+    bachelor = "bachelor"
+    master = "master"
+    doctorate = "doctorate"
 
 
 class JobStatus(str, enum.Enum):
@@ -62,6 +82,13 @@ class Job(Base):
             "search_vector",
             postgresql_using="gin",
         ),
+        Index(
+            "ix_jobs_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index("ix_jobs_industry", text("lower(industry)")),
         Index("ix_jobs_employment_type", "employment_type"),
         Index("ix_jobs_experience_level", "experience_level"),
         Index("ix_jobs_is_remote_status_posted_date", "is_remote", "status", "posted_date"),
@@ -74,11 +101,16 @@ class Job(Base):
     # Core content
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    requirements: Mapped[Optional[list]] = mapped_column(
+    requirements: Mapped[list | None] = mapped_column(
         JSON, nullable=True, default=list
     )
-    responsibilities: Mapped[Optional[list]] = mapped_column(
+    responsibilities: Mapped[list | None] = mapped_column(
         JSON, nullable=True, default=list
+    )
+
+    # What the employer asks everyone who applies, as a list of texts.
+    questions: Mapped[list[str]] = mapped_column(
+        JSON, nullable=False, default=list, server_default="[]"
     )
 
     # Employment details
@@ -88,16 +120,24 @@ class Job(Base):
     experience_level: Mapped[ExperienceLevel] = mapped_column(
         String(20), nullable=False, default=ExperienceLevel.entry
     )
-    salary_min: Mapped[Optional[Decimal]] = mapped_column(
+    education_level: Mapped[EducationLevel | None] = mapped_column(String(20), nullable=True)
+    vacancies: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    # Before tax, per month.
+    salary_min: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2), nullable=True
     )
-    salary_max: Mapped[Optional[Decimal]] = mapped_column(
+    salary_max: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2), nullable=True
     )
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="ETB")
 
     # Location
-    location: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    region: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    work_arrangement: Mapped[WorkArrangement] = mapped_column(
+        String(20), nullable=False, default=WorkArrangement.on_site, server_default="on-site"
+    )
+    # Always follows `work_arrangement`; older clients still read it.
     is_remote: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     # Full-text search (PostgreSQL generated column, kept in sync by the DB).
@@ -121,26 +161,30 @@ class Job(Base):
         index=True,
         nullable=False,
     )
-    posted_by_id: Mapped[uuid.UUID] = mapped_column(
+    # Empty when a colleague who wrote the job deleted their account.
+    posted_by_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
+        ForeignKey("users.id", ondelete="SET NULL"),
         index=True,
-        nullable=False,
+        nullable=True,
     )
 
     # Status & dates
     status: Mapped[JobStatus] = mapped_column(
         String(20), nullable=False, default=JobStatus.draft, index=True
     )
-    application_deadline: Mapped[Optional[datetime]] = mapped_column(
+    application_deadline: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    posted_date: Mapped[Optional[datetime]] = mapped_column(
+    posted_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
-    closing_date: Mapped[Optional[datetime]] = mapped_column(
+    closing_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+    # The deadline that the employer was reminded of. A new deadline gets a new reminder.
+    reminded_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Metadata / counters
     views_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -150,8 +194,9 @@ class Job(Base):
 
     # Optional extras
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    tags: Mapped[Optional[list]] = mapped_column(JSON, nullable=True, default=list)
+    industry: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    category: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    tags: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
 
     # Week 8: moderation (hidden jobs are excluded from public listings).
     is_hidden: Mapped[bool] = mapped_column(
@@ -160,8 +205,8 @@ class Job(Base):
     is_flagged: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
-    flagged_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    admin_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    flagged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    admin_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -178,14 +223,20 @@ class Job(Base):
     company: Mapped["Company"] = relationship(
         "Company", back_populates="jobs"
     )
-    posted_by: Mapped["User"] = relationship("User", viewonly=True)
+    posted_by: Mapped["User | None"] = relationship("User", viewonly=True)
     applications: Mapped[list["Application"]] = relationship(
         "Application", back_populates="job", passive_deletes=True
     )
 
     @property
     def is_open(self) -> bool:
-        return self.status == JobStatus.published
+        """Accepts applications. Needs `company` to be loaded."""
+        return (
+            self.status == JobStatus.published
+            and not self.is_hidden
+            and self.company.is_active
+            and (self.application_deadline is None or self.application_deadline > datetime.now(UTC))
+        )
 
     def __repr__(self) -> str:
         return f"<Job {self.title} ({self.status})>"

@@ -1,0 +1,215 @@
+import { Ionicons } from '@expo/vector-icons';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { jobsApi } from '../../api';
+import {
+  Avatar,
+  Button,
+  Card,
+  Chip,
+  Chips,
+  ErrorCard,
+  Fact,
+  IconButton,
+  Loading,
+  Screen,
+  SectionTitle,
+} from '../../components/common';
+import { ApplyModal, SearchJobCard, VerifiedBadge } from '../../components/jobs';
+import { ReportSheet } from '../../components/ReportSheet';
+import { REPORT_REASONS, labelOf } from '../../constants/labels';
+import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
+import { useAppliedJobIds } from '../../hooks/useApplications';
+import { useJob } from '../../hooks/useJobs';
+import { useSavedJobIds, useToggleSavedJob } from '../../hooks/useSavedJobs';
+import { t, translate } from '../../i18n';
+import { RootStackParamList } from '../../navigation/types';
+import { useMembersOnly } from '../../navigation/useMembersOnly';
+import { JobDetailResponse } from '../../types';
+import { extractErrorMessage } from '../../utils/errors';
+import { formatDate, formatSalaryRange, fullPlaceOf, placeOf } from '../../utils/format';
+import { shareLink } from '../../utils/share';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'JobDetail'>;
+
+export function JobDetailScreen({ navigation, route }: Props) {
+  const { jobId } = route.params;
+  const { data: job, isLoading, error, refetch, isRefetching } = useJob(jobId);
+  const hasApplied = useAppliedJobIds().has(jobId);
+  const isSaved = useSavedJobIds().has(jobId);
+  const toggleSaved = useToggleSavedJob();
+  const membersOnly = useMembersOnly();
+  const [sheet, setSheet] = useState<'apply' | 'report' | null>(null);
+  const close = () => setSheet(null);
+
+  if (!job) {
+    return (
+      <Screen title={t('Job')}>
+        {isLoading ? (
+          <Loading message={t('Loading the job')} />
+        ) : (
+          <ErrorCard
+            message={extractErrorMessage(error, t('This job is not available.'))}
+            onRetry={() => void refetch()}
+          />
+        )}
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen
+      title={t('Job')}
+      onRefresh={() => void refetch()}
+      isRefreshing={isRefetching}
+      action={
+        <View style={styles.actions}>
+          <IconButton icon="share-social-outline" label={t('Share')} onPress={() => void share(job)} />
+          <IconButton
+            icon={isSaved ? 'bookmark' : 'bookmark-outline'}
+            label={isSaved ? t('Remove from saved jobs') : t('Save job')}
+            onPress={() =>
+              membersOnly('save', () => toggleSaved.mutate({ jobId, save: !isSaved, job }))
+            }
+          />
+        </View>
+      }
+      footer={
+        <Button
+          title={
+            hasApplied ? t('You applied') : job.is_open ? t('Apply') : t('No longer accepting applications')
+          }
+          disabled={hasApplied || !job.is_open}
+          onPress={() => membersOnly('apply', () => setSheet('apply'))}
+        />
+      }
+    >
+      <Card style={styles.card}>
+        <View style={styles.header}>
+          <Avatar name={job.company.name} uri={job.company.logo_url} size={56} square />
+          <View style={styles.flex}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {job.title}
+            </Text>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('About {name}', { name: job.company.name })}
+              hitSlop={8}
+              style={styles.company}
+              onPress={() => navigation.navigate('Company', { slug: job.company.slug })}
+            >
+              <Text style={styles.companyName}>{job.company.name}</Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+            </Pressable>
+            {job.company.is_verified ? <VerifiedBadge /> : null}
+          </View>
+        </View>
+        <Text style={styles.salary}>
+          {formatSalaryRange(job.salary_min, job.salary_max, job.currency)}
+        </Text>
+        <Fact label={t('Place')} value={fullPlaceOf(job)} />
+        <Fact label={t('Work')} value={labelOf(job.work_arrangement)} />
+        <Fact label={t('Employment')} value={labelOf(job.employment_type)} />
+        <Fact label={t('Experience')} value={labelOf(job.experience_level)} />
+        <Fact label={t('Education')} value={job.education_level && labelOf(job.education_level)} />
+        <Fact label={t('Industry')} value={job.industry && translate(job.industry)} />
+        <Fact label={t('Open positions')} value={job.vacancies > 1 ? String(job.vacancies) : null} />
+        <Fact label={t('Published')} value={formatDate(job.posted_date)} />
+        <Fact label={t('Apply before')} value={formatDate(job.application_deadline)} />
+      </Card>
+
+      <SectionTitle>{t('About the job')}</SectionTitle>
+      <Text style={styles.body}>{job.description}</Text>
+      <BulletList title={t('Responsibilities')} items={job.responsibilities} />
+      <BulletList title={t('Requirements')} items={job.requirements} />
+      {job.tags?.length ? (
+        <Chips>
+          {job.tags.map((tag) => (
+            <Chip key={tag} label={tag} />
+          ))}
+        </Chips>
+      ) : null}
+
+      <Card style={styles.card}>
+        <Text style={styles.safety}>
+          {t('Be careful with anyone who asks you to pay for a job, an interview or training.')}
+        </Text>
+        <Button
+          title={t('Report this job')}
+          variant="ghost"
+          onPress={() => membersOnly('report', () => setSheet('report'))}
+        />
+      </Card>
+
+      {job.related_jobs.length ? <SectionTitle>{t('Similar jobs')}</SectionTitle> : null}
+      {job.related_jobs.slice(0, 5).map((related) => (
+        <SearchJobCard key={related.id} job={related} />
+      ))}
+
+      {sheet === 'apply' ? <ApplyModal job={job} onClose={close} /> : null}
+      {sheet === 'report' ? (
+        <ReportSheet
+          title={t('Report this job')}
+          note={t('The employer does not see who sent a report.')}
+          thanks={t('Thank you. Our team will look at this job.')}
+          reasons={REPORT_REASONS}
+          onSend={(reason, details) => jobsApi.report(jobId, reason, details)}
+          onClose={close}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+const share = (job: JobDetailResponse) =>
+  shareLink(
+    [
+      `${job.title}, ${job.company.name}`,
+      placeOf(job),
+      formatSalaryRange(job.salary_min, job.salary_max, job.currency),
+    ],
+    `/job/${job.id}`,
+  );
+
+function BulletList({ title, items }: { title: string; items: string[] }) {
+  return items.length ? (
+    <>
+      <SectionTitle>{title}</SectionTitle>
+      <View style={styles.list}>
+        {items.map((item) => (
+          <View key={item} style={styles.bullet}>
+            <Text style={styles.body}>•</Text>
+            <Text style={[styles.body, styles.flex]}>{item}</Text>
+          </View>
+        ))}
+      </View>
+    </>
+  ) : null;
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  actions: { flexDirection: 'row', gap: spacing.lg },
+  card: { gap: spacing.sm },
+  header: { flexDirection: 'row', gap: spacing.md },
+  title: { fontSize: fontSize.lg + 1, fontFamily: fontFamily.bold, color: colors.text },
+  company: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: spacing.xs },
+  companyName: {
+    flexShrink: 1,
+    fontSize: fontSize.sm + 1,
+    fontFamily: fontFamily.medium,
+    color: colors.primary,
+  },
+  salary: {
+    marginVertical: spacing.xs,
+    fontSize: fontSize.lg,
+    fontFamily: fontFamily.bold,
+    color: colors.primaryDark,
+  },
+  body: { fontSize: fontSize.md, lineHeight: 23, color: colors.text },
+  list: { gap: spacing.xs },
+  bullet: { flexDirection: 'row', gap: spacing.sm },
+  safety: { fontSize: fontSize.sm + 1, lineHeight: 20, color: colors.textMuted },
+});

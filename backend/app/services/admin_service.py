@@ -8,35 +8,43 @@ so the audit trail is atomic with the change it describes.
 
 import logging
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core import cache
+from app.core.config import settings
 from app.core.enums import (
     AdminActionType,
     AdminResourceType,
     VerificationStatus,
 )
 from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
+from app.core.storage import delete_quietly
 from app.models.company import Company
 from app.models.job import Job, JobStatus
 from app.models.user import User, UserRole
 from app.repositories.admin_repository import AdminRepository
 from app.services.audit_service import AuditService, diff_changes
+from app.services.auth_service import delete_user_with_files
 
 logger = logging.getLogger(__name__)
+
+
+def is_super_admin(user: User) -> bool:
+    return user.email.lower() in {email.lower() for email in settings.SUPER_ADMIN_EMAILS}
 
 _SORTABLE_USER_FIELDS = {"created_at", "last_login", "email"}
 
 
-def _ensure_aware(value: Optional[datetime]) -> Optional[datetime]:
+def _ensure_aware(value: datetime | None) -> datetime | None:
     if value is None:
         return None
-    return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
 class AdminService:
@@ -50,10 +58,10 @@ class AdminService:
     async def list_users(
         self,
         *,
-        search: Optional[str] = None,
-        role: Optional[str] = None,
-        is_active: Optional[bool] = None,
-        is_verified: Optional[bool] = None,
+        search: str | None = None,
+        role: str | None = None,
+        is_active: bool | None = None,
+        is_verified: bool | None = None,
         sort_by: str = "created_at",
         sort_order: str = "desc",
         page: int = 1,
@@ -92,8 +100,8 @@ class AdminService:
         admin: User,
         user_id: uuid.UUID,
         data: dict[str, Any],
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> User:
         """Change role / activation / verification on a user account."""
         user = await self.get_user_detail(user_id)
@@ -109,6 +117,10 @@ class AdminService:
                 raise BadRequestException(detail="Admins cannot change their own role")
             if data.get("is_active") is False:
                 raise BadRequestException(detail="Admins cannot deactivate themselves")
+
+        touches_admin = user.role == UserRole.admin or data.get("role") == UserRole.admin.value
+        if touches_admin and user.id != admin.id:
+            self._require_super_admin(admin)
 
         updates: dict[str, Any] = {}
         for field in ("role", "is_active", "is_verified"):
@@ -143,20 +155,21 @@ class AdminService:
         admin: User,
         user_id: uuid.UUID,
         hard: bool = False,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> dict[str, Any]:
         """Soft-delete by default (deactivate); hard delete cascades data."""
         if user_id == admin.id:
             raise BadRequestException(detail="Admins cannot delete their own account")
 
         user = await self.get_user_detail(user_id)
+        if hard or user.role == UserRole.admin:
+            self._require_super_admin(admin)
 
         if hard:
             if user.role == UserRole.admin:
                 raise ForbiddenException(detail="Admin accounts cannot be hard-deleted")
             detail_msg = f"User {user.email} permanently deleted"
-            await self.session.delete(user)
         else:
             detail_msg = f"User {user.email} deactivated"
             user.is_active = False
@@ -170,7 +183,10 @@ class AdminService:
             ip_address=ip_address,
             user_agent=user_agent,
         )
-        await self.session.commit()
+        if hard:
+            await delete_user_with_files(self.session, user_id)
+        else:
+            await self.session.commit()
         logger.info("ADMIN user=%s deleted user=%s hard=%s", admin.id, user_id, hard)
         return {"id": user_id, "detail": detail_msg}
 
@@ -179,14 +195,14 @@ class AdminService:
         *,
         admin: User,
         user_id: uuid.UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> User:
         """Manually mark a user's email as verified."""
         user = await self.get_user_detail(user_id)
         user.is_verified = True
         if hasattr(user, "email_verified_at"):
-            user.email_verified_at = datetime.now(timezone.utc)
+            user.email_verified_at = datetime.now(UTC)
 
         await self.audit.log(
             admin_id=admin.id,
@@ -206,10 +222,10 @@ class AdminService:
     async def list_companies(
         self,
         *,
-        search: Optional[str] = None,
-        verification_status: Optional[VerificationStatus] = None,
-        created_after: Optional[datetime] = None,
-        created_before: Optional[datetime] = None,
+        search: str | None = None,
+        verification_status: VerificationStatus | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
         page: int = 1,
         limit: int = 20,
     ) -> tuple[Sequence[Company], int]:
@@ -243,9 +259,9 @@ class AdminService:
         admin: User,
         company_id: uuid.UUID,
         status: VerificationStatus | str,
-        admin_notes: Optional[str] = None,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        admin_notes: str | None = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> Company:
         """Approve / reject / reset a company's verification."""
         company = await self._get_company(company_id)
@@ -253,14 +269,16 @@ class AdminService:
             status if isinstance(status, VerificationStatus) else VerificationStatus(status)
         )
 
-        before_status = company.verification_status or VerificationStatus.PENDING.value
+        before_status = company.verification_status or VerificationStatus.UNVERIFIED.value
         company.verification_status = new_status.value
         company.is_verified = new_status == VerificationStatus.APPROVED
         company.verified_at = (
-            datetime.now(timezone.utc)
+            datetime.now(UTC)
             if new_status == VerificationStatus.APPROVED
             else None
         )
+        # The employer reads this note, in the email and in the dashboard.
+        company.verification_feedback = admin_notes
         if admin_notes is not None:
             company.admin_notes = admin_notes
 
@@ -289,14 +307,15 @@ class AdminService:
         admin: User,
         company_id: uuid.UUID,
         hard: bool = False,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> dict[str, Any]:
         """Suspend (soft) or cascade-delete (hard) a company."""
         company = await self._get_company(company_id)
-        name = company.name
+        name, logo_url = company.name, company.logo_url
 
         if hard:
+            self._require_super_admin(admin)
             detail_msg = f"Company {name} permanently deleted"
             await self.session.delete(company)
         else:
@@ -313,23 +332,49 @@ class AdminService:
             user_agent=user_agent,
         )
         await self.session.commit()
+        if hard:
+            await delete_quietly(images=[logo_url])
         logger.info(
             "ADMIN user=%s deleted company=%s hard=%s", admin.id, company_id, hard
         )
         return {"id": company_id, "detail": detail_msg}
+
+    async def reactivate_company(
+        self,
+        *,
+        admin: User,
+        company_id: uuid.UUID,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
+    ) -> Company:
+        company = await self._get_company(company_id)
+        if company.is_active:
+            raise BadRequestException(detail="This company is not suspended")
+        company.is_active = True
+        await self.audit.log(
+            admin_id=admin.id,
+            action_type=AdminActionType.COMPANY_REACTIVATE,
+            resource_type=AdminResourceType.COMPANY,
+            resource_id=company_id,
+            changes={"is_active": [False, True]},
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+        await self.session.commit()
+        return await self.get_company_detail(company_id)
 
     # ── Job moderation ──────────────────────────────────────────────────
 
     async def list_jobs(
         self,
         *,
-        status: Optional[JobStatus] = None,
-        company_id: Optional[uuid.UUID] = None,
+        status: JobStatus | None = None,
+        company_id: uuid.UUID | None = None,
         flagged_only: bool = False,
         hidden_only: bool = False,
-        search: Optional[str] = None,
-        created_after: Optional[datetime] = None,
-        created_before: Optional[datetime] = None,
+        search: str | None = None,
+        created_after: datetime | None = None,
+        created_before: datetime | None = None,
         page: int = 1,
         limit: int = 20,
     ) -> tuple[Sequence[Job], int]:
@@ -363,28 +408,34 @@ class AdminService:
         admin: User,
         job_id: uuid.UUID,
         action: str,
-        admin_notes: Optional[str] = None,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        admin_notes: str | None = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> Job:
-        """Approve / reject / flag / unflag / hide / unhide a posting."""
+        """Approve / reject / flag / unflag / hide / unhide / feature / unfeature a posting."""
         job = await self._get_job(job_id)
 
         before = {
             "status": job.status.value if hasattr(job.status, "value") else str(job.status),
             "is_hidden": job.is_hidden,
             "is_flagged": job.is_flagged,
+            "is_featured": job.is_featured,
         }
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         updates: dict[str, Any] = {}
 
         if action == "approve":
             # Approval restores full visibility (clears flag and hide).
             updates["status"] = JobStatus.published
+            updates["posted_date"] = job.posted_date or now
             updates["is_flagged"] = False
             updates["is_hidden"] = False
         elif action == "reject":
+            # Hidden as well, or the employer could simply publish it again.
             updates["status"] = JobStatus.closed
+            updates["is_hidden"] = True
+        elif action in ("feature", "unfeature"):
+            updates["is_featured"] = action == "feature"
         elif action == "flag":
             updates["is_flagged"] = True
             updates["flagged_at"] = now
@@ -425,8 +476,8 @@ class AdminService:
         *,
         admin: User,
         job_id: uuid.UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> dict[str, Any]:
         """Remove an inappropriate job (applications cascade)."""
         job = await self._get_job(job_id)
@@ -455,7 +506,7 @@ class AdminService:
         if cached is not None:
             return cached
         stats = await self.repository.get_dashboard_stats()
-        stats["generated_at"] = datetime.now(timezone.utc).isoformat()
+        stats["generated_at"] = datetime.now(UTC).isoformat()
         await cache.cache_set_json(cache_key, stats)
         return stats
 
@@ -491,6 +542,12 @@ class AdminService:
         return await self.repository.get_job_performance_report()
 
     # ── Helpers ─────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _require_super_admin(admin: User) -> None:
+        """Changing administrators and deleting data for good needs more trust."""
+        if not is_super_admin(admin):
+            raise ForbiddenException(detail="Super admin access required")
 
     @staticmethod
     def _apply(obj: Any, updates: dict[str, Any]) -> Any:

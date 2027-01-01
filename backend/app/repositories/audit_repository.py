@@ -1,8 +1,9 @@
 """Audit log persistence (Week 8)."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, Optional, Sequence
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,12 +26,12 @@ class AuditRepository:
     async def list_logs(
         self,
         *,
-        admin_id: Optional[uuid.UUID] = None,
-        action_type: Optional[str] = None,
-        resource_type: Optional[str] = None,
-        resource_id: Optional[uuid.UUID] = None,
-        start_date: Optional[datetime] = None,
-        end_date: Optional[datetime] = None,
+        admin_id: uuid.UUID | None = None,
+        action_type: str | None = None,
+        resource_type: str | None = None,
+        resource_id: uuid.UUID | None = None,
+        start_date: datetime | None = None,
+        end_date: datetime | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[AdminLog], int]:

@@ -1,25 +1,34 @@
-import logging
-
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.exceptions import AppException
+from app.core.logs import configure_logging, configure_sentry
+from app.core.maintenance import lifespan
+from app.core.middleware import RequestMiddleware
 
-logger = logging.getLogger(__name__)
+configure_logging()
+configure_sentry()
 
 app = FastAPI(
     title=settings.APP_NAME,
     version="0.1.0",
     debug=settings.DEBUG,
-    openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
+    # In production, a list of every endpoint helps only people looking for a way in.
+    openapi_url=None if settings.is_production else f"{settings.API_V1_PREFIX}/openapi.json",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
+# The last one added is the first to see a request.
+app.add_middleware(RequestMiddleware)
+# Lists of jobs shrink to a fraction, which matters on mobile data.
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 if settings.CORS_ORIGINS:
     app.add_middleware(
         CORSMiddleware,
@@ -52,27 +61,13 @@ async def validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     """Keep default Pydantic validation errors but avoid exposing raw values."""
-    safe_errors = []
-    for err in exc.errors():
-        err = dict(err)
-        ctx = err.get("ctx")
-        if isinstance(ctx, dict):
-            err["ctx"] = {
-                key: value if isinstance(value, (str, int, float, bool)) else str(value)
-                for key, value in ctx.items()
-            }
-        safe_errors.append(err)
+    # `input` can echo passwords or whole uploads back, and `ctx` can hold
+    # exception objects; neither belongs in a response.
+    safe_errors = [
+        {key: value for key, value in err.items() if key in ("type", "loc", "msg")}
+        for err in exc.errors()
+    ]
     return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         content={"detail": safe_errors},
-    )
-
-
-@app.exception_handler(Exception)
-async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Intercept unexpected errors and avoid leaking stack traces externally."""
-    logger.exception("Unhandled exception while processing %s %s", request.method, request.url.path)
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Internal server error"},
     )

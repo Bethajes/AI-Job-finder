@@ -1,0 +1,79 @@
+# Render Blueprint: the API, PostgreSQL and a cache.
+# Nothing deploys by itself: a person creates the Blueprint, and starts each deploy.
+# See DEPLOYMENT.md. Values marked "sync: false" are asked for on creation.
+services:
+  - type: web
+    name: jobfinder-api
+    runtime: docker
+    rootDir: backend
+    region: frankfurt
+    plan: 0.5c-512mb # migrations before a deploy need a paid plan
+    branch: main
+    autoDeployTrigger: "off"
+    preDeployCommand: alembic upgrade head
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jobfinder-db
+          property: connectionString
+      - key: DATABASE_POOL_SIZE
+        value: "5"
+      - key: DATABASE_MAX_OVERFLOW
+        value: "10"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: jobfinder-cache
+          property: connectionString
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: CORS_ORIGINS # ["https://employers.example.com","https://admin.example.com"]
+        sync: false
+      - key: WEB_APP_URL
+        sync: false
+      - key: TERMS_URL # set TERMS_URL, PRIVACY_URL and TERMS_VERSION together
+        sync: false
+      - key: PRIVACY_URL
+        sync: false
+      - key: TERMS_VERSION # 2027-02-01
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: SUPER_ADMIN_EMAILS # ["you@example.com"]
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: keyvalue
+    name: jobfinder-cache
+    region: frankfurt
+    plan: free
+    ipAllowList: [] # only reachable from the API
+
+databases:
+  - name: jobfinder-db
+    region: frankfurt
+    plan: 0.1c-256mb
+    postgresMajorVersion: "16"
+    ipAllowList: []

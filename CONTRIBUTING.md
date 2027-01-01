@@ -8,45 +8,20 @@ This document defines the development workflow and architectural expectations fo
 
 # 1. Before You Start
 
-Read these documents first:
-
-```text
-README.md
-docs/Architecture.md
-docs/Database.md
-docs/API.md
-docs/PRD.md
-```
+Install everything with [docs/Installation.md](docs/Installation.md). Then read
+[docs/Architecture.md](docs/Architecture.md), and the README of the folder you change.
 
 ---
 
 # 2. Project Structure
 
-The repository is structured as:
-
 ```text
-backend/
-├── app/
-│   ├── api/
-│   ├── core/
-│   ├── models/
-│   ├── schemas/
-│   ├── services/
-│   ├── repositories/
-│   └── main.py
-├── alembic/
-├── tests/
-
-mobile-app/
-admin-dashboard/
-employer-dashboard/
-
-docs/
-├── Architecture.md
-├── API.md
-├── Database.md
-├── PRD.md
-└── Roadmap.md
+backend/              API
+mobile-app/           app for job seekers
+employer-dashboard/   web app for employers
+admin-dashboard/      web app for administrators
+e2e/                  tests through all of them
+docs/                 documentation
 ```
 
 Do not create new top-level directories without discussing the architectural reason.
@@ -197,23 +172,14 @@ The mobile application uses:
 * React Native
 * Expo
 * TypeScript
-* NativeWind
+* `StyleSheet` with the tokens in `constants/theme.ts`
 * React Navigation
 * TanStack Query
 * Zustand
 * React Hook Form
 * Zod
 
-Organize code primarily by feature.
-
-```text
-features/
-├── auth/
-├── jobs/
-├── profile/
-├── applications/
-└── ...
-```
+[mobile-app/README.md](mobile-app/README.md) shows how the code is organised.
 
 Use TanStack Query for server/API state.
 
@@ -305,7 +271,7 @@ Example:
 
 ```text
 DATABASE_URL=
-JWT_SECRET=
+JWT_SECRET_KEY=
 ```
 
 Never place real credentials in source code.
@@ -352,21 +318,8 @@ None
 
 # 13. Testing
 
-Test new functionality before submitting a PR.
-
-Backend testing should include, where appropriate:
-
-* Unit tests
-* API tests
-* Authentication tests
-* Authorization tests
-* Database tests
-
-Mobile testing should include appropriate:
-
-* Component tests
-* Screen tests
-* User-flow tests
+Test new functionality before submitting a PR, also with the wrong role and with somebody
+else's data. [docs/Testing.md](docs/Testing.md) has the commands. CI must be green before a merge.
 
 ---
 
@@ -424,16 +377,7 @@ These changes should be discussed before implementation.
 
 Keep V1 focused.
 
-The initial database should focus on:
-
-```text
-Users
-Profiles
-Companies
-Jobs
-Applications
-SavedJobs
-```
+[docs/PRD.md](docs/PRD.md) says what is in V1.
 
 Do not introduce AI, messaging, subscriptions, or other future systems unless the feature has been explicitly approved for the current development phase.
 

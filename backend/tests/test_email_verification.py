@@ -6,7 +6,6 @@ from app.core.config import settings
 from app.core.security import (
     create_access_token,
     create_email_verification_token,
-    EMAIL_VERIFICATION_TOKEN_TYPE,
 )
 
 API = settings.API_V1_PREFIX

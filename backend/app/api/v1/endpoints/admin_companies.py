@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import (
     APIRouter,
@@ -13,9 +13,11 @@ from fastapi import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.client_ip import get_client_ip
 from app.core.database import get_db
 from app.core.enums import VerificationStatus
 from app.core.pagination import compute_pagination
+from app.core.rate_limit import rate_limit
 from app.dependencies.admin import require_admin
 from app.models.user import User
 from app.schemas.admin import (
@@ -25,9 +27,13 @@ from app.schemas.admin import (
     CompanyVerificationRequest,
 )
 from app.services.admin_service import AdminService
-from app.services.notification_service import send_company_verification_email
+from app.services.notification_service import announce_company_verification
 
-router = APIRouter(prefix="/admin/companies", tags=["admin"])
+router = APIRouter(
+    prefix="/admin/companies",
+    tags=["admin"],
+    dependencies=[rate_limit("admin")],
+)
 
 MAX_PAGE_SIZE = 100
 
@@ -38,7 +44,7 @@ def _get_service(session: AsyncSession) -> AdminService:
 
 def _request_context(request: Request) -> dict[str, Any]:
     return {
-        "ip_address": request.client.host if request.client else None,
+        "ip_address": get_client_ip(request),
         "user_agent": request.headers.get("user-agent"),
     }
 
@@ -49,10 +55,10 @@ async def list_companies(
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    search: Optional[str] = Query(None, max_length=200),
-    verification_status: Optional[VerificationStatus] = None,
-    created_from: Optional[datetime] = None,
-    created_to: Optional[datetime] = None,
+    search: str | None = Query(None, max_length=200),
+    verification_status: VerificationStatus | None = None,
+    created_from: datetime | None = None,
+    created_to: datetime | None = None,
 ) -> AdminCompanyListResponse:
     """All companies with verification / search / date filters."""
     service = _get_service(session)
@@ -119,17 +125,21 @@ async def verify_company(
         user_agent=ctx["user_agent"],
     )
 
-    owner = company.owner
-    if owner is not None:
-        background_tasks.add_task(
-            send_company_verification_email,
-            owner_email=owner.email,
-            owner_first_name=owner.first_name,
-            company_name=company.name,
-            status=body.status,
-            admin_notes=body.admin_notes,
-        )
+    background_tasks.add_task(announce_company_verification, company.id, body.admin_notes)
+    return AdminCompanyDetail.model_validate(company)
 
+
+@router.post("/{company_id}/reactivate", response_model=AdminCompanyDetail)
+async def reactivate_company(
+    company_id: uuid.UUID,
+    request: Request,
+    admin: User = Depends(require_admin),
+    session: AsyncSession = Depends(get_db),
+) -> AdminCompanyDetail:
+    """End a suspension. The company's open jobs become visible again."""
+    company = await _get_service(session).reactivate_company(
+        admin=admin, company_id=company_id, **_request_context(request)
+    )
     return AdminCompanyDetail.model_validate(company)
 
 

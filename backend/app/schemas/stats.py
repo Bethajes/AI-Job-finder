@@ -1,7 +1,7 @@
 """Pydantic schemas for admin dashboard stats and reports (Week 8)."""
 
 from datetime import date, datetime
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -17,6 +17,8 @@ class DashboardStatsResponse(BaseModel):
     applications_by_status: dict[str, int]
     total_companies: int
     companies_by_verification: dict[str, int]
+    open_reports: int = 0
+    open_message_reports: int = 0
     new_users_7d: int
     new_users_30d: int
     new_jobs_7d: int
@@ -70,7 +72,7 @@ class UserActivityReportResponse(BaseModel):
 class TopJob(BaseModel):
     job_id: str
     title: str
-    company_name: Optional[str] = None
+    company_name: str | None = None
     applications_count: int
 
 

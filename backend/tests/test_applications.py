@@ -1,13 +1,16 @@
 """Week 6: job application flow tests."""
 
 import uuid
-import logging
+from datetime import UTC
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select, text
 
 from app.core.config import settings
+from app.services.email_service import EmailService
+from app.utils.email_templates import STATUS_LABELS
+from tests.factories import docx
 
 API = settings.API_V1_PREFIX
 
@@ -41,13 +44,13 @@ EMPLOYER_B = {
 }
 
 FAKE_PDF = b"%PDF-1.4\n%fake pdf content for testing\n"
-FAKE_DOCX = b"PK\x03\x04 fake docx zip bytes"
+FAKE_DOCX = docx()
 
 
 def _future_deadline(days: int = 30) -> str:
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
-    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
 
 
 def _job_payload(company_id: str, **overrides) -> dict:
@@ -163,10 +166,10 @@ async def test_apply_to_job_returns_201_with_application_id(client: AsyncClient)
 
     assert resp.status_code == 201, resp.text
     body = resp.json()
-    application_id = uuid.UUID(body["id"])
+    uuid.UUID(body["id"])
     assert body["status"] == "applied"
     assert body["cover_letter"] == "I am excited to apply."
-    assert body["resume_url"]
+    assert body["resume_file_name"] == "resume.pdf"
     assert body["message"] == "Application submitted successfully"
     assert "employer_notes" not in body
 
@@ -416,50 +419,55 @@ async def test_employer_list_filter_by_job_and_status_sort(client: AsyncClient):
 
 
 async def test_update_status_pipeline_notifies_applicant(
-    client: AsyncClient, caplog
+    client: AsyncClient, monkeypatch
 ):
+    sent: list[dict] = []
+
+    async def capture(self, **message) -> bool:
+        sent.append(message)
+        return True
+
+    monkeypatch.setattr(EmailService, "send_email", capture)
     token_a = await _register(client, SEEKER_A)
     employer_token = await _register(client, EMPLOYER_A)
     company_id = await _create_company(EMPLOYER_A["email"], "Alpha Corp", "alpha-flow")
     job = await _create_published_job(client, employer_token, company_id)
     application_id = (await _apply(client, token_a, job["id"])).json()["id"]
 
-    with caplog.at_level(logging.INFO, logger="app.services.email_service"):
-        pipeline = ["viewed", "shortlisted", "interviewed", "offered", "hired"]
-        seen_notes = None
-        for index, status_value in enumerate(pipeline):
-            payload: dict = {"status": status_value}
-            if status_value == "interviewed":
-                from datetime import datetime, timedelta, timezone
+    pipeline = ["viewed", "shortlisted", "interviewed", "offered", "hired"]
+    seen_notes = None
+    for _index, status_value in enumerate(pipeline):
+        payload: dict = {"status": status_value}
+        if status_value == "interviewed":
+            from datetime import datetime, timedelta
 
-                payload["interview_date"] = (
-                    datetime.now(timezone.utc) + timedelta(days=7)
-                ).isoformat()
-            if status_value == "shortlisted":
-                seen_notes = "Strong Python background."
-                payload["employer_notes"] = seen_notes
+            payload["interview_date"] = (
+                datetime.now(UTC) + timedelta(days=7)
+            ).isoformat()
+        if status_value == "shortlisted":
+            seen_notes = "Strong Python background."
+            payload["employer_notes"] = seen_notes
 
-            resp = await client.patch(
-                f"{API}/applications/{application_id}/status",
-                headers=await _auth_headers(employer_token),
-                json=payload,
-            )
-            assert resp.status_code == 200, resp.text
-            data = resp.json()
-            assert data["status"] == status_value
-            if status_value == "viewed":
-                assert data["viewed_at"] is not None
-            if status_value == "shortlisted":
-                assert data["employer_notes"] == seen_notes
-            if status_value == "interviewed":
-                assert data["interview_date"] is not None
+        resp = await client.patch(
+            f"{API}/applications/{application_id}/status",
+            headers=await _auth_headers(employer_token),
+            json=payload,
+        )
+        assert resp.status_code == 200, resp.text
+        data = resp.json()
+        assert data["status"] == status_value
+        if status_value == "viewed":
+            assert data["viewed_at"] is not None
+        if status_value == "shortlisted":
+            assert data["employer_notes"] == seen_notes
+        if status_value == "interviewed":
+            assert data["interview_date"] is not None
 
-        # Applicant got one notification per transition.
-        update_emails = [
-            record for record in caplog.records
-            if "Update on your application" in record.getMessage()
-        ]
-        assert len(update_emails) >= len(pipeline)
+    # The applicant got exactly one email per transition.
+    for status_value in pipeline:
+        label = STATUS_LABELS[status_value]
+        matching = [m for m in sent if m["to"] == SEEKER_A["email"] and label in m["html"]]
+        assert len(matching) == 1, status_value
 
 
 async def test_invalid_status_transition_returns_400(client: AsyncClient):
@@ -535,7 +543,7 @@ async def test_detail_permissions_between_roles(client: AsyncClient):
     assert resp.status_code == 200
     employer_view = resp.json()
     assert employer_view["employer_notes"] == "Private note."
-    assert employer_view["ip_address"] is not None
+    assert "ip_address" not in employer_view
 
     # Another employer cannot see it at all.
     resp = await client.get(

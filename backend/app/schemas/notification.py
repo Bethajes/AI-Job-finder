@@ -1,13 +1,44 @@
-"""Pydantic schemas for device tokens and notification preferences (Week 7)."""
+"""Schemas for notifications, devices and preferences."""
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.models.notification import NotificationType
 
 DeviceTypeLiteral = Literal["ios", "android", "web"]
+
+
+# ── Notification list ───────────────────────────────────────────────────
+
+
+class NotificationView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    type: NotificationType
+    title: str
+    body: str
+    data: dict[str, str]
+    read_at: datetime | None
+    created_at: datetime
+
+
+class NotificationListResponse(BaseModel):
+    items: list[NotificationView]
+    unread: int
+    total: int
+    page: int
+    limit: int
+    pages: int
+    has_next: bool
+    has_previous: bool
+
+
+class UnreadCount(BaseModel):
+    unread: int
 
 
 # ── Device tokens ───────────────────────────────────────────────────────
@@ -53,7 +84,7 @@ class NotificationPreferencesUpdate(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    application_updates: Optional[bool] = None
-    new_jobs: Optional[bool] = None
-    marketing: Optional[bool] = None
-    in_app: Optional[bool] = None
+    application_updates: bool | None = None
+    new_jobs: bool | None = None
+    marketing: bool | None = None
+    in_app: bool | None = None

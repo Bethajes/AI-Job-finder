@@ -1,72 +1,85 @@
 #!/usr/bin/env python
-"""Create an admin account (Week 8 security requirement).
+"""Create an administrator, or make an existing user one.
 
-Admins are never created through the public API; use this CLI instead:
+Administrators are never made through the public API. Run this on the server:
 
-    python scripts/create_admin.py admin@example.com StrongPass123! Ada Lovelace
+    python scripts/create_admin.py admin@example.com Ada Lovelace
 
-Optional flags:
-    --super-admin   Also add the email to SUPER_ADMIN_EMAILS (print a hint).
+It asks for the password. Scripts can set ADMIN_PASSWORD instead. A password on
+the command line would end up in the shell history, so that is not accepted.
+
+Add the address to SUPER_ADMIN_EMAILS for the actions that only super
+administrators may do.
 """
 
 import argparse
 import asyncio
+import getpass
+import os
 import sys
+from datetime import UTC, datetime
+from pathlib import Path
 
-sys.path.insert(0, ".")
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.core.database import AsyncSessionLocal  # noqa: E402
-from app.core.security import get_password_hash  # noqa: E402
-from app.models.user import User, UserRole  # noqa: E402
-from sqlalchemy import select  # noqa: E402
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from app.core.database import AsyncSessionLocal
+from app.core.security import get_password_hash
+from app.models.user import User, UserRole
+from app.schemas.auth import UserCreate
 
 
-async def create_admin(email: str, password: str, first_name: str, last_name: str) -> None:
+def _read_password() -> str:
+    if password := os.environ.get("ADMIN_PASSWORD"):
+        return password
+    password = getpass.getpass("Password: ")
+    if password != getpass.getpass("Repeat the password: "):
+        sys.exit("The passwords do not match.")
+    return password
+
+
+async def create_admin(email: str, first_name: str, last_name: str) -> None:
+    email = email.strip().lower()
     async with AsyncSessionLocal() as session:
-        existing = await session.execute(select(User).where(User.email == email))
-        if existing.scalar_one_or_none() is not None:
-            print(f"User {email} already exists; promoting to admin.")
-            user = existing.scalar_one()
-        else:
-            user = User(
+        user = await session.scalar(select(User).where(User.email == email))
+        if user is not None:
+            user.role = UserRole.admin
+            user.is_active = True
+            await session.commit()
+            print(f"{email} is now an administrator. Their password did not change.")
+            return
+        try:
+            data = UserCreate(
                 email=email,
-                phone=None,
+                password=_read_password(),
                 first_name=first_name,
                 last_name=last_name,
-                hashed_password=get_password_hash(password),
+                role="employer",  # checked like any registration, then replaced
+            )
+        except ValidationError as error:
+            sys.exit("\n".join(problem["msg"] for problem in error.errors()))
+        session.add(
+            User(
+                email=data.email,
+                first_name=data.first_name,
+                last_name=data.last_name,
+                hashed_password=get_password_hash(data.password),
                 role=UserRole.admin,
                 is_active=True,
                 is_verified=True,
-                email_verified_at=user_email_verified_at(),
+                email_verified_at=datetime.now(UTC),
             )
-            session.add(user)
-
-        user.role = UserRole.admin
-        user.is_active = True
+        )
         await session.commit()
-        print(f"Admin ready: {user.email} (id={user.id})")
-
-
-def user_email_verified_at():
-    from datetime import datetime, timezone
-
-    return datetime.now(timezone.utc)
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Create or promote an admin user")
-    parser.add_argument("email")
-    parser.add_argument("password")
-    parser.add_argument("first_name")
-    parser.add_argument("last_name", nargs="?", default="Admin")
-    args = parser.parse_args()
-
-    asyncio.run(create_admin(args.email, args.password, args.first_name, args.last_name))
-    print(
-        "Note: add the email to SUPER_ADMIN_EMAILS in .env to enable "
-        "super-admin-only operations."
-    )
+        print(f"Administrator {email} created.")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Create or promote an administrator")
+    parser.add_argument("email")
+    parser.add_argument("first_name", nargs="?", default="JobFinder")
+    parser.add_argument("last_name", nargs="?", default="Admin")
+    args = parser.parse_args()
+    asyncio.run(create_admin(args.email, args.first_name, args.last_name))

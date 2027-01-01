@@ -1,0 +1,82 @@
+{
+  "en-US": {
+    "banner": "Jobs in Ethiopia, in English and Amharic",
+    "screens": [
+      {
+        "screen": "jobs",
+        "caption": "Look for jobs by place, salary and kind of work",
+        "alt": "List of open jobs with the company, city, salary and day of publishing, and a search box"
+      },
+      {
+        "screen": "job",
+        "caption": "See the salary and the last day to apply",
+        "alt": "A job for a junior accountant with the salary, place, education and last day to apply"
+      },
+      {
+        "screen": "recommended",
+        "caption": "See which jobs fit your profile",
+        "alt": "Jobs that fit a profile, each with the reasons, such as profession, skills and city"
+      },
+      {
+        "screen": "apply",
+        "caption": "Apply with your CV in the app",
+        "alt": "Form to apply for a job with a CV and an optional cover letter"
+      },
+      {
+        "screen": "application",
+        "caption": "Follow your application up to the interview",
+        "alt": "An application with the time and place of the interview and a button to confirm it"
+      },
+      {
+        "screen": "messages",
+        "caption": "Write to the employer in the app",
+        "alt": "Messages between an applicant and a company about an interview"
+      },
+      {
+        "screen": "searches",
+        "caption": "Save a search and hear about new jobs",
+        "alt": "Two saved searches, one for accounting in Addis Ababa and one for jobs in Adama"
+      }
+    ]
+  },
+  "am": {
+    "banner": "ሥራ በኢትዮጵያ፣ በአማርኛና በእንግሊዝኛ",
+    "screens": [
+      {
+        "screen": "jobs",
+        "caption": "ሥራን በቦታ፣ በደመወዝና በሥራ ዓይነት ይፈልጉ",
+        "alt": "የክፍት ሥራዎች ዝርዝር ከድርጅት፣ ከከተማ፣ ከደመወዝና ከወጣበት ቀን ጋር፣ እንዲሁም የፍለጋ ሳጥን"
+      },
+      {
+        "screen": "job",
+        "caption": "ደመወዙንና የማመልከቻውን የመጨረሻ ቀን ይመልከቱ",
+        "alt": "የጀማሪ የሂሳብ ሠራተኛ ሥራ ከደመወዝ፣ ከቦታ፣ ከትምህርት ደረጃና ከማመልከቻው የመጨረሻ ቀን ጋር"
+      },
+      {
+        "screen": "recommended",
+        "caption": "ከመገለጫዎ ጋር የሚስማሙ ሥራዎችን ይመልከቱ",
+        "alt": "ከመገለጫ ጋር የሚስማሙ ሥራዎች፣ ከነምክንያታቸው፤ ለምሳሌ ሙያ፣ ክህሎትና ከተማ"
+      },
+      {
+        "screen": "apply",
+        "caption": "በሲቪዎ በመተግበሪያው ያመልክቱ",
+        "alt": "በሲቪና በአማራጭ የማመልከቻ ደብዳቤ ለሥራ ማመልከቻ ቅጽ"
+      },
+      {
+        "screen": "application",
+        "caption": "ማመልከቻዎን እስከ ቃለ መጠይቁ ይከታተሉ",
+        "alt": "የቃለ መጠይቁ ሰዓትና ቦታ፣ እንዲሁም ማረጋገጫ ቁልፍ ያለው ማመልከቻ"
+      },
+      {
+        "screen": "messages",
+        "caption": "ከአሠሪው ጋር በመተግበሪያው ይጻጻፉ",
+        "alt": "በአመልካችና በድርጅት መካከል ስለ ቃለ መጠይቅ የተላኩ መልእክቶች"
+      },
+      {
+        "screen": "searches",
+        "caption": "ፍለጋዎን ያስቀምጡ፣ ስለ አዳዲስ ሥራዎች ይወቁ",
+        "alt": "ሁለት የተቀመጡ ፍለጋዎች፤ አንዱ በአዲስ አበባ ለአካውንቲንግ፣ ሌላው በአዳማ ላሉ ሥራዎች"
+      }
+    ]
+  }
+}

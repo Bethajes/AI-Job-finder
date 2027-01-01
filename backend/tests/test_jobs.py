@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -35,7 +35,7 @@ EMPLOYER_B_PAYLOAD = {
 
 
 def _future_deadline(days: int = 30) -> str:
-    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
 
 
 def _job_payload(company_id: str, **overrides) -> dict:
@@ -203,7 +203,7 @@ async def test_create_job_rejects_past_deadline(client: AsyncClient) -> None:
     )
 
     past = (
-        (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+        (datetime.now(UTC) - timedelta(days=1)).isoformat()
     )
     resp = await client.post(
         f"{API}/jobs",
@@ -411,6 +411,7 @@ async def test_delete_job_soft_deletes_by_closing(client: AsyncClient) -> None:
     )
     job = await _create_job(client, token, company_id)
 
+    await client.patch(f"{API}/jobs/{job['id']}/publish", headers=await _auth_headers(token))
     resp = await client.delete(
         f"{API}/jobs/{job['id']}", headers=await _auth_headers(token)
     )

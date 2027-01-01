@@ -1,6 +1,7 @@
 """Week 8: admin dashboard & management system tests."""
 
 import uuid
+from datetime import UTC
 
 import pytest
 from httpx import AsyncClient
@@ -41,9 +42,9 @@ EMPLOYER = {
 
 
 def _future_deadline(days: int = 30) -> str:
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
-    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    return (datetime.now(UTC) + timedelta(days=days)).isoformat()
 
 
 async def _cleanup() -> None:
@@ -267,7 +268,9 @@ async def test_admin_cannot_change_own_role_or_delete_self(client: AsyncClient):
     assert resp.status_code == 400
 
 
-async def test_admin_update_soft_delete_and_verify_user(client: AsyncClient):
+async def test_admin_update_soft_delete_and_verify_user(client: AsyncClient, monkeypatch):
+    # Permanent deletion is limited to super admins.
+    monkeypatch.setattr(settings, "SUPER_ADMIN_EMAILS", [ADMIN["email"]])
     admin_token = await _register(client, ADMIN)
     await _promote_to_admin(ADMIN["email"])
     headers = await _headers(admin_token)
@@ -326,17 +329,15 @@ async def test_admin_can_list_and_verify_companies_and_owner_notified(
 
     async def fake_email(**kwargs):
         sent.append(kwargs)
+        return True
 
-    monkeypatch.setattr(
-        "app.api.v1.endpoints.admin_companies.send_company_verification_email",
-        fake_email,
-    )
+    monkeypatch.setattr("app.services.notification_service.email_service.send_email", fake_email)
 
-    # Pending appears in pending filter
+    # A new company appears in unverified filter
     resp = await client.get(
         f"{API}/admin/companies",
         headers=headers,
-        params={"verification_status": "pending"},
+        params={"verification_status": "unverified"},
     )
     assert resp.status_code == 200
     assert any(c["id"] == company_id for c in resp.json()["items"])
@@ -356,8 +357,8 @@ async def test_admin_can_list_and_verify_companies_and_owner_notified(
 
     # Owner notified
     assert len(sent) == 1
-    assert sent[0]["owner_email"] == EMPLOYER["email"]
-    assert sent[0]["status"] == "approved"
+    assert sent[0]["to"] == EMPLOYER["email"]
+    assert "Documents check out" in sent[0]["html"]
 
     # Reject flow keeps is_verified False
     resp = await client.patch(

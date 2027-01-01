@@ -2,13 +2,15 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.client_ip import get_client_ip
 from app.core.database import get_db
 from app.core.pagination import compute_pagination
+from app.core.rate_limit import rate_limit
 from app.dependencies.admin import require_admin
 from app.models.job import JobStatus
 from app.models.user import User
@@ -19,8 +21,13 @@ from app.schemas.admin import (
     JobModerationRequest,
 )
 from app.services.admin_service import AdminService
+from app.services.notification_service import announce_job_taken_down
 
-router = APIRouter(prefix="/admin/jobs", tags=["admin"])
+router = APIRouter(
+    prefix="/admin/jobs",
+    tags=["admin"],
+    dependencies=[rate_limit("admin")],
+)
 
 MAX_PAGE_SIZE = 100
 
@@ -31,7 +38,7 @@ def _get_service(session: AsyncSession) -> AdminService:
 
 def _request_context(request: Request) -> dict[str, Any]:
     return {
-        "ip_address": request.client.host if request.client else None,
+        "ip_address": get_client_ip(request),
         "user_agent": request.headers.get("user-agent"),
     }
 
@@ -42,13 +49,13 @@ async def list_jobs(
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    status: Optional[JobStatus] = None,
-    company_id: Optional[uuid.UUID] = None,
+    status: JobStatus | None = None,
+    company_id: uuid.UUID | None = None,
     flagged_only: bool = False,
     hidden_only: bool = False,
-    search: Optional[str] = Query(None, max_length=200),
-    created_from: Optional[datetime] = None,
-    created_to: Optional[datetime] = None,
+    search: str | None = Query(None, max_length=200),
+    created_from: datetime | None = None,
+    created_to: datetime | None = None,
 ) -> AdminJobListResponse:
     """All jobs with moderation filters (status, flagged, hidden, dates)."""
     service = _get_service(session)
@@ -104,7 +111,7 @@ async def moderate_job(
     admin: User = Depends(require_admin),
     session: AsyncSession = Depends(get_db),
 ) -> AdminJobDetail:
-    """Moderate a posting: approve / reject / flag / unflag / hide / unhide."""
+    """Moderate a posting: approve / reject / flag / unflag / hide / unhide / feature / unfeature."""
     service = _get_service(session)
     ctx = _request_context(request)
     job = await service.moderate_job(
@@ -115,6 +122,8 @@ async def moderate_job(
         ip_address=ctx["ip_address"],
         user_agent=ctx["user_agent"],
     )
+    if body.action in ("reject", "hide"):
+        background_tasks.add_task(announce_job_taken_down, job.id, body.admin_notes)
     return AdminJobDetail.model_validate(job)
 
 

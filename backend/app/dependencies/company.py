@@ -11,6 +11,7 @@ from app.core.exceptions import ForbiddenException, NotFoundException
 from app.models.company import Company
 from app.models.job import Job
 from app.models.user import User, UserRole
+from app.repositories.company_repository import CompanyRepository
 
 
 async def require_employer(
@@ -32,10 +33,10 @@ async def verify_company_ownership(
     require_verified: bool = False,
 ) -> Company:
     """
-    Verify that `user` is an active employer who owns an active company.
+    Verify that `user` is an active employer who owns or works for an active company.
 
     Raises 404 if the company does not exist and 403 when the company is not
-    owned by the user or fails activation/verification checks.
+    managed by the user or fails activation/verification checks.
     """
     if user.role != UserRole.employer:
         raise ForbiddenException(detail="Only employers can manage job postings")
@@ -45,7 +46,7 @@ async def verify_company_ownership(
     if company is None:
         raise NotFoundException(detail="Company not found")
 
-    if company.owner_id != user.id:
+    if not await CompanyRepository(session).is_managed_by(company.id, user.id):
         raise ForbiddenException(
             detail="You do not have permission to manage jobs for this company"
         )
@@ -76,11 +77,5 @@ async def ensure_can_manage_job(
     user: User,
     job: Job,
 ) -> Company:
-    """Verify the user owns the company the given job belongs to."""
-    if user.role != UserRole.employer:
-        raise ForbiddenException(detail="Only employers can manage job postings")
-    if job.posted_by_id != user.id:
-        raise ForbiddenException(
-            detail="You can only manage jobs posted by your own account"
-        )
+    """Verify that the user works for the company the job belongs to."""
     return await verify_company_ownership(session, user=user, company_id=job.company_id)

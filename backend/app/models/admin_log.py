@@ -4,10 +4,9 @@ One immutable row per privileged action, written in the same transaction
 as the change it describes so the trail can never diverge from reality.
 """
 
-import enum
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
@@ -34,7 +33,7 @@ class AdminLog(Base):
 
     # The acting admin. SET NULL keeps history even if the account is later
     # hard-deleted.
-    admin_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    admin_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
@@ -43,16 +42,16 @@ class AdminLog(Base):
     # What happened and to what (e.g. user_update / user).
     action_type: Mapped[str] = mapped_column(String(50), nullable=False)
     resource_type: Mapped[str] = mapped_column(String(50), nullable=False)
-    resource_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    resource_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
     )
 
     # Structured before/after diff, e.g. {"role": ["job_seeker", "admin"]}.
-    changes: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    changes: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     # Request context for forensics.
-    ip_address: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)
-    user_agent: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

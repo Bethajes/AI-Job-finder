@@ -1,20 +1,20 @@
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import pool
-
-from app.core.config import settings
-from app.core.database import Base
 
 # Import models so their tables are registered on Base.metadata.
 import app.models  # noqa: F401
+from alembic import context
+from app.core.config import settings
+from app.core.database import Base
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+# "%" has a meaning in ini files, and passwords in an address can contain it.
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

@@ -1,4 +1,6 @@
-"""Week 7: Saved-jobs endpoints."""
+"""Jobs that a user keeps for later."""
+
+import uuid
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,8 +11,8 @@ from app.core.pagination import compute_pagination
 from app.models.user import User
 from app.schemas.saved_job import (
     SavedJobActionResponse,
-    SavedJobView,
     SavedJobsListResponse,
+    SavedJobView,
 )
 from app.services.saved_job_service import SavedJobService
 
@@ -49,19 +51,16 @@ async def list_my_saved_jobs(
 
 @router.post("/{job_id}", status_code=201)
 async def save_job(
-    job_id: str,
+    job_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> SavedJobActionResponse:
     """Save a job for the authenticated user."""
-    import uuid as _uuid
-
     service = _get_service(session)
     saved_job, is_new = await service.save_job(
         user_id=current_user.id,
-        job_id=_uuid.UUID(job_id),
+        job_id=job_id,
     )
-    code = 201 if is_new else 200
     return SavedJobActionResponse(
         id=saved_job.id,
         job_id=saved_job.job_id,
@@ -71,19 +70,17 @@ async def save_job(
 
 @router.delete("/{job_id}")
 async def unsave_job(
-    job_id: str,
+    job_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_db),
 ) -> SavedJobActionResponse:
     """Unsave a job (remove from saved list)."""
-    import uuid as _uuid
-
     service = _get_service(session)
     removed = await service.unsave_job(
         user_id=current_user.id,
-        job_id=_uuid.UUID(job_id),
+        job_id=job_id,
     )
     return SavedJobActionResponse(
-        job_id=_uuid.UUID(job_id),
+        job_id=job_id,
         message="Job removed from saved list" if removed else "Job was not in saved list",
     )

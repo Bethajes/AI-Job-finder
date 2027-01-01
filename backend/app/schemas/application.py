@@ -1,18 +1,22 @@
 """Pydantic schemas for the job application flow (Week 6)."""
 
+import datetime as dt
 import uuid
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
+    computed_field,
     field_validator,
     model_validator,
 )
 
-from app.core.enums import ApplicationStatus
+from app.core.enums import EMPLOYER_STATUS_TRANSITIONS, ApplicationStatus
 
 ApplicationStatusLiteral = Literal[
     "applied",
@@ -27,7 +31,7 @@ ApplicationStatusLiteral = Literal[
 
 ApplicationSourceLiteral = Literal["web", "mobile", "api", "referral"]
 
-SortByLiteral = Literal["applied_at", "status"]
+SortByLiteral = Literal["applied_at", "status", "matching_skills"]
 SortOrderLiteral = Literal["asc", "desc"]
 
 
@@ -45,21 +49,41 @@ def coerce_status(value: Any) -> Any:
 # ── Create (multipart/form-data body; resume arrives as UploadFile) ─
 
 
+class Answer(BaseModel):
+    """With the question as the applicant saw it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    question: str = Field(max_length=200)
+    answer: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
+
+
 class ApplicationCreate(BaseModel):
     job_id: uuid.UUID
-    cover_letter: Optional[str] = Field(None, max_length=5000)
+    cover_letter: str | None = Field(None, max_length=5000)
     source: ApplicationSourceLiteral = "web"
 
 
 # ── Update ──────────────────────────────────────────────────────────
 
 
+InterviewPlace = Annotated[
+    str | None,
+    StringConstraints(strip_whitespace=True, max_length=300),
+    AfterValidator(lambda place: place or None),
+    Field(description="An address, a phone number or a link"),
+]
+
+
 class ApplicationStatusUpdate(BaseModel):
-    """Employer-driven status change (+ optional notes / interview date)."""
+    """Employer-driven status change (+ optional notes / interview)."""
 
     status: ApplicationStatusLiteral
-    employer_notes: Optional[str] = Field(None, max_length=5000)
-    interview_date: Optional[datetime] = None
+    employer_notes: str | None = Field(None, max_length=5000)
+    interview_date: datetime | None = None
+    interview_place: InterviewPlace = None
 
     @model_validator(mode="after")
     def validate_interview_date(self) -> "ApplicationStatusUpdate":
@@ -67,11 +91,41 @@ class ApplicationStatusUpdate(BaseModel):
             raise ValueError(
                 "interview_date can only be set when moving to 'interviewed'"
             )
+        if self.interview_place is not None and self.interview_date is None:
+            raise ValueError("interview_place needs an interview_date")
         return self
 
 
+class InterviewUpdate(BaseModel):
+    """The new time and place. Both replace what was there."""
+
+    interview_date: datetime
+    interview_place: InterviewPlace = None
+
+
+class InterviewConfirm(BaseModel):
+    interview_date: datetime = Field(description="The time that the applicant saw")
+
+
+class ApplicationsMove(BaseModel):
+    """The same step for several applications. An interview needs its own time, and
+    an offer its own decision, so those are made one by one."""
+
+    application_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
+    status: Literal["viewed", "shortlisted", "rejected"]
+
+
+class ApplicationsMoved(BaseModel):
+    changed: list[uuid.UUID]
+    skipped: list[uuid.UUID] = Field(description="Their status does not allow this step")
+
+
+class ApplicationNotesUpdate(BaseModel):
+    employer_notes: str | None = Field(None, max_length=5000)
+
+
 class ApplicationWithdraw(BaseModel):
-    reason: Optional[str] = Field(None, max_length=1000)
+    reason: str | None = Field(None, max_length=1000)
 
 
 # ── Nested views ────────────────────────────────────────────────────
@@ -85,9 +139,11 @@ class ApplicationJobBrief(BaseModel):
     id: uuid.UUID
     title: str
     employment_type: str
-    location: Optional[str] = None
+    location: str | None = None
     is_remote: bool = False
     company_name: str = ""
+    company_logo_url: str | None = None
+    is_open: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -100,7 +156,9 @@ class ApplicationJobBrief(BaseModel):
                 "employment_type": data.employment_type,
                 "location": data.location,
                 "is_remote": data.is_remote,
-                "company_name": data.company.name if data.company else "",
+                "company_name": data.company.name,
+                "company_logo_url": data.company.logo_url,
+                "is_open": data.is_open,
             }
         return data
 
@@ -113,9 +171,10 @@ class ApplicantSummary(BaseModel):
     id: uuid.UUID
     full_name: str
     email: str
-    headline: Optional[str] = None
-    location: Optional[str] = None
-    experience_years: Optional[int] = None
+    headline: str | None = None
+    location: str | None = None
+    experience_years: int | None = None
+    photo_url: str | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -129,6 +188,7 @@ class ApplicantSummary(BaseModel):
                 "email": data.email,
                 "headline": getattr(profile, "title", None) if profile else None,
                 "location": getattr(profile, "city", None) if profile else None,
+                "photo_url": profile.profile_picture_url if profile else None,
                 "experience_years": (
                     getattr(profile, "experience_years", None) if profile else None
                 ),
@@ -146,14 +206,21 @@ class _ApplicationFields(BaseModel):
     job_id: uuid.UUID
     applicant_id: uuid.UUID
     status: ApplicationStatusLiteral
-    cover_letter: Optional[str] = None
-    resume_url: str
+    cover_letter: str | None = None
+    answers: list[Answer] = Field(default_factory=list)
+    # Download it from GET /applications/{id}/resume.
+    resume_file_name: str | None = None
     additional_documents: list[Any] = Field(default_factory=list)
     source: ApplicationSourceLiteral = "web"
     applied_at: datetime
     updated_at: datetime
-    viewed_at: Optional[datetime] = None
-    interview_date: Optional[datetime] = None
+    viewed_at: datetime | None = None
+    interview_date: datetime | None = None
+    interview_place: str | None = None
+    # When the applicant said that they will come.
+    interview_confirmed_at: datetime | None = None
+    # What the other side wrote and nobody on your side has seen.
+    unread_messages: int = 0
     job: ApplicationJobBrief
     applicant: ApplicantSummary
 
@@ -161,16 +228,100 @@ class _ApplicationFields(BaseModel):
 
 
 class ApplicationEmployerView(_ApplicationFields):
-    """Full application view for employers (includes private notes)."""
+    """Application in the employer's lists, with their private notes."""
 
-    employer_notes: Optional[str] = None
-    ip_address: Optional[str] = None
+    employer_notes: str | None = None
+    # The applicant's skills that the job mentions.
+    matching_skills: list[str] = []
+
+    @computed_field(description="Statuses that the employer can move this application to")
+    @property
+    def next_statuses(self) -> list[ApplicationStatusLiteral]:
+        allowed = EMPLOYER_STATUS_TRANSITIONS.get(ApplicationStatus(self.status), set())
+        return [option.value for option in ApplicationStatus if option in allowed]
 
 
 class ApplicationSeekerView(_ApplicationFields):
-    """Applicant-facing view: employer notes and analytics are hidden."""
+    """What the applicant sees. Never the employer's notes."""
 
-    pass
+
+class ApplicationSubmitted(ApplicationSeekerView):
+    message: str
+
+
+class StatusChange(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    status: ApplicationStatusLiteral
+    changed_at: datetime
+
+    _coerce_status = field_validator("status", mode="before")(coerce_status)
+
+
+class ApplicationSeekerDetail(ApplicationSeekerView):
+    status_changes: list[StatusChange]
+
+
+class ApplicantProfile(BaseModel):
+    """The parts of a profile that help to judge an application."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    bio: str | None = None
+    skills: list[str] | None = None
+    languages: list[dict[str, Any]] | None = None
+    education: list[dict[str, Any]] | None = None
+    work_experience: list[dict[str, Any]] | None = None
+
+
+class ApplicationEmployerDetail(ApplicationEmployerView):
+    status_changes: list[StatusChange]
+    applicant_phone: str | None = None
+    applicant_profile: ApplicantProfile | None = None
+
+    @classmethod
+    def from_application(cls, application: Any) -> "ApplicationEmployerDetail":
+        applicant = application.applicant
+        profile = applicant.job_seeker_profile
+        return cls(
+            **ApplicationEmployerView.model_validate(application).model_dump(
+                exclude={"next_statuses"}
+            ),
+            status_changes=application.status_changes,
+            applicant_phone=applicant.phone,
+            applicant_profile=ApplicantProfile.model_validate(profile) if profile else None,
+        )
+
+
+# ── Statistics ──────────────────────────────────────────────────────
+
+
+class ApplicantSummaryResponse(BaseModel):
+    total: int
+    active: int
+    by_status: dict[str, int]
+
+
+class DailyCount(BaseModel):
+    date: dt.date
+    count: int
+
+
+class JobNumbers(BaseModel):
+    id: uuid.UUID
+    title: str
+    views_count: int
+    applications_count: int
+
+
+class RecruitmentStatistics(BaseModel):
+    total_jobs: int
+    jobs_by_status: dict[str, int]
+    total_views: int
+    total_applications: int
+    applications_by_status: dict[str, int]
+    applications_last_30_days: list[DailyCount]
+    top_jobs: list[JobNumbers]
 
 
 # ── Paginated lists ─────────────────────────────────────────────────

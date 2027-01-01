@@ -2,19 +2,23 @@
 
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.pagination import compute_pagination
+from app.core.rate_limit import rate_limit
 from app.dependencies.admin import require_admin
 from app.models.user import User
 from app.schemas.admin import AdminAuditLogListResponse, AdminLogEntry
 from app.services.audit_service import AuditService
 
-router = APIRouter(prefix="/admin/audit-logs", tags=["admin"])
+router = APIRouter(
+    prefix="/admin/audit-logs",
+    tags=["admin"],
+    dependencies=[rate_limit("admin")],
+)
 
 MAX_PAGE_SIZE = 100
 
@@ -25,15 +29,15 @@ async def list_audit_logs(
     session: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
-    admin_id: Optional[uuid.UUID] = None,
-    action_type: Optional[str] = Query(
+    admin_id: uuid.UUID | None = None,
+    action_type: str | None = Query(
         None,
         pattern="^(user_update|user_delete|user_verify|company_verify|company_delete|job_moderate|job_delete)$",
     ),
-    resource_type: Optional[str] = Query(None, pattern="^(user|company|job|application)$"),
-    resource_id: Optional[uuid.UUID] = None,
-    start_date: Optional[datetime] = None,
-    end_date: Optional[datetime] = None,
+    resource_type: str | None = Query(None, pattern="^(user|company|job|application)$"),
+    resource_id: uuid.UUID | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
 ) -> AdminAuditLogListResponse:
     """Full audit trail with filters (acting admin, action, resource, dates)."""
     service = AuditService(session)
