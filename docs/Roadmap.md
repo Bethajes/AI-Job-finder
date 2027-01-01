@@ -52,6 +52,7 @@ V3 prepares the launch and the first users:
 | Blocking in the messages, a help page, and deleting an account on the web | Done |
 | Accepting terms at the registration, links to them, and a contact address | Done, switched on by settings |
 | Looking at jobs and companies in the app without an account | Done |
+| Texts and pictures for the app stores, and the answers about data | Done in [store/](../store/README.md). Not yet compared with a physical phone. |
 | A filter for insults in messages, jobs and company pages | Done in English, the Amharic words are missing |
 
 ## Before a launch
@@ -59,7 +60,9 @@ V3 prepares the launch and the first users:
 1. Create the accounts in [DEPLOYMENT.md](../DEPLOYMENT.md) and deploy a staging copy.
 2. Get terms and a privacy policy from somebody who knows Ethiopian law, and set them
    ([Environment.md](Environment.md)). The app stores ask for both.
-3. Go through [QA-CHECKLIST.md](QA-CHECKLIST.md).
+3. For Google Play with a personal account, find 12 people who test the app for 14 days
+   ([store/README.md](../store/README.md)).
+4. Go through [QA-CHECKLIST.md](QA-CHECKLIST.md).
 
 ## Good next steps
 
