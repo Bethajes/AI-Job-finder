@@ -1,3 +1,4 @@
+export { LatestJobs } from './LatestJobs';
 export { ApplicationStatusBadge } from './ApplicationStatusBadge';
 export { ApplyModal } from './ApplyModal';
 export { InterviewCard } from './InterviewCard';

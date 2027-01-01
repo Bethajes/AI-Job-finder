@@ -1,15 +1,13 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
 
-export type AuthStackParamList = {
-  Login: undefined;
-  Register: undefined;
-  ForgotPassword: undefined;
-};
+/** What a visitor wanted to do when they were asked to register. */
+export type RegisterReason = 'apply' | 'save' | 'search' | 'follow' | 'report';
 
 export type MainTabParamList = {
   Home: undefined;
   /** The saved search to start with. */
   Jobs: { search: string; opened: string } | undefined;
+  /** Only for who is signed in, like `Profile`. */
   Applications: undefined;
   Profile: undefined;
 };
@@ -18,6 +16,11 @@ export type RootStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   JobDetail: { jobId: string };
   Company: { slug: string };
+  // Only for visitors
+  Login: undefined;
+  Register: { why?: RegisterReason } | undefined;
+  ForgotPassword: undefined;
+  // Only for who is signed in
   FollowedCompanies: undefined;
   ApplicationDetail: { applicationId: string };
   /** The draft is only typed in. The person sends it. */

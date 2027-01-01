@@ -51,6 +51,7 @@ V3 prepares the launch and the first users:
 | Downloading everything that is kept about oneself | Done |
 | Blocking in the messages, a help page, and deleting an account on the web | Done |
 | Accepting terms at the registration, links to them, and a contact address | Done, switched on by settings |
+| Looking at jobs and companies in the app without an account | Done |
 | A filter for insults in messages, jobs and company pages | Done in English, the Amharic words are missing |
 
 ## Before a launch

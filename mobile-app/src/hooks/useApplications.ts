@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { applicationsApi } from '../api';
 import { ApplicationFormInput, buildApplicationForm } from '../services/fileUpload';
 import { MyApplicationsResponse } from '../types';
+import { useSignedIn } from './useAuth';
 import { jobsKeys } from './useJobs';
 
 export const applicationsKeys = {
@@ -22,6 +23,7 @@ export function useMyApplications() {
     queryKey: applicationsKeys.mine,
     queryFn: () =>
       applicationsApi.listMine({ page: 1, limit: APPLICATIONS_PAGE_SIZE }),
+    enabled: useSignedIn(),
     staleTime: 60_000,
   });
 }

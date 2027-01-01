@@ -22,7 +22,8 @@ are real, applications get an answer, and everything works on a phone with a slo
   company and date
 - See the open jobs that fit their skills, profession, city and experience, with the reasons
 - Share a job or a company. The link opens in any browser, without the app or an account
-- Search all open jobs on the web, without the app or an account. Applying needs the app
+- Look at all open jobs and companies without an account, in the app and on the web. Applying, saving,
+  following and reporting need an account, and applying needs the app
 - Save jobs, apply with a CV, a letter and answers to the employer's questions, follow each step, withdraw
 - Save up to ten searches, and be told when a new job matches one of them
 - Read about a company, see its open jobs, and follow it to be told about new ones

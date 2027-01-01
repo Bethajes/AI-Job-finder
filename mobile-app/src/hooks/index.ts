@@ -1,4 +1,4 @@
-export { useAuth, useRequireAuth } from './useAuth';
+export { useAuth, useRequireAuth, useSignedIn } from './useAuth';
 export { useInfiniteJobs, useLatestJobs, useJob, jobsKeys } from './useJobs';
 export {
   useMyApplications,

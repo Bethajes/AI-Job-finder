@@ -17,6 +17,7 @@ import {
   SavedJobView,
   SavedJobsListResponse,
 } from '../types';
+import { useSignedIn } from './useAuth';
 
 export const savedJobsKeys = {
   all: ['saved-jobs'] as const,
@@ -30,6 +31,7 @@ export function useInfiniteSavedJobs() {
     queryKey: savedJobsKeys.list(),
     queryFn: ({ pageParam }) =>
       savedJobsApi.listMine(pageParam, SAVED_JOBS_PAGE_SIZE),
+    enabled: useSignedIn(),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.has_next ? lastPage.page + 1 : undefined,

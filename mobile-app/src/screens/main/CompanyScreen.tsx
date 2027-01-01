@@ -18,9 +18,11 @@ import {
 import { NewJobsHint, SearchJobCard, VerifiedBadge } from '../../components/jobs';
 import { colors, fontFamily, fontSize, spacing } from '../../constants/theme';
 import { useCompany, useFollowedCompanies, useToggleFollow } from '../../hooks/useCompanies';
+import { useSignedIn } from '../../hooks/useAuth';
 import { jobsKeys, useInfiniteJobs } from '../../hooks/useJobs';
 import { t, translate } from '../../i18n';
 import { RootStackParamList } from '../../navigation/types';
+import { useMembersOnly } from '../../navigation/useMembersOnly';
 import { Company } from '../../types';
 import { extractErrorMessage } from '../../utils/errors';
 import { shareLink } from '../../utils/share';
@@ -100,15 +102,17 @@ export function CompanyScreen({ route }: Props) {
 function FollowButton({ company }: { company: Company }) {
   const { data: followed } = useFollowedCompanies();
   const toggle = useToggleFollow();
-  if (!followed) return null;
-  const follows = followed.some(({ id }) => id === company.id);
+  const membersOnly = useMembersOnly();
+  const isVisitor = !useSignedIn();
+  if (!followed && !isVisitor) return null;
+  const follows = Boolean(followed?.some(({ id }) => id === company.id));
   return (
     <>
       <Button
         title={follows ? t('Stop following') : t('Follow')}
         variant={follows ? 'outline' : 'primary'}
         disabled={toggle.isPending}
-        onPress={() => toggle.mutate({ company, follow: !follows })}
+        onPress={() => membersOnly('follow', () => toggle.mutate({ company, follow: !follows }))}
       />
       {follows ? (
         <NewJobsHint text={t('You hear about each new job of this company.')} />

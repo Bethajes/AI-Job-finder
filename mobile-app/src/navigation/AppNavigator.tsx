@@ -16,8 +16,10 @@ import * as ExpoSplashScreen from 'expo-splash-screen';
 import React, { useEffect } from 'react';
 
 import { colors } from '../constants/theme';
+import { useSignedIn } from '../hooks/useAuth';
 import { restoreLanguage, useLanguage } from '../i18n';
 import { SplashScreen } from '../screens/SplashScreen';
+import { ForgotPasswordScreen, LoginScreen, RegisterScreen } from '../screens/auth';
 import { EmployerScreen } from '../screens/main/EmployerScreen';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
 import { CompanyScreen } from '../screens/main/CompanyScreen';
@@ -36,7 +38,6 @@ import { SettingsScreen } from '../screens/profile/SettingsScreen';
 import { SkillsScreen } from '../screens/profile/SkillsScreen';
 import { onPushOpened, registerPush } from '../services/push';
 import { useAuthStore } from '../store';
-import { AuthStack } from './AuthStack';
 import { InLanguage } from './InLanguage';
 import { MainTabs } from './MainTabs';
 import { openNews } from './openNews';
@@ -66,6 +67,9 @@ const linking: LinkingOptions<RootStackParamList> = {
       MainTabs: {
         screens: { Home: '', Jobs: 'jobs', Applications: 'applications', Profile: 'profile' },
       },
+      Login: 'login',
+      Register: 'register',
+      ForgotPassword: 'forgot-password',
       JobDetail: 'jobs/:jobId',
       Company: 'companies/:slug',
       FollowedCompanies: 'companies',
@@ -86,7 +90,8 @@ const linking: LinkingOptions<RootStackParamList> = {
 };
 
 export function AppNavigator() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isSignedIn = useSignedIn();
+  const signOuts = useAuthStore((state) => state.signOuts);
   const isBootstrapping = useAuthStore((state) => state.isBootstrapping);
   const role = useAuthStore((state) => state.user?.role);
   const restoreSession = useAuthStore((state) => state.restoreSession);
@@ -107,8 +112,8 @@ export function AppNavigator() {
   }, [restoreSession]);
 
   useEffect(() => {
-    if (isAuthenticated) void syncLanguage();
-  }, [isAuthenticated, language, syncLanguage]);
+    if (isSignedIn) void syncLanguage();
+  }, [isSignedIn, language, syncLanguage]);
 
   useEffect(() => {
     if (isReady) ExpoSplashScreen.hideAsync().catch(() => undefined);
@@ -119,13 +124,12 @@ export function AppNavigator() {
   return (
     <NavigationContainer
       theme={navigationTheme}
-      linking={isAuthenticated ? linking : undefined}
+      linking={linking}
       documentTitle={{ formatter: () => 'JobFinder' }}
     >
-      {!isAuthenticated ? (
-        <AuthStack />
-      ) : role === 'job_seeker' ? (
-        <SeekerStack />
+      {!isSignedIn || role === 'job_seeker' ? (
+        // The key forgets searches and other traces of the person who signed out.
+        <SeekerStack key={signOuts} />
       ) : (
         <InLanguage>
           <EmployerScreen />
@@ -135,7 +139,12 @@ export function AppNavigator() {
   );
 }
 
+/**
+ * One stack for visitors and job seekers. When somebody signs in, only the screens
+ * for visitors go away, and the job that they looked at is still there.
+ */
 function SeekerStack() {
+  const isSignedIn = useSignedIn();
   return (
     <Stack.Navigator
       screenOptions={{ headerShown: false }}
@@ -143,32 +152,48 @@ function SeekerStack() {
     >
       <Stack.Screen name="MainTabs" component={TabsWithPush} />
       <Stack.Screen name="JobDetail" component={JobDetailScreen} />
-      <Stack.Screen name="ApplicationDetail" component={ApplicationDetailScreen} />
-      <Stack.Screen name="Messages" component={MessagesScreen} />
-      <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="Company" component={CompanyScreen} />
-      <Stack.Screen name="FollowedCompanies" component={FollowedCompaniesScreen} />
-      <Stack.Screen name="SavedJobs" component={SavedJobsScreen} />
-      <Stack.Screen name="SavedSearches" component={SavedSearchesScreen} />
-      <Stack.Screen name="RecommendedJobs" component={RecommendedJobsScreen} />
-      <Stack.Screen name="Personal" component={PersonalScreen} />
-      <Stack.Screen name="Skills" component={SkillsScreen} />
-      <Stack.Screen name="Education" component={EducationScreen} />
-      <Stack.Screen name="Experience" component={ExperienceScreen} />
-      <Stack.Screen name="Resumes" component={ResumesScreen} />
-      <Stack.Screen name="Settings" component={SettingsScreen} />
+      {isSignedIn ? memberScreens : visitorScreens}
     </Stack.Navigator>
   );
 }
 
+const visitorScreens = (
+  <>
+    <Stack.Screen name="Login" component={LoginScreen} />
+    <Stack.Screen name="Register" component={RegisterScreen} />
+    <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+  </>
+);
+
+const memberScreens = (
+  <>
+    <Stack.Screen name="ApplicationDetail" component={ApplicationDetailScreen} />
+    <Stack.Screen name="Messages" component={MessagesScreen} />
+    <Stack.Screen name="Notifications" component={NotificationsScreen} />
+    <Stack.Screen name="FollowedCompanies" component={FollowedCompaniesScreen} />
+    <Stack.Screen name="SavedJobs" component={SavedJobsScreen} />
+    <Stack.Screen name="SavedSearches" component={SavedSearchesScreen} />
+    <Stack.Screen name="RecommendedJobs" component={RecommendedJobsScreen} />
+    <Stack.Screen name="Personal" component={PersonalScreen} />
+    <Stack.Screen name="Skills" component={SkillsScreen} />
+    <Stack.Screen name="Education" component={EducationScreen} />
+    <Stack.Screen name="Experience" component={ExperienceScreen} />
+    <Stack.Screen name="Resumes" component={ResumesScreen} />
+    <Stack.Screen name="Settings" component={SettingsScreen} />
+  </>
+);
+
 /** Push messages need someone signed in, and screens to open. */
 function TabsWithPush() {
   const navigation = useNavigation();
+  const isSignedIn = useSignedIn();
 
   useEffect(() => {
+    if (!isSignedIn) return;
     void registerPush();
     return onPushOpened(({ type, ...data }) => openNews(navigation, type, data));
-  }, [navigation]);
+  }, [navigation, isSignedIn]);
 
   return <MainTabs />;
 }

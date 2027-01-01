@@ -15,24 +15,29 @@ import {
   aboutApi,
   notificationsApi,
   profileApi,
+  savedJobsApi,
   savedSearchesApi,
 } from '../api';
 import { Dialogs } from '../components/common';
 import { ApplyModal } from '../components/jobs';
 import { ApplicationDetailScreen } from '../screens/main/ApplicationDetailScreen';
 import { CompanyScreen } from '../screens/main/CompanyScreen';
+import { JobDetailScreen } from '../screens/main/JobDetailScreen';
 import { JobsScreen } from '../screens/main/JobsScreen';
 import { MessagesScreen } from '../screens/main/MessagesScreen';
 import { RecommendedJobsScreen } from '../screens/main/RecommendedJobsScreen';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
+import { VisitorHomeScreen } from '../screens/main/VisitorHomeScreen';
 import { SkillsScreen } from '../screens/profile/SkillsScreen';
 import { queryClient } from '../services/queryClient';
+import { useAuthStore } from '../store';
 import {
   ApplicationDetail,
   ChatMessage,
   Company,
   Job,
+  JobDetailResponse,
   MessagesResponse,
   NotificationPreferences,
   RecommendedJobsResponse,
@@ -53,6 +58,7 @@ async function show(component: React.ComponentType<any>, params?: object) {
         <NavigationContainer>
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Test" component={component} initialParams={params} />
+            <Stack.Screen name="Register" component={RegisterScreen} />
           </Stack.Navigator>
         </NavigationContainer>
         <Dialogs />
@@ -63,6 +69,7 @@ async function show(component: React.ComponentType<any>, params?: object) {
 
 const press = async (name: string) => fireEvent.press(await screen.findByRole('button', { name }));
 
+beforeEach(() => useAuthStore.setState({ isAuthenticated: true }));
 afterEach(() => {
   queryClient.clear();
   jest.restoreAllMocks();
@@ -463,5 +470,52 @@ describe('saving a search', () => {
     expect(await screen.findByDisplayValue('driver')).toBeOnTheScreen();
     expect(await screen.findByText('Search saved')).toBeOnTheScreen();
     expect(search).toHaveBeenCalledWith(expect.objectContaining(saved.filters));
+  });
+});
+
+describe('without an account', () => {
+  const job = {
+    id: 'j1',
+    title: 'Accountant',
+    description: 'Keep the books.',
+    company: { name: 'Abay', slug: 'abay', logo_url: null, is_verified: false },
+    employment_type: 'full-time',
+    is_open: true,
+    related_jobs: [],
+    requirements: [],
+    responsibilities: [],
+  } as unknown as JobDetailResponse;
+
+  beforeEach(() => useAuthStore.setState({ isAuthenticated: false }));
+
+  it('a job can be read, and applying asks to register', async () => {
+    jest.spyOn(jobsApi, 'getById').mockResolvedValue(job);
+    const personal = [
+      jest.spyOn(savedJobsApi, 'listMine'),
+      jest.spyOn(savedJobsApi, 'save'),
+      jest.spyOn(applicationsApi, 'listMine'),
+    ];
+    await show(JobDetailScreen, { jobId: 'j1' });
+    expect(await screen.findByText('Keep the books.')).toBeOnTheScreen();
+    await press('Apply');
+    expect(
+      await screen.findByText('Create an account to apply. Afterwards you are back at the job.'),
+    ).toBeOnTheScreen();
+    await press('Go back');
+    await press('Save job');
+    expect(await screen.findByText('Create an account to save jobs.')).toBeOnTheScreen();
+    for (const request of personal) expect(request).not.toHaveBeenCalled();
+  });
+
+  it('the first screen shows jobs, and a search cannot be saved yet', async () => {
+    jest.spyOn(jobsApi, 'search').mockResolvedValue({ items: [job], has_next: false } as never);
+    const searches = jest.spyOn(savedSearchesApi, 'list');
+    await show(VisitorHomeScreen);
+    expect(await screen.findByRole('button', { name: 'Accountant, Abay' })).toBeOnTheScreen();
+    await show(JobsScreen);
+    await fireEvent.changeText(screen.getByLabelText('Search jobs'), 'cook ');
+    await press('Save this search');
+    expect(await screen.findByText(/Create an account to save this search/)).toBeOnTheScreen();
+    expect(searches).not.toHaveBeenCalled();
   });
 });

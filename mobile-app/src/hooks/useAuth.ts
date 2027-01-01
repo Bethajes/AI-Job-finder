@@ -3,6 +3,9 @@ import { useCallback } from 'react';
 import { User } from '../types';
 import { useAuthStore } from '../store';
 
+/** False for visitors, who can only look at jobs and companies. */
+export const useSignedIn = () => useAuthStore((state) => state.isAuthenticated);
+
 export function useAuth() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);

@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import React from 'react';
 
 import { useSavedJobIds, useToggleSavedJob } from '../../hooks/useSavedJobs';
+import { useMembersOnly } from '../../navigation/useMembersOnly';
 import { JobMatch, JobSearchItem } from '../../types';
 import { JobCard } from './JobCard';
 import { reasonsOf } from './reasons';
@@ -10,6 +11,7 @@ import { reasonsOf } from './reasons';
 export function SearchJobCard({ job }: { job: JobSearchItem & { match?: JobMatch } }) {
   const navigation = useNavigation();
   const { mutate: toggleSaved } = useToggleSavedJob();
+  const membersOnly = useMembersOnly();
   const isSaved = useSavedJobIds().has(job.id);
   return (
     <JobCard
@@ -22,7 +24,9 @@ export function SearchJobCard({ job }: { job: JobSearchItem & { match?: JobMatch
       reasons={job.match && reasonsOf(job.match)}
       isSaved={isSaved}
       onPress={() => navigation.navigate('JobDetail', { jobId: job.id }, { pop: false })}
-      onToggleSave={() => toggleSaved({ jobId: job.id, save: !isSaved, job })}
+      onToggleSave={() =>
+        membersOnly('save', () => toggleSaved({ jobId: job.id, save: !isSaved, job }))
+      }
     />
   );
 }

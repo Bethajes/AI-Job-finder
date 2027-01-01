@@ -52,8 +52,18 @@ export const am = {
   Register: 'ይመዝገቡ',
   'Could not sign in.': 'መግባት አልተቻለም።',
   'Invalid email or password.': 'ኢሜይሉ ወይም የይለፍ ቃሉ ትክክል አይደለም።',
-  'Back to login': 'ወደ መግቢያ ተመለስ',
-  '‹ Back': '‹ ተመለስ',
+  'Find your next job': 'ቀጣዩን ሥራዎን ያግኙ',
+  'Look at all jobs without an account. Create one to apply, save jobs and hear about new ones. It is free.':
+    'ሁሉንም ሥራዎች ያለ መለያ ይመልከቱ። ለማመልከት፣ ሥራ ለማስቀመጥና ስለ አዲስ ሥራዎች ለመስማት መለያ ይክፈቱ። ነፃ ነው።',
+  'Create an account to apply. Afterwards you are back at the job.':
+    'ለማመልከት መለያ ይክፈቱ። ከዚያ ወደ ሥራው ይመለሳሉ።',
+  'Create an account to save jobs.': 'ሥራዎችን ለማስቀመጥ መለያ ይክፈቱ።',
+  'Create an account to save this search and hear about new jobs.':
+    'ይህን ፍለጋ ለማስቀመጥና ስለ አዲስ ሥራዎች ለመስማት መለያ ይክፈቱ።',
+  'Create an account to follow companies and hear about their new jobs.':
+    'ድርጅቶችን ለመከተልና ስለ አዲስ ሥራዎቻቸው ለመስማት መለያ ይክፈቱ።',
+  'Create an account to report a job.': 'ሥራን ሪፖርት ለማድረግ መለያ ይክፈቱ።',
+  'Your session ended. Sign in again.': 'ቆይታዎ አብቅቷል። እንደገና ይግቡ።',
   'Create your account': 'መለያዎን ይፍጠሩ',
   'Free for job seekers and employers': 'ለሥራ ፈላጊዎችና ለአሠሪዎች በነፃ',
   'First name': 'ስም',
