@@ -39,14 +39,26 @@ docker compose exec backend python scripts/create_admin.py you@example.com First
 
 Add the address to `SUPER_ADMIN_EMAILS` to manage other administrators and to delete for good.
 
-## 3. The dashboards
+## 3. Something to look at
+
+```bash
+python scripts/demo_data.py                 # asks for a password for the accounts
+python scripts/demo_data.py --language am   # the same with Amharic texts
+```
+
+This makes four invented companies, eight jobs, and a job seeker with a CV, two applications and
+messages. It prints the email addresses to sign in with. Running it again replaces them.
+
+On a test copy on the internet, add `--test-copy`. Never run it on the real service.
+
+## 4. The dashboards
 
 ```bash
 cd employer-dashboard && npm install && cp .env.example .env.local && npm run dev   # http://localhost:3000
 cd admin-dashboard && npm install && cp .env.example .env.local && npm run dev      # http://localhost:3001
 ```
 
-## 4. The mobile app
+## 5. The mobile app
 
 ```bash
 cd mobile-app && npm install && cp .env.example .env && npx expo start

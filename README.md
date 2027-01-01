@@ -11,6 +11,7 @@ another.
 | [`employer-dashboard/`](employer-dashboard/README.md) | Web app for employers | Next.js, Tailwind CSS, shadcn/ui |
 | [`admin-dashboard/`](admin-dashboard/README.md) | Web app for administrators | Next.js, Tailwind CSS, shadcn/ui |
 | [`e2e/`](e2e/README.md) | One test through all of them | Playwright |
+| [`store/`](store/README.md) | Texts and pictures for the app stores | Playwright |
 
 ## Run it
 

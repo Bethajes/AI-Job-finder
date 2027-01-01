@@ -119,6 +119,8 @@ What the stores ask for, checked on 2027-01-01. Google Play:
 | Terms that people accept, and a privacy policy that the app links to | **The texts are missing.** Somebody who knows Ethiopian law must write them. Then set `TERMS_URL`, `PRIVACY_URL` and `TERMS_VERSION`. |
 | An address where people reach you | Set `SUPPORT_EMAIL`, and read what arrives there |
 | A test account for the reviewers | Make one on the real server, and give it to the store |
+| Texts, pictures and answers about data | Done, in [store/](store/README.md) |
+| A closed test with 12 people for 14 days, for new personal accounts on Google Play | Find the people early |
 
 ## 5. After each deploy
 

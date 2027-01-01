@@ -1,4 +1,6 @@
+import json
 from collections.abc import AsyncGenerator
+from functools import partial
 
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -16,6 +18,8 @@ engine = create_async_engine(
     max_overflow=settings.DATABASE_MAX_OVERFLOW,
     echo=settings.DEBUG,
     pool_pre_ping=True,
+    # Searches look at the text of JSON columns. "\u1202" is not the letter that people type.
+    json_serializer=partial(json.dumps, ensure_ascii=False),
 )
 
 # Create session factory
